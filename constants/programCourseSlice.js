@@ -2,6 +2,10 @@ import { PROGRAMS, TASK_TYPES } from './programs';
 import { currentLepPhaseIdForDate } from '../utils/lepFlowGates';
 import { phaseGate } from '../utils/phaseUnlock';
 import { withLepResources } from './lepResources';
+import {
+  mergedProgramTask,
+  mergedProgramTasksForPhase,
+} from '../utils/programTaskCatalogOverlay';
 
 /** Real LMS phase + task ids. Content from the web LMS course lists. */
 
@@ -560,7 +564,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk1-4",
       phase: "onboarding",
       order: 0,
-      title: "Core Story Practice Session",
+      title: "Core story Practice Session",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       kind: "Form",
       description: "Complete both core brand stories below — fill every block before submitting.",
@@ -600,7 +604,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk1",
       phase: "phase-1-foundation",
       order: 2,
-      title: "Session 1 — Board Member Image Creation",
+      title: "Session 1 Board Member Image Creation",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       kind: "Form",
       description: "Complete your Core Brand Video Script below using the IL format — fill every block before submitting.",
@@ -630,7 +634,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk4",
       phase: "phase-1-foundation",
       order: 5,
-      title: "Session 2 — Mid Level Performance Excellence",
+      title: "Session 2 – Mid Level Performance excellence",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       kind: "Form",
       description: "Complete your ERRC Table after the session — fill every block before submitting.",
@@ -650,7 +654,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk6",
       phase: "phase-1-foundation",
       order: 7,
-      title: "Pre Session on Capability Matrix",
+      title: "Pre session - Leadership Super Power - Capability matrix",
       type: TASK_TYPES.TEXT,
       kind: "Write",
       description: "List your top 3 super powers (check with people around you) and top 3 capabilities you need to develop.",
@@ -661,7 +665,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk7",
       phase: "phase-1-foundation",
       order: 8,
-      title: "Session 3 — Leadership Super Power & Capability Matrix",
+      title: "Session 3 - Leadership Super Power - Capability matrix",
       type: TASK_TYPES.VIDEO_RECORD,
       kind: "Video",
       description: "Record your Capability Demonstration Video — read a book and speak like the author of the book.",
@@ -671,7 +675,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk8",
       phase: "phase-1-foundation",
       order: 9,
-      title: "Post Session on Capability Matrix",
+      title: "Post session - Leadership Super Power - Capability matrix",
       type: TASK_TYPES.VIDEO_RECORD,
       kind: "Video",
       description: "Submit a video or voice recording about 1 learning through the Capability Development Framework.",
@@ -681,7 +685,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk9",
       phase: "phase-2-pitch-strategy",
       order: 10,
-      title: "Pre-Session on Pitch",
+      title: "Pre-Session on Pitching and influencing tactics",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       kind: "Form",
       description: "Complete your pitch document below (Scenario → Threat/Opportunity → Solution → Credibility) before the session.",
@@ -691,7 +695,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk10",
       phase: "phase-2-pitch-strategy",
       order: 11,
-      title: "Session 4 — Pitching and Influencing Tactics",
+      title: "Session 4 – Pitching and influencing tactics",
       type: TASK_TYPES.VIDEO_RECORD,
       kind: "Video",
       description: "Submit your pitch video from the session.",
@@ -701,7 +705,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk11",
       phase: "phase-2-pitch-strategy",
       order: 12,
-      title: "Post-Session on Pitch",
+      title: "Post-Session on Pitching and influencing tactics",
       type: TASK_TYPES.VIDEO_RECORD,
       kind: "Video",
       description: "Record your pitch video using the framework — Scenario → Threat/Opportunity → Solution → Credibility.",
@@ -711,7 +715,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk12",
       phase: "phase-2-pitch-strategy",
       order: 13,
-      title: "Pre-Session on Mid Level Politics",
+      title: "Pre-Session on Less to Medium Level politics management",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       kind: "Form",
       description: "Complete the strategy problem statement (first 5 points) below — fill every block before submitting.",
@@ -721,7 +725,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk13",
       phase: "phase-2-pitch-strategy",
       order: 14,
-      title: "Session 5 — Mid-Level Politics Management",
+      title: "Session 5 - Less to Medium Level politics management",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       kind: "Form",
       description: "Complete your full strategy document below — fill every required block before submitting.",
@@ -731,7 +735,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk14",
       phase: "phase-2-pitch-strategy",
       order: 15,
-      title: "Post-Session on Politics Management",
+      title: "Pre-session on Strategic Outlook",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       kind: "Form",
       description: "Update your strategy document below after feedback — fill every required block before submitting.",
@@ -741,7 +745,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk16",
       phase: "phase-3-board-ready",
       order: 16,
-      title: "Session 6 — Strategic Outlook",
+      title: "Session 6 - Strategic outlook",
       type: TASK_TYPES.VIDEO_RECORD,
       kind: "Video",
       description: "Submit a video of you speaking as a CEO in a townhall.",
@@ -751,7 +755,7 @@ export const COURSE_TASKS = {
       id: "bm100-strategy-review",
       phase: "phase-3-board-ready",
       order: 17,
-      title: "Strategy Review Session",
+      title: "Strategy Review session",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       kind: "Form",
       description: "Update your strategy document below after live feedback — fill every required block before submitting.",
@@ -771,7 +775,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk24",
       phase: "phase-4-challenges",
       order: 19,
-      title: "Pitch Video Challenge — WTB Preparation",
+      title: "Pitch Video Challenge - WTB Preparation",
       type: TASK_TYPES.VIDEO_RECORD,
       kind: "Video",
       description: "Submit your pitch video in preparation for Walk to Board.",
@@ -781,7 +785,7 @@ export const COURSE_TASKS = {
       id: "bm100-walk-to-board",
       phase: "phase-4-challenges",
       order: 20,
-      title: "Walk to Board — Present to External Leader",
+      title: "Walk to Board- Present to external leader",
       type: TASK_TYPES.CHECKLIST,
       kind: "Checklist",
       description: "Present to an external leader and confirm your session below.",
@@ -803,7 +807,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk18",
       phase: "phase-4-challenges",
       order: 22,
-      title: "Showcasing — LinkedIn Brand Video",
+      title: "Showcasing : Linkedin Brand Video",
       type: TASK_TYPES.LINK,
       kind: "Link",
       description: "Publish 1 LinkedIn post and paste the link below.",
@@ -814,7 +818,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk19",
       phase: "phase-4-challenges",
       order: 23,
-      title: "Prep of Super Power Challenge Video",
+      title: "Prep of Super Power and Capability Challenge Video",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       kind: "Form",
       description: "Complete your Super Power Table below — fill every block before submitting.",
@@ -824,7 +828,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk23",
       phase: "phase-4-challenges",
       order: 24,
-      title: "Showcasing — Speak Like a CEO Challenge",
+      title: "Showcasing : Speak like CEO challenge",
       type: TASK_TYPES.TEXT,
       kind: "Write",
       description: "Describe time saved through ERRC and 1 new initiative you started.",
@@ -1768,13 +1772,19 @@ export function coursePhases(programId) {
 }
 
 export function courseTasks(programId, phaseId) {
+  const merged = mergedProgramTasksForPhase(programId, phaseId);
+  if (merged) return merged;
   return (COURSE_TASKS[programId] || [])
     .filter((t) => !phaseId || t.phase === phaseId)
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
 export function courseTask(programId, taskId) {
-  return (COURSE_TASKS[programId] || []).find((t) => t.id === taskId) || null;
+  return (
+    mergedProgramTask(programId, taskId) ||
+    (COURSE_TASKS[programId] || []).find((t) => t.id === taskId) ||
+    null
+  );
 }
 
 export function coursePhase(programId, phaseId) {

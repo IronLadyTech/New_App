@@ -15,18 +15,31 @@ import {
   submissionsByTaskId,
 } from '../services/programs';
 import { PROGRAM_JOURNEY } from '../constants/programs';
+import { COURSE_TASKS } from '../constants/programCourseSlice';
 import {
   getEnrolledPrograms,
   canOpenProgramTasks,
   learnerBatchId,
 } from '../utils/programAccess';
+import { mergeProgramTaskCatalog } from '../utils/mergeProgramTaskCatalog';
+import { setMergedProgramTasks } from '../utils/programTaskCatalogOverlay';
 import { useChangeProbe } from '../utils/perfHud';
+
+function initialTasksByProgram() {
+  const map = {};
+  PROGRAM_JOURNEY.forEach((p) => {
+    const staticTasks = COURSE_TASKS[p.id] || [];
+    map[p.id] = staticTasks;
+    setMergedProgramTasks(p.id, staticTasks);
+  });
+  return map;
+}
 
 const ProgramsContext = createContext(null);
 
 export function ProgramsProvider({ children }) {
   const { user, profile } = useAuth();
-  const [tasksByProgram, setTasksByProgram] = useState({});
+  const [tasksByProgram, setTasksByProgram] = useState(initialTasksByProgram);
   const [subsByProgram, setSubsByProgram] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -39,8 +52,11 @@ export function ProgramsProvider({ children }) {
     const unsubs = PROGRAM_JOURNEY.map((program) =>
       subscribeToProgramTasks(
         program.id,
-        (tasks) => {
-          setTasksByProgram((prev) => ({ ...prev, [program.id]: tasks }));
+        (remoteTasks) => {
+          const staticTasks = COURSE_TASKS[program.id] || [];
+          const merged = mergeProgramTaskCatalog(staticTasks, remoteTasks);
+          setMergedProgramTasks(program.id, merged);
+          setTasksByProgram((prev) => ({ ...prev, [program.id]: merged }));
           setLoading(false);
         },
         (err) => setError(err.message)

@@ -388,7 +388,7 @@ function BmEnrolled() {
             onPress: () => nav.goCourseTask(PROGRAMS.BM100, 'bm100-wk11'),
           },
           {
-            title: 'Pre-Session on Mid Level Politics',
+            title: 'Pre-Session on Less to Medium Level politics management',
             tag: '100BM',
             kind: 'Form · strategy problem statement',
             due: 'Due Sat',
