@@ -55,7 +55,8 @@ import {
   ProfileBhagCard,
   ProfileStrengthCard,
 } from './LepProfileSections';
-import { otaLabel } from '../../hooks/useOtaUpdates';
+import { applyPendingOtaIfAny, otaLabel } from '../../hooks/useOtaUpdates';
+import { useFocusEffect } from '@react-navigation/native';
 
 function hasMasterclassOnProfile(source) {
   if (!source) return false;
@@ -278,8 +279,23 @@ export default function LepProfileScreen({ route, navigation }) {
   };
 
   const appVersion = Constants.expoConfig?.version || '1.0.0';
+  const runtimeVersion =
+    Constants.expoConfig?.runtimeVersion || Constants.expoConfig?.android?.runtimeVersion || '';
   // Which over-the-air update this phone runs, so a fix can be checked on the device.
   const ota = otaLabel();
+
+  // Download may finish after launch (launch wait is 0ms); applying on Profile avoids stale "yesterday" ids.
+  useFocusEffect(
+    React.useCallback(() => {
+      let cancelled = false;
+      (async () => {
+        if (!cancelled) await applyPendingOtaIfAny();
+      })();
+      return () => {
+        cancelled = true;
+      };
+    }, [])
+  );
   const buildNumber =
     Constants.expoConfig?.android?.versionCode ||
     Constants.expoConfig?.ios?.buildNumber ||
@@ -656,7 +672,7 @@ export default function LepProfileScreen({ route, navigation }) {
           </ILText>
         </Pressable>
         <ILText role="bodySm" color={G.meta} style={{ textAlign: 'center', fontSize: 11, marginTop: 10, marginBottom: 8 }}>
-          {`Iron Lady · Version ${appVersion}${buildNumber ? ` (build ${buildNumber})` : ''}${ota ? ` · ${ota}` : ''}`}
+          {`Iron Lady · Version ${appVersion}${runtimeVersion ? ` · runtime ${runtimeVersion}` : ''}${buildNumber ? ` (build ${buildNumber})` : ''}${ota ? ` · ${ota}` : ''}`}
         </ILText>
       </ScrollView>
     </Page>

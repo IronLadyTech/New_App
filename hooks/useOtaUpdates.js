@@ -21,7 +21,7 @@ export function markSplashGone() {
 }
 
 /** Away at least this long: restarting into a waiting update on her return is not noticed. */
-const APPLY_AFTER_AWAY_MS = 10 * 60 * 1000;
+const APPLY_AFTER_AWAY_MS = 30 * 1000;
 
 /**
  * Apply over-the-air updates without the "close and open twice" dance, and never in her face:
@@ -72,4 +72,19 @@ export function otaLabel() {
     ? ` · ${Updates.createdAt.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
     : '';
   return `update ${String(Updates.updateId).slice(0, 8)}${when}`;
+}
+
+/** Check, download, and restart into a waiting OTA (Profile tap / support). */
+export async function applyPendingOtaIfAny() {
+  if (__DEV__ || !Updates.isEnabled) return false;
+  try {
+    const check = await Updates.checkForUpdateAsync();
+    if (!check.isAvailable) return false;
+    const fetched = await Updates.fetchUpdateAsync();
+    if (!fetched.isNew) return false;
+    await restartIntoUpdate();
+    return true;
+  } catch {
+    return false;
+  }
 }
