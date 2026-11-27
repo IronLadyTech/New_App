@@ -27,8 +27,8 @@ const APPLY_AFTER_AWAY_MS = 30 * 1000;
  * Apply over-the-air updates without the "close and open twice" dance, and never in her face:
  * - at launch: check and download; if it arrives while the splash is still up, restart
  *   into it straight away (she never sees the old screen);
- * - otherwise: never while she is using the app. It applies when she comes back after 10+ minutes
- *   away, or on the next fresh open (expo-updates launches the downloaded update by itself).
+ * - otherwise: when the download finishes, restart with skip-intro (same as the old “reopen twice” flow).
+ *   Also applies after ~30s in the background if she left before the download finished.
  * Dev builds and web have no updates — this does nothing there.
  */
 export function useOtaUpdates() {
@@ -45,7 +45,7 @@ export function useOtaUpdates() {
         const fetched = await Updates.fetchUpdateAsync();
         if (!fetched.isNew || cancelled) return;
         ready = true;
-        if (splashShowing) await restartIntoUpdate();
+        await restartIntoUpdate();
       } catch {
         /* offline or server busy: the default check on next launch still runs */
       }
