@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { supportEmailFor } from '../../constants/profileSupport';
 import {
   ActivityIndicator,
   Alert,
@@ -85,9 +86,9 @@ export default function PaymentEnrollmentScreen({ navigation, route }) {
   const onTalkToTeam = () => {
     const url = vm.supportPhone
       ? `tel:${vm.supportPhone}`
-      : 'mailto:support@ironlady.tech';
+      : `mailto:${supportEmailFor(profile)}`;
     Linking.openURL(url).catch(() => {
-      Alert.alert('Contact Iron Lady', 'Email support@ironlady.tech for payment help.');
+      Alert.alert('Contact Iron Lady', `Email ${supportEmailFor(profile)} for payment help.`);
     });
   };
 
@@ -134,6 +135,9 @@ export default function PaymentEnrollmentScreen({ navigation, route }) {
               </View>
             )}
           </View>
+          {vm.courseFeeLabel ? (
+            <Text style={[styles.supportText, { marginTop: 6 }]}>{`Course fee ${vm.courseFeeLabel}`}</Text>
+          ) : null}
 
           <TouchableOpacity
             activeOpacity={0.85}
@@ -205,7 +209,7 @@ export default function PaymentEnrollmentScreen({ navigation, route }) {
                   </Text>
                 )}
               </TouchableOpacity>
-            ) : vm.showPayButton ? (
+            ) : vm.showPayButton && !vm.balanceCleared ? (
               // Not paid, but no balance amount on record: no Pay button with a guessed amount.
               <Text style={styles.supportText}>
                 Your balance amount will appear here once the Iron Lady team confirms it.

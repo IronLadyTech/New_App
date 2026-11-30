@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { addToCalendar } from '../../utils/calendarAdd';
 import { Image, View, useWindowDimensions } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import Pressable from '../il/Press';
@@ -135,6 +136,25 @@ function PodcastMomentCard({ moment, width, onPress }) {
         </View>
       </View>
     </Pressable>
+  );
+}
+
+/**
+ * C-Suite League story: the cover already carries the title, guest and role, so it is shown
+ * whole (no teal panel over it), with the action bar below.
+ */
+function CsuiteMomentCard({ moment, onPress }) {
+  return (
+    <MomentShell
+      onPress={onPress}
+      label={`Play ${moment.title}`}
+      barIcon={<MaterialIcons name="play-circle-outline" size={20} color={RED} />}
+      barLabel={moment.barText || 'Watch now'}
+    >
+      <View style={{ aspectRatio: 16 / 9, backgroundColor: TEAL }}>
+        {moment.img ? <Image source={moment.img} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
+      </View>
+    </MomentShell>
   );
 }
 
@@ -341,7 +361,7 @@ export default function LepHomeTakeAMoment({ todayIso, day1Iso, cmsBatch, nav, n
       }
       case 'army': {
         const url = armyEventCalendarUrl(moment.event);
-        if (url) Linking.openURL(url).catch(() => nav.goEngage());
+        if (url) addToCalendar(url).then((ok) => !ok && nav.goEngage());
         else nav.goEngage();
         break;
       }
@@ -379,7 +399,9 @@ export default function LepHomeTakeAMoment({ todayIso, day1Iso, cmsBatch, nav, n
           {`Preview: ${force === 'cms' ? 'team post' : force === 'army' ? 'Army event' : force === 'listen' ? 'podcast' : force === 'csuite' ? 'C-suite story' : 'principle'} · long-press the heading for the next`}
         </ILText>
       ) : null}
-      {moment.kind === 'listen' || moment.kind === 'csuite' ? (
+      {moment.kind === 'csuite' ? (
+        <CsuiteMomentCard moment={moment} onPress={onPrimary} />
+      ) : moment.kind === 'listen' ? (
         <PodcastMomentCard moment={moment} width={width || 360} onPress={onPrimary} />
       ) : moment.kind === 'cms' ? (
         <TeamPostMomentCard moment={moment} width={width || 360} onPress={onPrimary} />

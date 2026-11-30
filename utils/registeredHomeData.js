@@ -1,3 +1,4 @@
+import { calendarAllDay, calendarDates, googleCalendarUrl } from './calendarLinks';
 import { PAYMENT_STATUS } from '../constants/programs';
 import { isLepEnrolled } from './lepState';
 import {
@@ -308,9 +309,9 @@ export function buildRegisteredHome(input) {
   const enrolled = pay === PAYMENT_STATUS.PAID;
   const seatHeld = pay === PAYMENT_STATUS.REGISTER || enrolled;
   const linked = lepBatchIsAssigned(profile);
-  // Before the programme she is asked only for her B-HAG and profile details (programme team,
-  // Nov 2026): VIA and NSDC are not pre-work any more.
-  const preworkComplete = Boolean(bhagDone && profileDone);
+  // Before the programme: her B-HAG, profile details and the mandatory NSDC registration
+  // (programme team, 26 Nov 2026). VIA is not pre-work.
+  const preworkComplete = Boolean(bhagDone && profileDone && nsdcDone);
   const dates = linked ? batchDates(profile, cmsBatch) : null;
 
   // CTA / copy phase — paying full fee early still leaves pre-work open.
@@ -357,6 +358,14 @@ export function buildRegisteredHome(input) {
       openMeta: dates ? dueMeta(viaDue, viaClock) : noDate,
       doneMeta: 'Done',
     },
+    {
+      id: 'nsdc',
+      title: 'NSDC registration · mandatory',
+      required: true,
+      done: Boolean(nsdcDone),
+      openMeta: dates ? dueMeta(nsdcDue, nsdcClock) : noDate,
+      doneMeta: 'Done',
+    },
   ];
 
   let markedNow = false;
@@ -386,7 +395,9 @@ export function buildRegisteredHome(input) {
       : status === 'batch'
         ? 'Pick your batch first — your pre-work due dates follow it.'
         : status === 'prework'
-          ? `Your B-HAG and profile are due ${viaWeekday}${viaClock ? ` ${viaClock}` : ''} — we discuss your B-HAG at Orientation.`
+          ? bhagDone && profileDone
+            ? 'One step left: your NSDC registration. It is mandatory and due before Day 1.'
+            : `Your B-HAG and profile are due ${viaWeekday}${viaClock ? ` ${viaClock}` : ''} — we discuss your B-HAG at Orientation.`
           : `You are all set. See you at Orientation on ${orientDay}${orientClock ? `, ${orientClock}` : ''}.`;
 
   const note =
@@ -593,17 +604,11 @@ function parseClockParts(clockLabelText) {
 /** Google Calendar template for an LEP session (Orientation, Day 1, …). */
 export function lepSessionCalendarUrl({ iso, clockLabelText, title, durationHours = 1 }) {
   if (!iso) return '';
-  const compact = iso.replace(/-/g, '');
-  const text = encodeURIComponent(title || 'LEP session');
-  let dates = `${compact}/${addCalendarDays(iso, 1).replace(/-/g, '')}`;
   const parts = parseClockParts(clockLabelText);
-  if (parts) {
-    const hh = String(parts.hour).padStart(2, '0');
-    const start = `${compact}T${hh}${parts.minute}00`;
-    const endHour = String((parts.hour + Math.max(1, durationHours)) % 24).padStart(2, '0');
-    dates = `${start}/${compact}T${endHour}${parts.minute}00`;
-  }
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${text}&dates=${dates}&ctz=Asia%2FKolkata`;
+  const dates = parts
+    ? calendarDates(iso, parts.hour, Number(parts.minute), Math.round(Math.max(0.5, durationHours) * 60))
+    : calendarAllDay(iso);
+  return googleCalendarUrl({ title: title || 'LEP session', dates, details: 'Iron Lady Leadership Essentials Program' });
 }
 
 export function day1CalendarUrl(day1Iso, clockLabelText) {

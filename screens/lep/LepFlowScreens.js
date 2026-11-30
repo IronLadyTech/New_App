@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import AddToCalendarButton, { InCalendarChip } from '../../components/il/AddToCalendarButton';
+import { addToCalendar, useCalendarAdded } from '../../utils/calendarAdd';
 import { Image, Linking, ScrollView, TextInput, View } from 'react-native';
 import Pressable from '../../components/il/Press';
 import { StatusBar } from 'expo-status-bar';
@@ -54,6 +56,7 @@ import {
 import { resolveCmsBatchSessions } from '../../utils/cmsBatchSessions';
 import { lepSessionCalendarUrl } from '../../utils/registeredHomeData';
 import { recordSessionJoin } from '../../services/activityTracking';
+import { openMeetingUrl, resolveMeetingJoinUrl } from '../../utils/openMeetingUrl';
 import { openLink } from '../../utils/openLink';
 import { useArmyEventSelection } from '../../hooks/useArmyEventSelection';
 import {
@@ -97,25 +100,30 @@ function scheduleItemAllowed(item, enrolled, registeredCodes) {
 
 function ScheduleRow({ item, nav, alumniArchive = false, recordings = {}, navigation }) {
   const openJoin = () => {
-    if (item.joinLink) {
+    const joinTarget = resolveMeetingJoinUrl(item.joinLink);
+    if (joinTarget) {
       recordSessionJoin(item.code);
-      Linking.openURL(item.joinLink).catch(() => {});
+      openMeetingUrl(joinTarget);
+      return;
     }
-    else if (item.taskId) nav.goCourseTask(PROGRAMS.LEP, item.taskId);
+    if (item.taskId) nav.goCourseTask(PROGRAMS.LEP, item.taskId);
     else nav.goCheckin();
   };
+  const sessionCalUrl = item.dateIso
+    ? lepSessionCalendarUrl({
+        iso: item.dateIso,
+        clockLabelText: item.startTime || item.time,
+        title: item.title || 'LEP session',
+        durationHours: item.durationHours || 1,
+      })
+    : '';
+  const sessionInCal = useCalendarAdded(sessionCalUrl);
   const openCalendar = () => {
     if (!item.dateIso) {
       nav.goSchedule?.();
       return;
     }
-    const url = lepSessionCalendarUrl({
-      iso: item.dateIso,
-      clockLabelText: item.startTime || item.time,
-      title: item.title || 'LEP session',
-      durationHours: item.durationHours || 1,
-    });
-    if (url) Linking.openURL(url).catch(() => {});
+    addToCalendar(sessionCalUrl);
   };
   const isDeadline = item.tag === 'DEADLINE' || Boolean(item.taskId);
   // Red left rail only when live or starting soon (matches Schedule mockup).
@@ -214,22 +222,26 @@ function ScheduleRow({ item, nav, alumniArchive = false, recordings = {}, naviga
                 Join
               </ILText>
             </Pressable>
-            <Pressable
-              onPress={openCalendar}
-              style={{
-                borderRadius: 999,
-                paddingHorizontal: 16,
-                paddingVertical: 10,
-                marginBottom: 4,
-                borderWidth: 1,
-                borderColor: G.dash,
-                backgroundColor: G.white,
-              }}
-            >
-              <ILText role="label" color={G.ink} style={{ fontSize: 13 }}>
-                Add to calendar
-              </ILText>
-            </Pressable>
+            {sessionInCal ? (
+              <InCalendarChip url={sessionCalUrl} style={{ marginBottom: 4 }} />
+            ) : (
+              <Pressable
+                onPress={openCalendar}
+                style={{
+                  borderRadius: 999,
+                  paddingHorizontal: 16,
+                  paddingVertical: 10,
+                  marginBottom: 4,
+                  borderWidth: 1,
+                  borderColor: G.dash,
+                  backgroundColor: G.white,
+                }}
+              >
+                <ILText role="label" color={G.ink} style={{ fontSize: 13 }}>
+                  Add to calendar
+                </ILText>
+              </Pressable>
+            )}
           </View>
         ) : item.taskId ? (
           <Pressable onPress={openJoin} style={{ marginTop: 12, alignSelf: 'flex-start' }}>
@@ -984,16 +996,7 @@ export function LepEventDetailScreen() {
       <ILText role="bodySm" color={G.meta} style={{ marginTop: 10, textAlign: 'center', fontSize: 12 }}>
         Show at the door · works offline
       </ILText>
-      <View style={{ marginTop: 18 }}>
-        <RedCta
-          label="Add to calendar"
-          icon="event"
-          onPress={() => {
-            const url = armyEventCalendarUrl(event);
-            if (url) Linking.openURL(url).catch(() => {});
-          }}
-        />
-      </View>
+      <AddToCalendarButton url={armyEventCalendarUrl(event)} style={{ marginTop: 18 }} />
     </Shell>
   );
 }
@@ -1049,16 +1052,7 @@ export function LepEventTicketScreen() {
           {when || event.whenLabel}
         </ILText>
       </WhiteCard>
-      <View style={{ marginTop: 18 }}>
-        <RedCta
-          label="Add to calendar"
-          icon="event"
-          onPress={() => {
-            const url = armyEventCalendarUrl(event);
-            if (url) Linking.openURL(url).catch(() => {});
-          }}
-        />
-      </View>
+      <AddToCalendarButton url={armyEventCalendarUrl(event)} style={{ marginTop: 18 }} />
     </Shell>
   );
 }
@@ -1173,12 +1167,12 @@ function GraduationPending({ name, checklist }) {
           color="#FFFFFF"
           style={{ marginTop: 18, fontFamily: IL_FONTS.display, fontSize: 30, lineHeight: 36 }}
         >
-          Your certificate is one step away, {name}.
+          {checklist.missing.length === 1
+            ? `One step to your certificate, ${name}.`
+            : `${checklist.missing.length} steps to your certificate, ${name}.`}
         </ILText>
         <ILText role="body" color="rgba(248,214,212,0.88)" style={{ marginTop: 10, fontSize: 15, lineHeight: 22 }}>
-          {`${checklist.doneCount} of ${checklist.total} done. Graduation is earned — finish the ${
-            checklist.missing.length === 1 ? 'last step' : `${checklist.missing.length} steps`
-          } below and your LEP certificate opens.`}
+          {`${checklist.doneCount} of ${checklist.total} done. Tap a step to finish it.`}
         </ILText>
         <View style={{ marginTop: 18, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.14)' }}>
           <View
@@ -1294,7 +1288,7 @@ export function LepGraduationScreen({ onCelebrated }) {
           color="rgba(248,214,212,0.88)"
           style={{ marginTop: 14, fontSize: 16, lineHeight: 24, textAlign: 'center' }}
         >
-          All 11 phases, 6 of 6 sessions, both quizzes. Your LEP Certification is ready.
+          Every step done. Your LEP certificate is ready.
         </ILText>
 
         <WhiteCard

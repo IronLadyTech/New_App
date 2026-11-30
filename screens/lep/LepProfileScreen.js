@@ -56,7 +56,6 @@ import {
   ProfileStrengthCard,
 } from './LepProfileSections';
 import { otaLabel } from '../../hooks/useOtaUpdates';
-import { togglePerfHud } from '../../utils/perfHud';
 
 function hasMasterclassOnProfile(source) {
   if (!source) return false;
@@ -195,8 +194,11 @@ export default function LepProfileScreen({ route, navigation }) {
   const lead = learnerLeadDetails(source);
   const facts = {
     ...lead,
+    displayName: source?.displayName || source?.name || lead.name || '',
     domain: source?.domain || lead.industry || source?.leadershipRole || '',
     salaryRange: source?.salaryRange || source?.zohoLead?.Annual_Income || '',
+    linkedinUrl:
+      source?.linkedinUrl || source?.linkedin || source?.zohoLead?.LinkedIn || '',
     ...localFacts,
   };
   const name = facts.name || lepFullName(profile);
@@ -260,7 +262,7 @@ export default function LepProfileScreen({ route, navigation }) {
   const onDeleteAccount = () => {
     Alert.alert(
       'Delete account',
-      'Email support@ironlady.tech to delete your account. This cannot be undone.',
+      'Email askanakanksha@iamironlady.com to delete your account. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -268,7 +270,7 @@ export default function LepProfileScreen({ route, navigation }) {
           style: 'destructive',
           onPress: () =>
             Linking.openURL(
-              'mailto:support@ironlady.tech?subject=Delete%20my%20Iron%20Lady%20account'
+              'mailto:askanakanksha@iamironlady.com?subject=Delete%20my%20Iron%20Lady%20account'
             ).catch(() => {}),
         },
       ]
@@ -653,12 +655,9 @@ export default function LepProfileScreen({ route, navigation }) {
             Delete account
           </ILText>
         </Pressable>
-        {/* Long-press: on-screen speed meter for testing (tab switch times, JS thread). */}
-        <Pressable onLongPress={togglePerfHud} delayLongPress={600} accessibilityRole="text">
-          <ILText role="bodySm" color={G.meta} style={{ textAlign: 'center', fontSize: 11, marginTop: 10, marginBottom: 8 }}>
-            {`Iron Lady · Version ${appVersion}${buildNumber ? ` (build ${buildNumber})` : ''}${ota ? ` · ${ota}` : ''}`}
-          </ILText>
-        </Pressable>
+        <ILText role="bodySm" color={G.meta} style={{ textAlign: 'center', fontSize: 11, marginTop: 10, marginBottom: 8 }}>
+          {`Iron Lady · Version ${appVersion}${buildNumber ? ` (build ${buildNumber})` : ''}${ota ? ` · ${ota}` : ''}`}
+        </ILText>
       </ScrollView>
     </Page>
     {batchOpen ? (

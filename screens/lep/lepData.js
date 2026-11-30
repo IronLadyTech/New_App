@@ -1,6 +1,15 @@
 import { PREWORK_THUMBS } from '../../constants/preworkThumbs';
 import { videoLength } from '../../constants/videoDurations';
-import { LEP_PRINCIPLES } from '../../constants/lepPrincipleWatch';
+import { LEP_PRINCIPLES, lepPrincipleWatch } from '../../constants/lepPrincipleWatch';
+
+function principleLearnMeta(principleN) {
+  const w = lepPrincipleWatch(Number(principleN));
+  if (!w) return 'Watch and revise';
+  if (w.assetKey === 'lep-principles-video' || w.assetKey === 'lep-principles-video-preview') {
+    return 'In the 27 Principles recording';
+  }
+  return 'LEP session video';
+}
 
 export const FACE = require('../../assets/il/suvarna-face.jpg');
 export const HERO = require('../../assets/il/suvarna-hero.jpg');
@@ -109,7 +118,7 @@ export const PHASES = [
   {
     n: '01',
     title: 'Pre-Program Preparation',
-    sub: 'VIA Survey · 3 photographs · CoDeSeF · NSDC',
+    sub: 'VIA Survey · Photograph · CoDeSeF · NSDC',
     done: true,
   },
   { n: '02', title: 'Program Orientation', sub: 'Framework · Access Essentials · Schedule', done: true },
@@ -135,7 +144,7 @@ export const PHASE_TASKS = [
 /** Phase 01 tasks a registered (part-paid) participant sees; the first few are open. */
 export const PRE_PROGRAM_TASKS = [
   { id: 'p1', title: 'VIA Survey', kind: 'Form · ~15 min', done: true },
-  { id: 'p2', title: 'Upload 3 photographs', kind: 'Upload', done: false },
+  { id: 'p2', title: 'Your photograph before Day 1', kind: 'Upload', done: false },
   { id: 'p3', title: 'CoDeSeF', kind: 'Reading', done: false },
   { id: 'p4', title: 'NSDC registration', kind: 'Form', done: false },
   { id: 'p5', title: 'Program Orientation video', kind: 'Video · Phase 02', done: false },
@@ -188,9 +197,9 @@ export const LEARN_CHIPS_ENR = ['For you', 'Principles', 'Case studies', 'Events
 
 export const PRINCIPLES_OPEN = LEP_PRINCIPLES.slice(0, 4).map((p) => ({
   ...p,
-  min: 'In the 27 Principles recording',
+  min: principleLearnMeta(p.n),
   state: 'Watch',
-  practiceId: 'lep-principles-video',
+  practiceId: 'lep-principle',
 }));
 
 export const PRINCIPLES_LOCKED = LEP_PRINCIPLES.slice(4, 8).map((p) => ({
@@ -306,19 +315,19 @@ export const LEARN_WHISPER_ENR = 'Tell me your city and I’ll show you events n
 
 export const PRINCIPLES_FOUND_ENR = LEP_PRINCIPLES.slice(0, 9).map((p) => ({
   ...p,
-  min: 'Watch and revise',
+  min: principleLearnMeta(p.n),
   state: 'Watch',
 }));
 
 export const PRINCIPLES_INFLUENCE_ENR = LEP_PRINCIPLES.slice(9, 18).map((p) => ({
   ...p,
-  min: 'Watch and revise',
+  min: principleLearnMeta(p.n),
   state: 'Watch',
 }));
 
 export const PRINCIPLES_COMMAND_ENR = LEP_PRINCIPLES.slice(18, 27).map((p) => ({
   ...p,
-  min: 'Watch and revise',
+  min: principleLearnMeta(p.n),
   state: 'Watch',
 }));
 
@@ -514,7 +523,7 @@ export const PODCASTS = [
   {
     title: 'The Strategic Side of Quality',
     who: 'Mohini Hanwate',
-    meta: 'Ep 4 · 36 min',
+    meta: 'Ep 3 · 36 min',
     img: COVER.speaks04m,
     assetKey: 'podcast:mohini',
     // Subtitle from the episode's cover art.
@@ -606,8 +615,8 @@ export const ROAD = [
   { title: 'Day 2 — Strategies and Tactics', sub: 'Live · Day 2 Assignment submitted', done: true },
   { title: 'Week 1 — Differentiated Brand Statement', sub: '0.5% League Roadmap · Engagement Form', done: true },
   { title: 'Week 2 — Profile, Resume, Shameless Pitch', sub: '3 of 7 done · this week', now: true },
-  { title: 'Week 3 — Progress Review, Guiding Stars', sub: 'Weekly Handholding Session' },
-  { title: 'Week 4 — Certification', sub: 'Attendance · 2 quizzes · Graduation Feedback' },
+  { title: 'Week 3 — Progress Review, Guiding Stars', sub: 'Mentors · Jobseekers Bootcamp' },
+  { title: 'Week 4 — Certification', sub: 'Graduation Preparations · Attendance' },
 ];
 
 export const TODAY_ITEMS = [

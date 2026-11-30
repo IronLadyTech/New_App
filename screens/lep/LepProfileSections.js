@@ -65,6 +65,13 @@ export function ProfileStrengthCard({ facts, onSaved }) {
   const domain = facts.domain || facts.industry || '';
   const fields = [
     {
+      key: 'displayName',
+      title: 'Your name',
+      value: facts.displayName || facts.name,
+      hint: 'As it appears on your certificate and agreements',
+      placeholder: 'Full name',
+    },
+    {
       key: 'city',
       title: 'Current city',
       value: facts.city,
@@ -83,6 +90,13 @@ export function ProfileStrengthCard({ facts, onSaved }) {
       title: 'Annual income',
       value: facts.salaryRange,
       hint: 'Private — helps us match you with the right peers',
+    },
+    {
+      key: 'linkedinUrl',
+      title: 'LinkedIn',
+      value: facts.linkedinUrl,
+      hint: 'Your profile link (optional)',
+      placeholder: 'https://linkedin.com/in/your-name',
     },
     {
       key: 'experience',
@@ -105,7 +119,8 @@ export function ProfileStrengthCard({ facts, onSaved }) {
 
   const save = async (picked) => {
     const value = String(typeof picked === 'string' ? picked : draft).trim();
-    if (!edit || !value || saving) return;
+    if (!edit || saving) return;
+    if (!value && edit.key !== 'linkedinUrl' && edit.key !== 'salaryRange') return;
     setSaving(true);
     try {
       if (edit.key === 'experience') {
@@ -113,7 +128,17 @@ export function ProfileStrengthCard({ facts, onSaved }) {
         setEdit(null);
         return;
       }
-      const key = ['domain', 'salaryRange'].includes(edit.key) ? edit.key : 'city';
+      if (edit.key === 'displayName') {
+        onSaved?.({ displayName: value, name: value });
+        setEdit(null);
+        const result = await saveWelcomeProfileFields({ displayName: value });
+        const feedback = welcomeSaveFeedback(result);
+        if (feedback.message && (feedback.isError || !feedback.zohoSynced)) {
+          Alert.alert(feedback.isError ? 'Could not save' : 'Saved', feedback.message);
+        }
+        return;
+      }
+      const key = ['domain', 'salaryRange', 'linkedinUrl'].includes(edit.key) ? edit.key : 'city';
       const local = key === 'domain' ? { domain: value, leadershipRole: value } : { [key]: value };
       onSaved?.(local);
       setEdit(null);
@@ -198,7 +223,26 @@ export function ProfileStrengthCard({ facts, onSaved }) {
             ) : edit?.key === 'domain' ? (
               <FieldOfWorkPicker value={edit.value} onPick={save} />
             ) : edit?.key === 'salaryRange' ? (
-              <SalaryPicker value={edit.value} onPick={save} />
+              <SalaryPicker value={edit.value} optional onPick={save} />
+            ) : edit?.key === 'linkedinUrl' ? (
+            <TextInput
+              value={draft}
+              onChangeText={setDraft}
+              placeholder={edit?.placeholder}
+              placeholderTextColor={G.meta}
+              autoCapitalize="none"
+              keyboardType="url"
+              autoFocus
+              style={{
+                borderWidth: 1,
+                borderColor: G.line,
+                borderRadius: 12,
+                paddingHorizontal: 12,
+                paddingVertical: 12,
+                fontSize: 15,
+                color: G.ink,
+              }}
+            />
             ) : (
             <TextInput
               value={draft}
@@ -218,7 +262,7 @@ export function ProfileStrengthCard({ facts, onSaved }) {
             />
             )}
             </ScrollView>
-            {edit?.key === 'experience' ? (
+            {edit?.key === 'experience' || edit?.key === 'linkedinUrl' || edit?.key === 'displayName' ? (
             <Pressable
               onPress={() => save()}
               disabled={saving || !draft.trim()}
@@ -542,7 +586,16 @@ export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }
   const access = source?.programAccess?.[program.id] || {};
   const paidHow = access.razorpayPaymentId ? 'Paid via Razorpay' : 'Paid';
   const recordedBalance = access.programBalance ?? access.balanceDue ?? access.balanceAmount;
-  const paidBalanceLabel = recordedBalance != null && Number(recordedBalance) > 1 ? formatInr(Number(recordedBalance)) : '—';
+  // What she paid after registration (from Zoho), else the balance recorded before she paid it.
+  const paidAfterRegistration =
+    view.feePaid != null && view.registrationFee != null ? view.feePaid - view.registrationFee : 0;
+  const paidBalanceLabel =
+    paidAfterRegistration > 0
+      ? formatInr(paidAfterRegistration)
+      : recordedBalance != null && Number(recordedBalance) > 1
+        ? formatInr(Number(recordedBalance))
+        : '—';
+  const paidUp = fullyPaid || view.balanceCleared;
 
   return (
     <WhiteCard style={{ marginTop: 14, borderRadius: 22, padding: 18 }}>
@@ -575,6 +628,11 @@ export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }
             </ILText>
           </View>
         </View>
+        {view.courseFeeLabel ? (
+          <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 12 }}>
+            {`Course fee ${view.courseFeeLabel}`}
+          </ILText>
+        ) : null}
         <BillRow
           label="Registration fee"
           detail={regPaid ? `Received${pay.paidOn ? ` · ${pay.paidOn}` : ''}` : 'Due'}
@@ -585,13 +643,13 @@ export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }
         <BillRow
           label="Programme balance"
           detail={fullyPaid ? paidHow : view.balanceNote}
-          amount={fullyPaid ? paidBalanceLabel : view.programBalanceLabel}
-          status={fullyPaid ? 'PAID' : 'DUE'}
+          amount={paidUp ? paidBalanceLabel : view.programBalanceLabel}
+          status={paidUp ? 'PAID' : 'DUE'}
         />
         <View style={{ marginTop: 14, height: 6, borderRadius: 3, backgroundColor: G.line, overflow: 'hidden' }}>
           <View
             style={{
-              width: `${fullyPaid ? 100 : regPaid ? view.progressPercent ?? 0 : 0}%`,
+              width: `${paidUp ? 100 : regPaid ? view.progressPercent ?? 0 : 0}%`,
               height: '100%',
               backgroundColor: fullyPaid ? '#1B7A4A' : G.cta,
             }}
@@ -599,7 +657,7 @@ export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }
         </View>
       </View>
       <View style={{ marginTop: 14, flexDirection: 'row', gap: 10 }}>
-        {!fullyPaid ? (
+        {!paidUp ? (
           <View style={{ flex: latest ? 1 : undefined, alignSelf: latest ? undefined : 'stretch', flexGrow: latest ? undefined : 1 }}>
             <RedCta label="Pay balance" onPress={onPay} />
           </View>
@@ -642,5 +700,5 @@ export function memberSinceLabel(profile) {
 }
 
 export function talkToIronLady() {
-  Linking.openURL('mailto:support@ironlady.tech?subject=Help%20deciding%20on%20LEP%20enrollment').catch(() => {});
+  Linking.openURL('mailto:askanakanksha@iamironlady.com?subject=Help%20deciding%20on%20LEP%20enrollment').catch(() => {});
 }

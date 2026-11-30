@@ -1,4 +1,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import EpisodeFoot, { episodeMeta } from '../../components/learn/EpisodeFoot';
+import { videoLength } from '../../constants/videoDurations';
+import { learnFieldFromWho } from '../../utils/learnMediaShelves';
+import { addToCalendar, calendarKeyFromUrl, isCalendarAdded, useCalendarAdded } from '../../utils/calendarAdd';
 import CalendarIconButton from '../../components/il/CalendarIconButton';
 import { RevealScrollView } from '../../components/il/RevealScroll';
 import {
@@ -138,15 +142,24 @@ function CsuiteVideos({ nav }) {
         keyOf={(c) => c.assetKey}
         inset={20}
         style={{ marginTop: 12 }}
-        renderItem={(c, { width }) => (
-            <StoryVideoCard
-              width={width}
-              img={c.img}
-              title={c.title}
-              meta={c.who}
-              time={engageVideoShelfLabel(c)}
+        renderItem={(c) => (
+            // The cover already shows the title, the guest and her role: the strip adds who it
+            // is for and how long it is.
+            <Pressable
               onPress={() => nav.goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
-            />
+              accessibilityRole="button"
+              accessibilityLabel={`Play ${c.title}, ${c.who}`}
+            >
+              <WhiteCard style={{ borderRadius: 18, overflow: 'hidden' }}>
+                <View style={{ aspectRatio: 16 / 9, backgroundColor: G.dark }}>
+                  <CoverThumb source={c.img} height="100%" />
+                </View>
+                <EpisodeFoot
+                  lead={`For women in ${learnFieldFromWho(c.who)}`}
+                  meta={episodeMeta(videoLength(c.assetKey), 'case study')}
+                />
+              </WhiteCard>
+            </Pressable>
         )}
       />
     </>
@@ -167,42 +180,24 @@ function PodcastLibrary({ nav }) {
         keyOf={(ep) => ep.assetKey}
         inset={20}
         style={{ marginTop: 12 }}
-        renderItem={(ep, { width }) => {
-          const thumbH = Math.round((width * 9) / 16);
-          return (
+        renderItem={(ep) => (
+            // The cover already shows the episode, its title and the guest.
             <Pressable
               onPress={() => nav.goWatch({ assetKey: ep.assetKey, title: ep.title, sub: ep.who })}
+              accessibilityRole="button"
+              accessibilityLabel={`Play ${ep.title}, ${ep.who}`}
             >
-              <WhiteCard
-                style={{
-                  borderRadius: 18,
-                  overflow: 'hidden',
-                  height: thumbH + 12 + 14 + 6 + STORY_TITLE_H + 4 + 16 + 12,
-                }}
-              >
-                <View style={{ height: thumbH, width: '100%', backgroundColor: G.dark }}>
-                  <CoverThumb source={ep.img} height={thumbH} play time={ep.meta} />
+              <WhiteCard style={{ borderRadius: 18, overflow: 'hidden' }}>
+                <View style={{ aspectRatio: 16 / 9, backgroundColor: G.dark }}>
+                  <CoverThumb source={ep.img} height="100%" />
                 </View>
-                <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12 }}>
-                  <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 9, height: 14 }]} numberOfLines={1}>
-                    {ep.meta}
-                  </ILText>
-                  <ILText
-                    role="label"
-                    color={G.ink}
-                    style={{ marginTop: 6, fontSize: 13, lineHeight: 18, height: STORY_TITLE_H }}
-                    numberOfLines={2}
-                  >
-                    {ep.title}
-                  </ILText>
-                  <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 11, height: 16 }} numberOfLines={1}>
-                    {ep.who}
-                  </ILText>
-                </View>
+                <EpisodeFoot
+                  lead={(/ep\s*(\d+)/i.exec(String(ep.meta || '')) || [])[1] ? `Episode ${(/ep\s*(\d+)/i.exec(String(ep.meta)) || [])[1]}` : null}
+                  meta={episodeMeta(videoLength(ep.assetKey, ep.meta), 'conversation')}
+                />
               </WhiteCard>
             </Pressable>
-          );
-        }}
+        )}
       />
     </>
   );
@@ -251,8 +246,7 @@ export default function LepEngageScreen() {
 }
 
 function openArmyCalendar(event) {
-  const url = armyEventCalendarUrl(event);
-  if (url) Linking.openURL(url).catch(() => {});
+  addToCalendar(armyEventCalendarUrl(event));
 }
 
 function EnrolledEngage({ nav, topPad }) {
@@ -267,6 +261,17 @@ function EnrolledEngage({ nav, topPad }) {
   const chapter = nextOffline;
   // The featured card is often the next spotlight itself: never show the same event twice.
   const spotlight = highlights.filter((ev) => ev.id !== featured?.id).slice(0, 2);
+  // One red "Add to calendar" at a time: on the first event (top to bottom) not in her calendar
+  // yet. Added events show the small green calendar; the rest keep their round calendar icon.
+  const calendarEvents = [featured, ...spotlight, chapter].filter(Boolean);
+  useCalendarAdded(calendarEvents[0] ? armyEventCalendarUrl(calendarEvents[0]) : ''); // re-render on add
+  const nextToAdd = calendarEvents.find((ev) => !isCalendarAdded(calendarKeyFromUrl(armyEventCalendarUrl(ev))));
+  const isNext = (ev) => Boolean(ev && nextToAdd && ev.id === nextToAdd.id);
+  const addBar = (ev) => (
+    <View style={{ marginTop: 14 }}>
+      <RedCta label="Add to calendar" icon="event" onPress={() => openArmyCalendar(ev)} />
+    </View>
+  );
 
   return (
     <>
@@ -340,9 +345,12 @@ function EnrolledEngage({ nav, topPad }) {
           >
             {featured.title}
           </ILText>
-          <ILText role="bodySm" color={G.meta} style={{ marginTop: 8, fontSize: 13, lineHeight: 18 }}>
-            {featured.whenLabel}
-          </ILText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
+            <ILText role="bodySm" color={G.meta} style={{ flex: 1, fontSize: 13, lineHeight: 18 }}>
+              {featured.whenLabel}
+            </ILText>
+            {isNext(featured) ? null : <CalendarIconButton event={featured} color={G.cta} />}
+          </View>
           {featured.mode === 'online' && !featured.highlight ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14 }}>
               {CIRCLE.map((c) => (
@@ -364,9 +372,7 @@ function EnrolledEngage({ nav, topPad }) {
               ))}
             </View>
           ) : null}
-          <View style={{ marginTop: 8 }}>
-            <RedCta label="Add to calendar" icon="event" onPress={() => openArmyCalendar(featured)} />
-          </View>
+          {isNext(featured) ? addBar(featured) : null}
         </WhiteCard>
       ) : null}
 
@@ -399,26 +405,30 @@ function EnrolledEngage({ nav, topPad }) {
                 {ev.whenLabel}
               </ILText>
             </View>
-            <CalendarIconButton event={ev} color={G.cta} />
+            {isNext(ev) ? null : <CalendarIconButton event={ev} color={G.cta} />}
           </View>
+          {isNext(ev) ? addBar(ev) : null}
         </WhiteCard>
       ))}
 
       {chapter ? (
         <WhiteCard
-          style={{ marginTop: 12, borderRadius: 22, padding: 16, flexDirection: 'row', alignItems: 'center' }}
+          style={{ marginTop: 12, borderRadius: 22, padding: 16 }}
           onPress={() => nav.goEventDetail(chapter)}
         >
-          <MaterialIcons name="place" size={18} color={G.ink} />
-          <View style={{ flex: 1, marginLeft: 10 }}>
-            <ILText role="label" color={G.ink}>
-              {chapter.city ? `${chapter.city} Chapter` : 'Chapter meetup'}
-            </ILText>
-            <ILText role="bodySm" color={G.meta} style={{ marginTop: 3, fontSize: 12 }} numberOfLines={2}>
-              {chapter.title} · {chapter.whenLabel}
-            </ILText>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <MaterialIcons name="place" size={18} color={G.ink} />
+            <View style={{ flex: 1, marginLeft: 10 }}>
+              <ILText role="label" color={G.ink}>
+                {chapter.city ? `${chapter.city} Chapter` : 'Chapter meetup'}
+              </ILText>
+              <ILText role="bodySm" color={G.meta} style={{ marginTop: 3, fontSize: 12 }} numberOfLines={2}>
+                {chapter.title} · {chapter.whenLabel}
+              </ILText>
+            </View>
+            {isNext(chapter) ? null : <CalendarIconButton event={chapter} color={G.cta} />}
           </View>
-          <CalendarIconButton event={chapter} color={G.cta} />
+          {isNext(chapter) ? addBar(chapter) : null}
         </WhiteCard>
       ) : null}
 

@@ -31,10 +31,10 @@
       "id": "lep-via-survey",
       "phase": "pre-program",
       "order": 0,
-      "title": "Complete your VIA Survey and Submit your 3 Photographs",
+      "title": "Complete your VIA Survey",
       "dueSession": "S1",
       "opens": "Before Day 1, let's find what's strongest in you. 15 minutes.",
-      "due": "Due today: your VIA and 3 photos. Start with what's right with you.",
+      "due": "Due today: your VIA Survey. Start with what's right with you.",
       "after": "Your strengths are in. Your excellence profile is on its way."
     },
     {
@@ -53,9 +53,9 @@
       "order": 2,
       "title": "Complete NSDC Registration",
       "dueSession": "S1",
-      "opens": "A 5-minute step so nothing slows you down later.",
-      "due": "Due today: NSDC. Two minutes on your lunch break.",
-      "after": "NSDC confirmed. One less thing on your mind."
+      "opens": "NSDC registration is mandatory. One time, about 10 minutes.",
+      "due": "Due today: your NSDC registration. Mandatory before Day 1.",
+      "after": "NSDC done. Your participation is officially recognised."
     },
     {
       "id": "lep-orientation-framework",
@@ -76,16 +76,6 @@
       "opens": "Check your sign-in and links now, so Day 1 is all about you.",
       "due": "Due today: confirm your access. Two minutes.",
       "after": "All set. Nothing will stand between you and Day 1."
-    },
-    {
-      "id": "lep-orientation-schedule",
-      "phase": "orientation",
-      "order": 102,
-      "title": "Program Schedule",
-      "dueSession": "S1",
-      "opens": "Block your session dates. You're making time for yourself.",
-      "due": "Due today: put your sessions in your calendar.",
-      "after": "Dates blocked. You've made yourself a priority."
     },
     {
       "id": "lep-day1-promises",
@@ -238,22 +228,22 @@
       "after": "Thank you. Your voice shapes this journey."
     },
     {
-      "id": "lep-weekly-1",
+      "id": "lep-brand-statement",
       "phase": "week-1",
-      "order": 480,
-      "title": "Week 1 Engagement Form",
-      "dueSession": "S4",
-      "opens": "One week in. How are you really doing?",
-      "due": "Due today: your Week 1 check-in. 2 minutes.",
-      "after": "Thank you for sharing. We're with you."
+      "order": 403,
+      "title": "Your Differentiated Brand Statement",
+      "dueSession": "S6",
+      "opens": "Say what makes you different, in one or two lines.",
+      "due": "Due today: your Differentiated Brand Statement.",
+      "after": "Your brand, in your words. Use it everywhere."
     },
     {
       "id": "lep-challenge-1",
       "phase": "week-1",
       "order": 490,
-      "title": "Challenge for Week 1",
+      "title": "Week 1 Challenge: A-Game & Crucible",
       "dueSession": "S4",
-      "opens": "This week's challenge is a chance to try something bold.",
+      "opens": "Week 1 Challenge: A-Game table and one mirror-work learning, shared daily.",
       "due": "Due today: a few honest lines on how it went.",
       "after": "Challenge shared. Every one brings the next level closer."
     },
@@ -289,10 +279,10 @@
     },
     {
       "id": "lep-day3-mentors",
-      "phase": "week-2",
-      "order": 503,
+      "phase": "week-3",
+      "order": 603,
       "title": "Finding and Working with Mentors",
-      "dueSession": "S6",
+      "dueSession": "S7",
       "opens": "Who's already where you want to be? Let's learn from them.",
       "due": "Due today: name 2-3 mentors and your ask for each.",
       "after": "Mentors named. Send your first ask - most people say yes."
@@ -324,28 +314,18 @@
       "title": "Resume Template and Samples",
       "dueSession": "S6",
       "opens": "See how an Iron Lady resume reads before you write yours.",
-      "due": "Due today: study the template. 10 minutes.",
-      "after": "You've seen the standard. Your resume is next."
+      "due": "Due today: your resume, in the Iron Lady format. Start with 3 wins you're proud of.",
+      "after": "Resume ready. You're ready when the opportunity comes."
     },
     {
       "id": "lep-resume-bootcamp",
-      "phase": "week-2",
-      "order": 507,
+      "phase": "week-3",
+      "order": 604,
       "title": "Jobseekers Bootcamp",
-      "dueSession": "S6",
+      "dueSession": "S7",
       "opens": "Your next opportunity is out there. Get ready for it.",
       "due": "Due today: the Jobseekers Bootcamp recording.",
       "after": "You're more prepared than you were yesterday."
-    },
-    {
-      "id": "lep-resume-prepare",
-      "phase": "week-2",
-      "order": 508,
-      "title": "Prepare your Resume",
-      "dueSession": "S6",
-      "opens": "Achievements, not duties. Show what you've really done.",
-      "due": "Due today: your resume. Start with 3 wins you're proud of.",
-      "after": "Resume ready. You're ready when the opportunity comes."
     },
     {
       "id": "lep-day5-instructions",
@@ -378,22 +358,12 @@
       "after": "Thank you. Your voice shapes this journey."
     },
     {
-      "id": "lep-weekly-2",
-      "phase": "week-2",
-      "order": 580,
-      "title": "Week 2 Engagement Form",
-      "dueSession": "S5",
-      "opens": "Halfway there. How are you really doing?",
-      "due": "Due today: your Week 2 check-in. 2 minutes.",
-      "after": "Thank you for sharing. We're with you."
-    },
-    {
       "id": "lep-challenge-2",
       "phase": "week-2",
       "order": 590,
-      "title": "Challenge for Week 2",
+      "title": "Week 2 Challenge: Build your brand",
       "dueSession": "S5",
-      "opens": "A new challenge, a new chance to stretch.",
+      "opens": "Week 2 Challenge: build your brand on LinkedIn, one post a day.",
       "due": "Due today: a few honest lines on how it went.",
       "after": "Challenge shared. Every one brings the next level closer."
     },
@@ -428,22 +398,12 @@
       "after": "Thank you. Your voice shapes this journey."
     },
     {
-      "id": "lep-weekly-3",
-      "phase": "week-3",
-      "order": 680,
-      "title": "Week 3 Engagement Form",
-      "dueSession": "S7",
-      "opens": "Three weeks in. How are you really doing?",
-      "due": "Due today: your Week 3 check-in. 2 minutes.",
-      "after": "Thank you for sharing. We're with you."
-    },
-    {
       "id": "lep-challenge-3",
       "phase": "week-3",
       "order": 690,
-      "title": "Challenge for Week 3",
+      "title": "Week 3 Challenge: Shameless Pitch",
       "dueSession": "S7",
-      "opens": "This week, stretch a little further than last.",
+      "opens": "Week 3 Challenge: one shameless pitch a day, and one for real.",
       "due": "Due today: a few honest lines on how it went.",
       "after": "Challenge shared. Every one brings the next level closer."
     },
@@ -478,34 +438,14 @@
       "after": "Thank you. Your story inspires the next Iron Lady."
     },
     {
-      "id": "lep-weekly-4",
-      "phase": "week-4",
-      "order": 780,
-      "title": "Week 4 Engagement Form",
-      "dueSession": "S8",
-      "opens": "Final stretch. How are you really doing?",
-      "due": "Due today: your Week 4 check-in. 2 minutes.",
-      "after": "Thank you for sharing. We're with you."
-    },
-    {
-      "id": "lep-weekly-5",
-      "phase": "week-4",
-      "order": 781,
-      "title": "Week 5 Engagement Form",
-      "dueSession": null,
-      "opens": "Life after LEP has begun. How is it going?",
-      "due": "Due today: your Week 5 check-in. 2 minutes.",
-      "after": "Thank you. The journey continues, and so do we."
-    },
-    {
       "id": "lep-challenge-4",
       "phase": "week-4",
       "order": 790,
-      "title": "Challenge for Week 4",
+      "title": "Week 4 Challenge: Your graduation story",
       "dueSession": "S8",
-      "opens": "One last challenge. Show yourself how far you've come.",
-      "due": "Due today: a few honest lines on how it went.",
-      "after": "Final challenge done. Look at what you're capable of."
+      "opens": "Your graduation story: your B-HAG, your breakthroughs, the principles you use, your next B-HAG.",
+      "due": "Due today: your four answers. They are your graduation presentation.",
+      "after": "Your story is ready. Now make it your 2 minutes on stage."
     },
     {
       "id": "lep-quiz-5-rituals",
@@ -536,16 +476,6 @@
       "opens": "Your learning doesn't stop at graduation. See what's next.",
       "due": "Due today: check the community session dates.",
       "after": "Dates noted. Your community is waiting for you."
-    },
-    {
-      "id": "lep-community-handholding",
-      "phase": "community",
-      "order": 801,
-      "title": "Weekly Handholding Sessions",
-      "dueSession": null,
-      "opens": "Support every week, whenever you need it.",
-      "due": "Due today: see how the weekly sessions can help you.",
-      "after": "You know where to turn. You're never on your own."
     },
     {
       "id": "lep-attendance",

@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { addToCalendar, useCalendarAdded } from '../../utils/calendarAdd';
+import { InCalendarChip } from '../../components/il/AddToCalendarButton';
 import { listedSession } from '../../utils/lepBatchScheduleView';
 import { RevealScrollView } from '../../components/il/RevealScroll';
 import { ScrollView, View } from 'react-native';
@@ -55,6 +57,7 @@ import { lepFlowContextFromBatch } from '../../utils/lepFlowGates';
 import { todayIsoIST } from '../../utils/lepDailyPractice';
 import CourseCurriculum from './CourseCurriculum';
 import { recordSessionJoin } from '../../services/activityTracking';
+import { openMeetingUrl } from '../../utils/openMeetingUrl';
 import { useNavigation } from '@react-navigation/native';
 import { useCmsSessionRecordings } from '../../hooks/useCmsLearnerItems';
 import { openLink } from '../../utils/openLink';
@@ -187,7 +190,7 @@ function UnlockRest({ onEnroll }) {
         color="#FFFFFF"
         style={{ marginTop: 10, fontFamily: IL_FONTS.display, fontSize: 24, lineHeight: 30 }}
       >
-        Unlock Phases {String(REG_OPEN_PHASES + 1).padStart(2, '0')}–11
+        Unlock the full programme
       </ILText>
       <ILText role="body" color="rgba(255,255,255,0.72)" style={{ marginTop: 8, fontSize: 14, lineHeight: 20 }}>
         Your seat is held with a part payment. Day 1, Day 2, the four practice weeks and your certificate open the
@@ -319,7 +322,7 @@ function SessionsBody({ cmsBatch, enrolled = false, alumniGraduate = false, onEn
     const open = () => {
       if (s.linkUrl) {
         recordSessionJoin(s.code);
-        Linking.openURL(s.linkUrl).catch(() => {});
+        openMeetingUrl(s.linkUrl);
       }
     };
     if (compact) {
@@ -542,19 +545,19 @@ function CohortBody({ preview = false, alumniGraduate = false, cohort, onEnroll 
       openLink(waUrl).catch(() => {});
       return;
     }
-    Linking.openURL('mailto:support@ironlady.tech?subject=LEP%20batch%20WhatsApp%20group').catch(() => {});
+    Linking.openURL('mailto:askanakanksha@iamironlady.com?subject=LEP%20batch%20WhatsApp%20group').catch(() => {});
   };
 
+  const thursdayCalUrl = lepSessionCalendarUrl({
+    iso: nextCommunityCircleIso(),
+    clockLabelText: '8:00 PM',
+    title: 'LEP · Community Circle',
+    durationHours: 1,
+  });
+  const thursdayInCal = useCalendarAdded(thursdayCalUrl);
   const addThursdayCal = () => {
     if (preview) return;
-    const iso = nextCommunityCircleIso();
-    const url = lepSessionCalendarUrl({
-      iso,
-      clockLabelText: '8:00 PM',
-      title: 'LEP · Community Circle',
-      durationHours: 1,
-    });
-    if (url) Linking.openURL(url).catch(() => {});
+    addToCalendar(thursdayCalUrl);
   };
 
   return (
@@ -661,6 +664,8 @@ function CohortBody({ preview = false, alumniGraduate = false, cohort, onEnroll 
             <ILText role="label" color="#FFFFFF">Alumni events on Engage</ILText>
             <MaterialIcons name="arrow-forward" size={16} color="#FFFFFF" style={{ marginLeft: 8 }} />
           </Pressable>
+        ) : thursdayInCal ? (
+          <InCalendarChip url={thursdayCalUrl} style={{ marginTop: 10 }} />
         ) : (
           <Pressable
             onPress={addThursdayCal}

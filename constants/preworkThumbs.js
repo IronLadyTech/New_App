@@ -30,6 +30,9 @@ export const PREWORK_THUMBS = {
   'prework-03': require('../assets/il/prework/thumb-shameless-pitch.jpg'),
   /** Differentiated Brand session — not the 27 Principles pre-work art. */
   'lep-brand-roadmap': require('../assets/il/suvarna-hero.jpg'),
+  'lep:differentiated-brand': require('../assets/il/suvarna-hero.jpg'),
+  'lep:3t-suvarna': require('../assets/il/suvarna-hero.jpg'),
+  'lep:errc-yt': require('../assets/il/prework/thumb-27-principles.jpg'),
 };
 
 /** Posters for all wired lesson videos (pre-work, podcasts, C-suite, army, MBW). */
@@ -59,8 +62,6 @@ export const VIDEO_POSTERS = {
   // Their own branded covers (the generic portrait made both look the same).
   'community:iron-ladies': require('../assets/il/community-75-crore.jpg'),
   'community:indra-nooyi': require('../assets/il/community-indra-nooyi.jpg'),
-  'lep:mentors': P.smriti,
-  'lep:brand-roadmap': PREWORK_THUMBS['lep-brand-roadmap'],
 };
 
 const BY_TASK = {
@@ -70,8 +71,6 @@ const BY_TASK = {
   'mbw-lep': PREWORK_THUMBS['lep-rituals'],
   'lep-shameless': PREWORK_THUMBS['lep-shameless'],
   'lep-day1-errc': PREWORK_THUMBS['lep-principles-video'],
-  'lep-day3-brand-roadmap': PREWORK_THUMBS['lep-brand-roadmap'],
-  'lep-day3-mentors': P.smriti,
   'mbw-errc': PREWORK_THUMBS['lep-principles-video'],
   'mbw-csuite': P.priyanka,
   'mbw-orientation': P.speaks06,
@@ -134,6 +133,10 @@ export function getVideoPoster({ practiceId, taskId, assetKey, uri, poster, img 
   if (taskId && BY_TASK[taskId]) return BY_TASK[taskId];
   if (taskId && VIDEO_POSTERS[taskId]) return VIDEO_POSTERS[taskId];
   if (assetKey && VIDEO_POSTERS[assetKey]) return VIDEO_POSTERS[assetKey];
+  // A task's YouTube video with no cover of its own shows YouTube's own thumbnail (the player
+  // fetches it). Borrowing by address gave "Getting Maximum Value" another programme's cover
+  // (the same video is an MBW session, mapped to the Simon podcast photo).
+  if (taskId && /youtube\.com|youtu\.be/i.test(String(uri || ''))) return null;
   if (uri && BY_URI[uri]) return BY_URI[uri];
   return null;
 }

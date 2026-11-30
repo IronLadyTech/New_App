@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Platform, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import { StatusBar } from 'expo-status-bar';
 import { WebView } from 'react-native-webview';
@@ -8,24 +8,65 @@ import ILText from '../../components/il/ILText';
 import { G } from '../../constants/guestTheme';
 import { GuestBackBar } from '../guest/GuestBits';
 import { Page, RedCta } from '../lep/LepBits';
-import { arrayBufferToBase64 } from '../../utils/arrayBufferToBase64';
-import { buildPdfViewerHtml } from '../../utils/buildPdfViewerHtml';
+import { fetchTaskPdfBase64, fetchTaskPdfBase64ViaFetch } from '../../utils/fetchTaskPdfBase64';
+import { buildPdfViewerHtml, buildPdfViewerHtmlFromUrl } from '../../utils/buildPdfViewerHtml';
 import { isPdfDocument } from '../../utils/taskDocumentUri';
+import { useAuth } from '../../context/AuthContext';
+import { setTaskReadingAck } from '../../utils/taskReadingAck';
+import DocumentLoader from '../../components/program/DocumentLoader';
 
 export default function TaskDocumentScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
-  const { url, label, pages } = route.params || {};
+  const { user } = useAuth();
+  const { url, label, pages, ackProgramId, ackTaskId, allowDownload } = route.params || {};
   const [html, setHtml] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
+  // The first page is drawn (the viewer says so); until then the loader stays on top.
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!html) return undefined;
+    const t = setTimeout(() => setShown(true), 8000); // never leave her on the loader
+    return () => clearTimeout(t);
+  }, [html]);
+  // Android WebView often cannot load remote PDFs (CORS) — embed bytes in-page instead.
+  const [useUrlViewer, setUseUrlViewer] = useState(Platform.OS === 'web');
+
+  const markRead = useCallback(() => {
+    if (ackProgramId && ackTaskId && user?.uid) {
+      setTaskReadingAck(user.uid, ackProgramId, ackTaskId).catch(() => {});
+    }
+  }, [ackProgramId, ackTaskId, user?.uid]);
 
   useEffect(() => {
     let cancelled = false;
+
+    async function loadWithBase64() {
+      try {
+        const base64 =
+          Platform.OS === 'web' ? await fetchTaskPdfBase64ViaFetch(url) : await fetchTaskPdfBase64(url);
+        if (!cancelled) {
+          setHtml(buildPdfViewerHtml(base64, pages, label || 'Document'));
+          setLoading(false);
+          markRead();
+        }
+      } catch (e) {
+        if (!cancelled) {
+          setError(
+            e?.message === 'not_pdf'
+              ? 'This PDF is not on the server yet. The full text is shown on the task screen instead.'
+              : 'Could not load this document. Check your connection and try again.'
+          );
+          setLoading(false);
+        }
+      }
+    }
 
     async function load() {
       setLoading(true);
       setError(null);
       setHtml(null);
+      setShown(false);
 
       if (!url) {
         setError('No document URL.');
@@ -39,27 +80,43 @@ export default function TaskDocumentScreen({ route, navigation }) {
         return;
       }
 
-      try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const base64 = arrayBufferToBase64(await res.arrayBuffer());
+      const remote = /^https?:\/\//i.test(String(url));
+      if (remote && useUrlViewer) {
         if (!cancelled) {
-          setHtml(buildPdfViewerHtml(base64, pages, label || 'Document'));
+          setHtml(buildPdfViewerHtmlFromUrl(url, pages, label || 'Document'));
           setLoading(false);
         }
-      } catch {
-        if (!cancelled) {
-          setError('Could not load this document. Check your connection and try again.');
-          setLoading(false);
-        }
+        return;
       }
+
+      await loadWithBase64();
     }
 
     load();
     return () => {
       cancelled = true;
     };
-  }, [url, label, pages]);
+  }, [url, label, pages, useUrlViewer, markRead]);
+
+  const onWebMessage = useCallback(
+    (event) => {
+      let data;
+      try {
+        data = JSON.parse(event.nativeEvent.data);
+      } catch {
+        return;
+      }
+      if (data?.type === 'pdf-ready') {
+        setShown(true);
+        markRead();
+      }
+      if (data?.type === 'pdf-error' && useUrlViewer) {
+        setUseUrlViewer(false);
+        setLoading(true);
+      }
+    },
+    [markRead, useUrlViewer]
+  );
 
   const pageHint =
     pages?.length === 1
@@ -79,11 +136,7 @@ export default function TaskDocumentScreen({ route, navigation }) {
         />
       </View>
 
-      {loading ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator size="large" color="#ED1D24" />
-        </View>
-      ) : null}
+      {loading && !html ? <DocumentLoader label={label} /> : null}
 
       {error === 'word' ? (
         <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center' }}>
@@ -102,18 +155,41 @@ export default function TaskDocumentScreen({ route, navigation }) {
           <ILText role="body" color={G.body} style={{ fontSize: 15, lineHeight: 22, textAlign: 'center' }}>
             {error}
           </ILText>
+          {url ? (
+            <View style={{ marginTop: 20 }}>
+              <RedCta label="Open PDF in browser" onPress={() => Linking.openURL(url).catch(() => {})} />
+            </View>
+          ) : null}
         </View>
       ) : null}
 
       {html ? (
-        <WebView
-          source={{ html, baseUrl: 'https://lmsironlady.web.app/' }}
-          style={{ flex: 1, backgroundColor: '#F7F6E4' }}
-          originWhitelist={['*']}
-          javaScriptEnabled
-          domStorageEnabled
-          allowsInlineMediaPlayback
-        />
+        <View style={{ flex: 1 }}>
+          <WebView
+            source={{ html, baseUrl: 'https://lmsironlady.web.app/' }}
+            style={{ flex: 1, backgroundColor: '#F7F6E4' }}
+            originWhitelist={['*']}
+            javaScriptEnabled
+            domStorageEnabled
+            allowsInlineMediaPlayback
+            onMessage={onWebMessage}
+          />
+          {!shown ? (
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: '#F7F6E4' }}>
+              <DocumentLoader label={label} />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {allowDownload && url && isPdfDocument(url) ? (
+        <View style={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 12) + 8 }}>
+          <RedCta
+            label="Download PDF"
+            icon="download"
+            onPress={() => Linking.openURL(url).catch(() => {})}
+          />
+        </View>
       ) : null}
     </Page>
   );

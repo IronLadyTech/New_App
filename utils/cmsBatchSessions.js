@@ -1,6 +1,7 @@
 import { splitBatchSessions } from './eventVisibility';
 import { buildLepBatchSessions, mergeCustomSessions } from './lepBatchSchedule';
 import { groupJoinLink } from './batchGroups';
+import { resolveMeetingJoinUrl } from './openMeetingUrl';
 
 function sessionAsCalendarEvent(session, batch) {
   if (!session?.date || !session?.title) return null;
@@ -12,8 +13,8 @@ function sessionAsCalendarEvent(session, batch) {
     endTime: session.endTime || '',
     title: session.title,
     description: detail,
-    linkUrl: session.joinLink || '',
-    meetingUrl: session.joinLink || '',
+    linkUrl: resolveMeetingJoinUrl(session.joinLink || ''),
+    meetingUrl: resolveMeetingJoinUrl(session.joinLink || ''),
     batchId: batch?.id || '',
     batchName: batch?.name || '',
     code: session.code || '',
@@ -80,7 +81,7 @@ export function resolveCmsBatchSessions(batch, { day1Iso = '' } = {}) {
       title: cleanSessionTitle(overrideTitle ? cms.title : row.title),
       startTime: overrideTime ? cms.startTime : row.startTime,
       endTime: overrideEnd ? cms.endTime : row.endTime,
-      joinLink: String(cms?.joinLink || row.joinLink || '').trim(),
+      joinLink: resolveMeetingJoinUrl(String(cms?.joinLink || row.joinLink || '').trim()),
       ...(cms?.custom ? { custom: true, date: cms.date } : {}),
       ...(cms?.cancelled ? { cancelled: true } : {}),
     };
@@ -91,7 +92,7 @@ export function resolveCmsBatchSessions(batch, { day1Iso = '' } = {}) {
   if (!batch?.myGroupId) return merged;
   return merged.map((s) => ({
     ...s,
-    joinLink: groupJoinLink(batch, batch.myGroupId, s.code) || s.joinLink,
+    joinLink: resolveMeetingJoinUrl(groupJoinLink(batch, batch.myGroupId, s.code) || s.joinLink),
     groupName: batch.myGroupName || '',
   }));
 }
@@ -120,6 +121,11 @@ export function nextCmsBatchSession(batch, now = new Date(), opts = {}) {
 
 /** Next raw session row for the enrolled home card. */
 export function nextRawCmsSession(batch, now = new Date(), opts = {}) {
+  return upcomingRawCmsSessions(batch, now, opts)[0] || null;
+}
+
+/** Her coming core sessions, soonest first (the next one is [0]). */
+export function upcomingRawCmsSessions(batch, now = new Date(), opts = {}) {
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Kolkata',
     year: 'numeric',
@@ -141,6 +147,6 @@ export function nextRawCmsSession(batch, now = new Date(), opts = {}) {
         `${String(a.date).slice(0, 10)} ${a.startTime || ''}`.localeCompare(
           `${String(b.date).slice(0, 10)} ${b.startTime || ''}`
         )
-      )[0] || null
+      )
   );
 }

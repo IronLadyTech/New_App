@@ -1,8 +1,20 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import LepGraduationStoryForm from '../../components/program/LepGraduationStoryForm';
+import QuizView from '../../components/program/QuizView';
+import { QUIZ_FOR_TASK } from '../../constants/lepQuizzes';
 import { learnerBhagText } from '../../utils/programAccess';
 import { practiceKey } from '../../constants/practice';
-import { Alert, Image, Platform, ScrollView, TextInput, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import {
+  Alert,
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { openLink } from '../../utils/openLink';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -14,7 +26,13 @@ import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import Pressable from '../../components/il/Press';
 import { GuestBackBar } from '../guest/GuestBits';
 import { Page, RedCta, WhiteCard } from '../lep/LepBits';
-import { COURSE_LABEL, coursePhase, courseTask, nextCourseTask } from '../../constants/programCourseSlice';
+import {
+  COURSE_LABEL,
+  coursePhase,
+  courseTask,
+  nextCourseTask,
+  prevCourseTask,
+} from '../../constants/programCourseSlice';
 import { phaseLockLabel } from '../../utils/phaseUnlock';
 import { lepFlowContextFromBatch } from '../../utils/lepFlowGates';
 import { isLepEnrolled } from '../../utils/lepState';
@@ -27,6 +45,9 @@ import { useLearnerCmsBatch } from '../../hooks/useLearnerCmsBatch';
 import { useLepRitualsUnlocked } from '../../hooks/useLepRitualsUnlocked';
 import { isLepRitualsCourseTask } from '../../utils/lepRitualsUnlock';
 import { isInAppDocument } from '../../utils/taskDocumentUri';
+import { warmPdfUrl } from '../../utils/pdfWarm';
+import { getTaskReadingAck, setTaskReadingAck } from '../../utils/taskReadingAck';
+import { remoteUrlIsPdf } from '../../utils/fetchTaskPdfBase64';
 import EditableTemplateForm, {
   isGenericTemplateComplete,
 } from '../../components/program/EditableTemplateForm';
@@ -36,6 +57,9 @@ import {
   isTemplateComplete,
   TEMPLATE_IDS,
 } from '../../constants/formTemplates';
+import { uploadFile } from '../../services/storage';
+import { updateUserProfile } from '../../services/firestore';
+import { saveWelcomeProfileFields } from '../../services/functions';
 import PracticeVideo from '../../components/program/PracticeVideo';
 import { getVideoPoster } from '../../constants/preworkThumbs';
 import { resolveTaskVideoUrl } from '../../utils/resolveVideoUrl';
@@ -44,6 +68,7 @@ import {
   discardUploadedFile,
   pickTaskDocument,
   pickTaskDocuments,
+  DECK_DOCUMENT_TYPES,
   pickTaskVideo,
   uploadTaskSubmission,
 } from '../../services/taskUploads';
@@ -55,7 +80,6 @@ import { showAlert } from '../../utils/showAlert';
 import LEP_TASK_SCHEDULE from '../../constants/lepTaskSchedule.json';
 import {
   TASK_MATERIALS_LOAD_FAILED,
-  TASK_MATERIALS_PENDING,
   TASK_SAVE_FAILED,
 } from '../../utils/learnerBatchDisplay';
 import { todayIsoIST } from '../../utils/lepDailyPractice';
@@ -68,8 +92,20 @@ import {
 import { lepTaskCategoryLabel, lepTaskInsideSteps, lepTaskPurpose, lepTaskWatchLabel } from '../../utils/lepTaskInsideCopy';
 import LepTaskInsightFlipCard from '../../components/program/LepTaskInsightFlipCard';
 import { resolveLepDay1Iso, resolveLepEnrolledCohortPhase } from '../../utils/lepEnrolledCohortPhase';
+import LepAssignmentBriefCard from '../../components/program/LepAssignmentBriefCard';
+import LepChallengeSummaryForm from '../../components/program/LepChallengeSummaryForm';
 import {
-  ALUMNI_PRACTICE_BANNER,
+  isLepChallengeSummaryText,
+  lepChallengeByTaskId,
+  lepChallengeOpenState,
+  lepChallengeState,
+} from '../../utils/lepChallenges';
+import { useLepChallengeLog } from '../../hooks/useLepChallengeLog';
+import { lepAssignmentBrief } from '../../constants/lepAssignmentCopy';
+import AlumniPracticeNote from '../../components/lep/AlumniPracticeNote';
+import FeedbackFormView from '../../components/program/FeedbackFormView';
+import { prefetchTaskPdf } from '../../utils/fetchTaskPdfBase64';
+import {
   alumniFlipGainFallback,
   alumniSubmitCta,
   alumniTaskSubtitle,
@@ -102,9 +138,12 @@ function lmsFieldsForJourneyTask(task, { text, link, form, checked, uploaded }) 
   return { note: 'Completed in app' };
 }
 
-/** VIA report + photos — each upload is saved on the same task (not a replace). */
+/** VIA report + photos, graduation deck + report — each upload stays on the task (not a replace). */
 function isMultiFileUploadTask(task) {
-  return task?.type === TASK_TYPES.FILE_UPLOAD && task?.id === 'lep-via-survey';
+  return (
+    task?.type === TASK_TYPES.FILE_UPLOAD &&
+    (task?.id === 'lep-via-survey' || task?.id === 'lep-day8-preparation')
+  );
 }
 
 function PickCard({ icon, title, sub, onPress }) {
@@ -164,14 +203,61 @@ function fileKind(url, cmsType) {
   return { icon: 'open-in-new', sub: 'Open file' };
 }
 
-function openTaskDocument(navigation, item) {
-  const params = { url: item.url, label: item.title, pages: item.pages };
+function TaskNavButtons({ prev, next, onPrev, onNext, marginTop = 0 }) {
+  return (
+    <View style={{ marginTop, gap: 10 }}>
+      {prev ? (
+        <Pressable
+          onPress={onPrev}
+          accessibilityRole="button"
+          style={{
+            borderRadius: 16,
+            paddingVertical: 12,
+            paddingHorizontal: 16,
+            alignItems: 'center',
+            borderWidth: 1,
+            borderColor: G.line,
+            backgroundColor: G.white,
+          }}
+        >
+          <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10, textAlign: 'center' }]}>
+            Previous task
+          </ILText>
+          <ILText role="label" color={G.ink} style={{ marginTop: 4, textAlign: 'center', lineHeight: 20 }}>
+            {prev.title}
+          </ILText>
+        </Pressable>
+      ) : null}
+      <RedCta
+        label={next ? 'Next task' : 'Back to this phase'}
+        subtitle={next?.title}
+        onPress={onNext}
+      />
+    </View>
+  );
+}
+
+function openTaskDocument(navigation, item, ack = {}) {
+  const params = {
+    url: item.url,
+    label: item.title,
+    pages: item.pages,
+    allowDownload: item.allowDownload === true,
+    ...(ack.ackProgramId ? ack : {}),
+  };
   const names = navigation.getState()?.routeNames || [];
   if (names.includes('TaskDocument')) navigation.navigate('TaskDocument', params);
   else openInTab(navigation, 'MyProgram', 'TaskDocument', params);
 }
 
-function TaskFiles({ task, skipReadingDocument = false }) {
+function TaskFiles({
+  task,
+  skipReadingDocument = false,
+  ackProgramId,
+  ackTaskId,
+  sectionTitle,
+  sectionHint,
+}) {
   const navigation = useNavigation();
   const items = [];
   const seen = new Set();
@@ -179,10 +265,11 @@ function TaskFiles({ task, skipReadingDocument = false }) {
     if (!item?.url || seen.has(item.url)) return;
     seen.add(item.url);
     const kind = fileKind(item.url, item.cmsType);
-    items.push({
+      items.push({
       url: item.url,
       title: item.label || item.title,
       pages: item.pages,
+      allowDownload: item.allowDownload,
       icon: kind.icon,
       sub: fallback || (isInAppDocument(item.url) ? 'Read in app' : kind.sub),
     });
@@ -191,18 +278,35 @@ function TaskFiles({ task, skipReadingDocument = false }) {
   if (task.readingDocument && !skipReadingDocument) {
     const pages = task.readingDocument.pages;
     add(
-      task.readingDocument,
+      {
+        ...task.readingDocument,
+        allowDownload: task.readingDocument.allowDownload,
+      },
       pages?.length ? `Read in app · page ${pages.join(', ')}` : 'Read in app'
     );
   }
   (task.resourceLinks || []).forEach((link) => add(link));
+  // Start downloading in-app PDFs now, so they open at once when she taps them.
+  const inAppKey = items.filter((it) => isInAppDocument(it.url)).map((it) => it.url).join('|');
+  useEffect(() => {
+    if (Platform.OS === 'web' || !inAppKey) return;
+    inAppKey.split('|').forEach((u) => prefetchTaskPdf(u));
+  }, [inAppKey]);
   if (!items.length) return null;
+
+  const ack =
+    ackProgramId && ackTaskId ? { ackProgramId, ackTaskId } : {};
 
   return (
     <View style={{ marginTop: 18 }}>
-      <ILText role="label" color={G.ink} style={{ marginBottom: 4 }}>
-        Batch materials
+      <ILText role="label" color={G.ink} style={{ marginBottom: sectionHint ? 2 : 4 }}>
+        {sectionTitle || 'Batch materials'}
       </ILText>
+      {sectionHint ? (
+        <ILText role="bodySm" color={G.meta} style={{ marginBottom: 8, fontSize: 13, lineHeight: 18 }}>
+          {sectionHint}
+        </ILText>
+      ) : null}
       {items.map((item) => (
         <PickCard
           key={item.url}
@@ -211,7 +315,7 @@ function TaskFiles({ task, skipReadingDocument = false }) {
           sub={item.sub}
           onPress={() =>
             isInAppDocument(item.url)
-              ? openTaskDocument(navigation, item)
+              ? openTaskDocument(navigation, item, ack)
               : openTaskFile(item.url, navigation, item.title)
           }
         />
@@ -471,7 +575,7 @@ export default function CourseTaskScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();
   const nav = useLepNav();
   const demo = useCourseDemo();
-  const { profile, user } = useAuth();
+  const { profile, user, patchProfile } = useAuth();
   const { getTaskSubmission, submitTask } = usePrograms();
   const programId = route.params?.programId || PROGRAMS.LEP;
   const taskId = route.params?.taskId;
@@ -482,6 +586,9 @@ export default function CourseTaskScreen({ route, navigation }) {
     programId === PROGRAMS.LEP && resolveLepEnrolledCohortPhase(profile, day1Iso) === 'alumni';
   const alumniPractice = route.params?.alumniPractice === true || cohortAlumni;
   const { unlocked: ritualsUnlocked } = useLepRitualsUnlocked({ cmsBatch });
+  const scrollRef = useRef(null);
+  const scrollY = useRef(0);
+  const [keyboardPad, setKeyboardPad] = useState(0);
   const task = courseTask(programId, taskId);
   const ritualsTaskLocked =
     programId === PROGRAMS.LEP &&
@@ -499,9 +606,16 @@ export default function CourseTaskScreen({ route, navigation }) {
     return phaseLockLabel(coursePhase(programId, task.phase), { enrolled, flow });
   }, [programId, task?.phase, alumniPractice, cmsBatch, day1Iso, enrolled]);
   const next = nextCourseTask(programId, taskId);
+  const prev = prevCourseTask(programId, taskId);
 
   const [text, setText] = useState('');
   const [link, setLink] = useState('');
+  // Feedback form inside the task: once it reports "submitted", the task is sent by itself.
+  const [formSent, setFormSent] = useState(false);
+  const submitRef = useRef(null);
+  useEffect(() => {
+    if (formSent && link) submitRef.current?.();
+  }, [formSent, link]);
   const [form, setForm] = useState({});
   const [checked, setChecked] = useState([]);
   /** { uri, name, mimeType, size } chosen for a file / video task — uploaded on Submit. */
@@ -541,9 +655,6 @@ export default function CourseTaskScreen({ route, navigation }) {
             cmsType: r.type,
           }));
         setCmsLinks(links);
-        if (!links.length && taskId === 'lep-orientation-schedule') {
-          setCmsHint(TASK_MATERIALS_PENDING);
-        }
       })
       .catch((e) => {
         if (!cancelled) {
@@ -561,9 +672,75 @@ export default function CourseTaskScreen({ route, navigation }) {
 
   const taskForFiles = useMemo(() => {
     if (!task) return task;
-    if (!cmsLinks.length) return task;
-    return { ...task, resourceLinks: [...(task.resourceLinks || []), ...cmsLinks] };
-  }, [task, cmsLinks]);
+    const stripDay2AssignmentPdf = (link) => {
+      const hay = `${link?.label || ''} ${link?.url || ''}`.toLowerCase();
+      return !hay.includes('day-2-assignment') && !hay.includes('assignments: day 2');
+    };
+    const cms = taskId === 'lep-day2-assignment' ? cmsLinks.filter(stripDay2AssignmentPdf) : cmsLinks;
+    const merged =
+      taskId === 'lep-day2-assignment'
+        ? (({ readingDocument: _drop, ...rest }) => rest)(task)
+        : task;
+    if (!cms.length) return merged;
+    return { ...merged, resourceLinks: [...(merged.resourceLinks || []), ...cms] };
+  }, [task, cmsLinks, taskId]);
+
+  useEffect(() => {
+    const doc = taskForFiles?.readingDocument?.url;
+    if (doc && isInAppDocument(doc)) warmPdfUrl(doc);
+    (taskForFiles?.resourceLinks || []).forEach((link) => {
+      if (link?.url && isInAppDocument(link.url)) warmPdfUrl(link.url);
+    });
+  }, [taskForFiles]);
+
+  const isPromisesTask = task?.templateId === TEMPLATE_IDS.PROMISES_AGREEMENT;
+  const [promisesPdfRead, setPromisesPdfRead] = useState(false);
+  const [promisesPdfAvailable, setPromisesPdfAvailable] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!isPromisesTask || !user?.uid || !taskId) return undefined;
+      let active = true;
+      getTaskReadingAck(user.uid, programId, taskId).then((ok) => {
+        if (active) setPromisesPdfRead(ok);
+      });
+      return () => {
+        active = false;
+      };
+    }, [isPromisesTask, user?.uid, programId, taskId])
+  );
+
+  useEffect(() => {
+    const docUrl = taskForFiles?.readingDocument?.url;
+    if (!isPromisesTask || !docUrl) {
+      setPromisesPdfAvailable(false);
+      return undefined;
+    }
+    let active = true;
+    remoteUrlIsPdf(docUrl).then((ok) => {
+      if (active) setPromisesPdfAvailable(ok);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isPromisesTask, taskForFiles?.readingDocument?.url]);
+
+  const markPromisesRead = useCallback(() => {
+    if (user?.uid && user.uid !== 'preview') {
+      setTaskReadingAck(user.uid, programId, taskId).catch(() => {});
+    }
+    setPromisesPdfRead(true);
+  }, [user?.uid, programId, taskId]);
+
+  const openPromisesPdf = useCallback(() => {
+    const doc = taskForFiles?.readingDocument;
+    if (!doc?.url || !promisesPdfAvailable) return;
+    openTaskDocument(
+      navigation,
+      { url: doc.url, title: doc.label || 'Promises and Agreements', pages: doc.pages },
+      { ackProgramId: programId, ackTaskId: taskId }
+    );
+  }, [navigation, taskForFiles, programId, taskId, promisesPdfAvailable]);
 
   const isErrcTask = task?.templateId === TEMPLATE_IDS.ERRC;
   const videoPoster = getVideoPoster({ taskId, uri: videoUri });
@@ -575,6 +752,43 @@ export default function CourseTaskScreen({ route, navigation }) {
           purpose: lepTaskPurpose(taskId),
         }
       : null;
+  const lepAssignment = programId === PROGRAMS.LEP ? lepAssignmentBrief(taskId) : null;
+  // Weekly challenge: always the end-of-week summary form (taps + one line). An older free-text
+  // answer shows above it; a sent summary shows as text. No batch dates → the form is open.
+  const { log: challengeLog } = useLepChallengeLog();
+  const challengeDef = programId === PROGRAMS.LEP ? lepChallengeByTaskId(taskId) : null;
+  const challengeState = challengeDef
+    ? (day1Iso && lepChallengeState(challengeDef, day1Iso)) || lepChallengeOpenState(challengeDef)
+    : null;
+  const priorText = String(submission?.textValue || '').trim();
+  const showChallengeForm = Boolean(challengeState && !isLepChallengeSummaryText(challengeDef, priorText));
+  // Quiz tasks: the quiz replaces the text box; passing saves her score as the answer.
+  const quizId = programId === PROGRAMS.LEP ? QUIZ_FOR_TASK[taskId] || null : null;
+  const [quizPassed, setQuizPassed] = useState(false);
+  useEffect(() => {
+    if (quizPassed && text) {
+      setQuizPassed(false);
+      submitRef.current?.();
+    }
+  }, [quizPassed, text]);
+
+  useEffect(() => {
+    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const onShow = (e) => {
+      const h = e?.endCoordinates?.height || 0;
+      if (Platform.OS === 'ios') {
+        setKeyboardPad(Math.max(0, h - Math.max(insets.bottom, 0)));
+      }
+    };
+    const onHide = () => setKeyboardPad(0);
+    const show = Keyboard.addListener(showEvt, onShow);
+    const hide = Keyboard.addListener(hideEvt, onHide);
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [insets.bottom]);
 
   useEffect(() => {
     let mounted = true;
@@ -622,6 +836,27 @@ export default function CourseTaskScreen({ route, navigation }) {
           learnerBhagText(profile) || demo.getSubmission('lep', practiceKey('lep-bhag'))?.data?.note || ''
         ).trim();
         if (bhag && !blank.goal) blank.goal = bhag;
+      }
+      if (task?.templateId === TEMPLATE_IDS.PROMISES_AGREEMENT) {
+        const name = String(profile?.displayName || profile?.name || '').trim();
+        const phone = String(profile?.phoneNumber || profile?.phone || '').trim();
+        const email = String(profile?.email || user?.email || '').trim();
+        if (name && !blank.fullName) blank.fullName = name;
+        if (phone && !blank.contactNo) blank.contactNo = phone;
+        if (email && !blank.email) blank.email = email;
+        const linkedin = String(
+          profile?.linkedinUrl || profile?.linkedin || profile?.zohoLead?.LinkedIn || ''
+        ).trim();
+        const salary = String(profile?.salaryRange || profile?.zohoLead?.Annual_Income || '').trim();
+        if (linkedin && !blank.linkedinUrl) blank.linkedinUrl = linkedin;
+        if (salary && !blank.salaryRange) blank.salaryRange = salary;
+        if (!blank.agreementDate) {
+          blank.agreementDate = new Date().toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+          });
+        }
       }
       setForm(blank);
       setSubmittedAt(null);
@@ -718,7 +953,9 @@ export default function CourseTaskScreen({ route, navigation }) {
       const chosen =
         source === 'file'
           ? isMultiFileUploadTask(task)
-            ? await pickTaskDocuments()
+            ? await pickTaskDocuments(
+                task?.id === 'lep-day8-preparation' ? { types: DECK_DOCUMENT_TYPES } : undefined
+              )
             : [await pickTaskDocument()].filter(Boolean)
           : [await pickTaskVideo(source)].filter(Boolean);
       if (!chosen.length) return;
@@ -778,6 +1015,13 @@ export default function CourseTaskScreen({ route, navigation }) {
 
   const submit = async () => {
     if (syncing || !task?.id) return;
+    if (isPromisesTask && !promisesPdfRead) {
+      Alert.alert(
+        'Read the PDF first',
+        'Open Promises and Agreements above, read the full document, then return here to sign and submit.'
+      );
+      return;
+    }
     setSyncing(true);
     try {
       let uploaded = null;
@@ -795,10 +1039,50 @@ export default function CourseTaskScreen({ route, navigation }) {
         jobs.current.clear(); // submitted: keep the files
         uploaded = { ...list[list.length - 1], batch: list };
       }
+      let formPayload = form;
+      if (
+        task?.templateId === TEMPLATE_IDS.PROMISES_AGREEMENT &&
+        form?.signatureUri &&
+        !form?.signatureUrl &&
+        canUpload &&
+        user?.uid &&
+        user.uid !== 'preview'
+      ) {
+        const signatureUrl = await uploadFile(
+          `lep/${user.uid}/${taskId}/signature.jpg`,
+          form.signatureUri,
+          'image/jpeg'
+        );
+        formPayload = { ...form, signatureUrl };
+        setForm(formPayload);
+      }
+      if (task?.templateId === TEMPLATE_IDS.PROMISES_AGREEMENT && formPayload) {
+        const profilePatch = {};
+        const fullName = String(formPayload.fullName || '').trim();
+        if (fullName) {
+          profilePatch.displayName = fullName;
+          profilePatch.name = fullName;
+        }
+        const linkedinUrl = String(formPayload.linkedinUrl || '').trim();
+        if (linkedinUrl) profilePatch.linkedinUrl = linkedinUrl;
+        const salaryRange = String(formPayload.salaryRange || '').trim();
+        if (salaryRange) profilePatch.salaryRange = salaryRange;
+        if (Object.keys(profilePatch).length) {
+          patchProfile(profilePatch);
+          if (user?.uid && user.uid !== 'preview') {
+            updateUserProfile(user.uid, profilePatch).catch(() => {});
+            const zohoFields = {};
+            if (fullName) zohoFields.displayName = fullName;
+            if (linkedinUrl) zohoFields.linkedinUrl = linkedinUrl;
+            if (salaryRange) zohoFields.salaryRange = salaryRange;
+            if (Object.keys(zohoFields).length) saveWelcomeProfileFields(zohoFields).catch(() => {});
+          }
+        }
+      }
       const saving = submitTask(
         programId,
         task,
-        lmsFieldsForJourneyTask(task, { text, link, form, checked, uploaded })
+        lmsFieldsForJourneyTask(task, { text, link, form: formPayload, checked, uploaded })
       );
       // Firestore shows the write on this phone at once and keeps it until the server has it:
       // don't hold her on "Saving…" for the server's ack — on weak phones and networks that was
@@ -828,6 +1112,7 @@ export default function CourseTaskScreen({ route, navigation }) {
       setSyncing(false);
     }
   };
+  submitRef.current = submit;
 
   const dateLocked = Boolean(phaseLock) && !hasSubmissionContent(submission) && !done;
   if (!task || ritualsTaskLocked || dateLocked) {
@@ -885,14 +1170,19 @@ export default function CourseTaskScreen({ route, navigation }) {
     type === TASK_TYPES.TEXT
       ? !!text.trim()
       : type === TASK_TYPES.LINK || type === TASK_TYPES.RECURRING_POST
-        ? !!link.trim()
+        ? task?.formUrl
+          ? formSent
+          : !!link.trim()
         : type === TASK_TYPES.CHECKLIST
           ? items.length > 0 && checked.length >= items.length
           : type === TASK_TYPES.WATCH_ONLY
             ? canMarkWatched
             : type === TASK_TYPES.EDITABLE_TEMPLATE
               ? task.templateId
-                ? isTemplateComplete(task.templateId, form)
+                ? (isPromisesTask ? promisesPdfRead : true) &&
+                  (task.templateId
+                    ? isTemplateComplete(task.templateId, form)
+                    : isGenericTemplateComplete(form))
                 : isGenericTemplateComplete(form)
               : !!picked; // file / video: a (re)submission needs a file chosen now
 
@@ -949,29 +1239,72 @@ export default function CourseTaskScreen({ route, navigation }) {
     else navigation.goBack();
   };
 
+  const goPrev = () => {
+    if (prev) nav.goCourseTask(programId, prev.id);
+    else navigation.goBack();
+  };
+
+  const scrollOnFocus = useCallback(() => {
+    setTimeout(() => {
+      scrollRef.current?.scrollTo({
+        y: scrollY.current + 120,
+        animated: true,
+      });
+    }, 120);
+  }, []);
+
+  const attemptSubmit = () => {
+    if (syncing) return;
+    if (isPromisesTask && !promisesPdfRead) {
+      Alert.alert(
+        'Read the agreement first',
+        'Scroll through the full Promises and Agreements text on this screen and tap “I have read the full agreement” before you sign.'
+      );
+      return;
+    }
+    if (!ready) return;
+    submit();
+  };
+
   return (
     <Page>
       <StatusBar style="dark" />
-      <View style={{ paddingTop: Math.max(insets.top, 8) }}>
-        <GuestBackBar
-          title={task.title}
-          sub={
-            alumniPractice
-              ? alumniTaskSubtitle(task)
-              : `${COURSE_LABEL[programId]} · ${task.kind}${task.week ? ` · ${task.week}` : ''}`
-          }
-          onBack={() => navigation.goBack()}
-        />
-      </View>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingBottom: LIQUID_TAB_PAD + Math.max(insets.bottom, 8),
-        }}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        enabled={Platform.OS === 'ios'}
+        keyboardVerticalOffset={Math.max(insets.top, 8) + 44}
       >
+        <View style={{ paddingTop: Math.max(insets.top, 8) }}>
+          <GuestBackBar
+            title={task.title}
+            sub={
+              alumniPractice
+                ? alumniTaskSubtitle(task)
+                : `${COURSE_LABEL[programId]} · ${task.kind}${task.week ? ` · ${task.week}` : ''}`
+            }
+            onBack={() => navigation.goBack()}
+          />
+        </View>
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'android'}
+          onScroll={(e) => {
+            scrollY.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={32}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingBottom:
+              LIQUID_TAB_PAD +
+              Math.max(insets.bottom, 8) +
+              keyboardPad +
+              (Platform.OS === 'android' ? 48 : 24),
+          }}
+        >
         <ILText role="eyebrow" color={G.cta} style={[af, { marginTop: 8, fontSize: 10 }]}>
           {alumniPractice ? 'Alumni monthly practice' : task.kind}
         </ILText>
@@ -982,15 +1315,9 @@ export default function CourseTaskScreen({ route, navigation }) {
         >
           {task.title}
         </ILText>
-        {alumniPractice ? (
-          <WhiteCard style={{ marginTop: 12, borderRadius: 16, padding: 14, backgroundColor: G.pink }}>
-            <ILText role="bodySm" color={G.body} style={{ fontSize: 14, lineHeight: 20 }}>
-              {ALUMNI_PRACTICE_BANNER}
-            </ILText>
-          </WhiteCard>
-        ) : null}
+        {alumniPractice ? <AlumniPracticeNote key={task.id} /> : null}
 
-        {!(lepInside?.steps?.length) && task.description ? (
+        {(!(lepInside?.steps?.length) || task.formUrl) && task.description ? (
           <ILText role="body" color={G.body} style={{ marginTop: 10, fontSize: 15, lineHeight: 22 }}>
             {alumniPractice
               ? 'Use the same steps you did in LEP — update your answers for where you are now.'
@@ -998,7 +1325,8 @@ export default function CourseTaskScreen({ route, navigation }) {
           </ILText>
         ) : null}
 
-        {lepInside?.steps?.length ? (
+        {/* Feedback forms explain themselves: no "What you'll have" / "How to complete" card. */}
+        {lepInside?.steps?.length && !task.formUrl ? (
           <LepTaskInsightFlipCard
             backgroundColor={G.pink}
             front={{
@@ -1016,7 +1344,7 @@ export default function CourseTaskScreen({ route, navigation }) {
                     {lepInside.purpose?.gain ||
                       (alumniPractice
                         ? alumniFlipGainFallback()
-                        : 'Finish this task so you can keep moving through your LEP journey.')}
+                        : 'One more step done on your LEP journey.')}
                   </ILText>
                 </>
               ),
@@ -1043,14 +1371,43 @@ export default function CourseTaskScreen({ route, navigation }) {
           />
         ) : null}
 
-        <TaskFiles task={taskForFiles} skipReadingDocument={isErrcTask} />
-        {cmsHint && !cmsLinks.length ? (
-          <ILText role="bodySm" color={G.meta} style={{ marginTop: 14, fontSize: 13, lineHeight: 18 }}>
-            {cmsHint}
-          </ILText>
+        {lepAssignment ? (
+          <LepAssignmentBriefCard
+            title={lepAssignment.title}
+            items={lepAssignment.items}
+            intro={lepAssignment.intro}
+            note={lepAssignment.note}
+          />
+        ) : null}
+        {taskId === 'lep-community-schedule' && !alumniPractice ? (
+          <Pressable
+            onPress={() =>
+              nav.goTickets?.({ subject: 'Which Thursday community track is for me?', category: 'course' })
+            }
+            accessibilityRole="button"
+            style={{
+              marginTop: 12,
+              alignSelf: 'flex-start',
+              flexDirection: 'row',
+              alignItems: 'center',
+              borderRadius: 999,
+              borderWidth: 1,
+              borderColor: G.dash,
+              backgroundColor: G.white,
+              paddingHorizontal: 16,
+              paddingVertical: 10,
+            }}
+          >
+            <MaterialIcons name="support-agent" size={18} color={G.ink} style={{ marginRight: 8 }} />
+            <ILText role="label" color={G.ink} style={{ fontSize: 13 }}>
+              Ask my CEM
+            </ILText>
+          </Pressable>
         ) : null}
 
-        {videoUri && type !== TASK_TYPES.WATCH_ONLY ? (
+        {videoUri &&
+        type !== TASK_TYPES.WATCH_ONLY &&
+        (taskId === 'lep-resume-linkedin' || taskId === 'lep-resume-template-study') ? (
           <View style={{ marginTop: 18 }}>
             <ILText role="label" color={G.ink} style={{ marginBottom: 8 }}>
               {lepTaskWatchLabel(taskId)}
@@ -1059,11 +1416,58 @@ export default function CourseTaskScreen({ route, navigation }) {
           </View>
         ) : null}
 
-        {type === TASK_TYPES.TEXT ? (
+        <TaskFiles
+          task={taskForFiles}
+          skipReadingDocument={isErrcTask || isPromisesTask}
+        />
+        {cmsHint && !cmsLinks.length ? (
+          <ILText role="bodySm" color={G.meta} style={{ marginTop: 14, fontSize: 13, lineHeight: 18 }}>
+            {cmsHint}
+          </ILText>
+        ) : null}
+
+        {videoUri &&
+        type !== TASK_TYPES.WATCH_ONLY &&
+        taskId !== 'lep-resume-linkedin' &&
+        taskId !== 'lep-resume-template-study' ? (
+          <View style={{ marginTop: 18 }}>
+            <ILText role="label" color={G.ink} style={{ marginBottom: 8 }}>
+              {lepTaskWatchLabel(taskId)}
+            </ILText>
+            <PracticeVideo uri={videoUri} poster={videoPoster} height={200} trackKey={`${programId}:${taskId}`} />
+          </View>
+        ) : null}
+
+        {quizId ? (
+          <QuizView
+            quizId={quizId}
+            doneText={done && !editing ? priorText || text : ''}
+            onPass={(summary) => {
+              setText(summary);
+              setQuizPassed(true);
+            }}
+          />
+        ) : null}
+
+        {taskId === 'lep-challenge-4' ? (
+          <LepGraduationStoryForm initialText={priorText} onChangeText={setText} />
+        ) : null}
+
+        {type === TASK_TYPES.TEXT && showChallengeForm && !quizId ? (
+          <LepChallengeSummaryForm
+            state={challengeState}
+            log={challengeLog}
+            onChangeText={setText}
+            earlierText={priorText}
+          />
+        ) : null}
+
+        {type === TASK_TYPES.TEXT && !showChallengeForm && !quizId && taskId !== 'lep-challenge-4' ? (
           <WhiteCard style={{ marginTop: 18, borderRadius: 18, padding: 14 }}>
             <TextInput
               value={text}
               onChangeText={setText}
+              onFocus={scrollOnFocus}
               placeholder={task.placeholder || 'Type your answer'}
               placeholderTextColor="#B8B4A8"
               multiline
@@ -1077,11 +1481,22 @@ export default function CourseTaskScreen({ route, navigation }) {
           </WhiteCard>
         ) : null}
 
-        {type === TASK_TYPES.LINK || type === TASK_TYPES.RECURRING_POST ? (
+        {task?.formUrl ? (
+          <FeedbackFormView
+            url={task.formUrl}
+            profile={profile}
+            done={(done || formSent) && !editing}
+            onDone={() => {
+              setLink(task.formUrl);
+              setFormSent(true);
+            }}
+          />
+        ) : type === TASK_TYPES.LINK || type === TASK_TYPES.RECURRING_POST ? (
           <WhiteCard style={{ marginTop: 18, borderRadius: 18, padding: 14 }}>
             <TextInput
               value={link}
               onChangeText={setLink}
+              onFocus={scrollOnFocus}
               autoCapitalize="none"
               placeholder={task.linkLabel || 'https://'}
               placeholderTextColor="#B8B4A8"
@@ -1200,14 +1615,16 @@ export default function CourseTaskScreen({ route, navigation }) {
               title="Choose file"
               sub={
                 taskId === 'lep-via-survey'
-                  ? 'Add your VIA report and each photo · up to 15 MB each'
-                  : 'PDF, Word or photo · up to 15 MB'
+                  ? 'Add your VIA report · PDF or photo · up to 15 MB'
+                  : taskId === 'lep-day8-preparation'
+                    ? 'Your deck and Graduation Report · PDF, PowerPoint or Word · up to 15 MB each'
+                    : 'PDF, Word or photo · up to 15 MB'
               }
               onPress={() => pickFile('file')}
             />
             {taskId === 'lep-via-survey' ? (
               <ILText role="bodySm" color={G.meta} style={{ marginTop: 8, fontSize: 12, lineHeight: 17 }}>
-                Submit each file once — your report and all three photos stay on this task.
+                Your report stays on this task. Photographs have their own tasks (before Day 1 and for NSDC).
               </ILText>
             ) : null}
                         <SubmittedFilesList
@@ -1238,7 +1655,17 @@ export default function CourseTaskScreen({ route, navigation }) {
         ) : null}
 
         {type === TASK_TYPES.EDITABLE_TEMPLATE ? (
-          <EditableTemplateForm templateId={task.templateId} form={form} setForm={setForm} />
+          <EditableTemplateForm
+            templateId={task.templateId}
+            form={form}
+            setForm={setForm}
+            promisesPdfRead={isPromisesTask ? promisesPdfRead : true}
+            onOpenPromisesPdf={openPromisesPdf}
+            promisesPdfLabel={taskForFiles?.readingDocument?.label}
+            onMarkPromisesRead={isPromisesTask ? markPromisesRead : undefined}
+            promisesPdfAvailable={isPromisesTask ? promisesPdfAvailable : false}
+            onInputFocus={scrollOnFocus}
+          />
         ) : null}
 
         <View style={{ marginTop: 22 }}>
@@ -1265,10 +1692,7 @@ export default function CourseTaskScreen({ route, navigation }) {
                   />
                 </View>
               ) : null}
-              <RedCta
-                label={next ? `Next task · ${next.title}` : 'Back to this phase'}
-                onPress={goNext}
-              />
+              <TaskNavButtons prev={prev} next={next} onPrev={goPrev} onNext={goNext} />
               {displayReview === 'submitted' ? (
                 <Pressable
                   onPress={() => setEditing(true)}
@@ -1293,10 +1717,7 @@ export default function CourseTaskScreen({ route, navigation }) {
 
           {done && !editing && !canAddAnotherFile && isErrcTask ? (
             <>
-              <RedCta
-                label={next ? `Next task · ${next.title}` : 'Back to this phase'}
-                onPress={goNext}
-              />
+              <TaskNavButtons prev={prev} next={next} onPrev={goPrev} onNext={goNext} />
               {displayReview === 'submitted' ? (
                 <Pressable
                   onPress={() => setEditing(true)}
@@ -1321,10 +1742,7 @@ export default function CourseTaskScreen({ route, navigation }) {
 
           {done && !editing && !canAddAnotherFile && !isErrcTask ? (
             <>
-              <RedCta
-                label={next ? `Next task · ${next.title}` : 'Back to this phase'}
-                onPress={goNext}
-              />
+              <TaskNavButtons prev={prev} next={next} onPrev={goPrev} onNext={goNext} />
               {displayReview === 'submitted' && type !== TASK_TYPES.WATCH_ONLY ? (
                 <Pressable
                   onPress={() => setEditing(true)}
@@ -1359,34 +1777,29 @@ export default function CourseTaskScreen({ route, navigation }) {
                     disabled={syncing}
                     onPress={submit}
                   />
-                ) : (
+                ) : task?.formUrl || quizId ? null : (
                   <View style={{ opacity: ready && !syncing ? 1 : 0.45 }}>
-                    <RedCta label={syncing ? 'Saving…' : cta} onPress={ready && !syncing ? submit : () => {}} />
+                    <RedCta
+                      label={syncing ? 'Saving…' : cta}
+                      onPress={syncing ? undefined : attemptSubmit}
+                    />
                   </View>
                 )
               ) : null}
               {done && isErrcTask ? (
-                <Pressable
-                  onPress={goNext}
-                  style={{
-                    marginTop: 12,
-                    borderRadius: 999,
-                    paddingVertical: 14,
-                    alignItems: 'center',
-                    borderWidth: 1,
-                    borderColor: G.line,
-                    backgroundColor: G.white,
-                  }}
-                >
-                  <ILText role="label" color={G.ink}>
-                    {next ? `Next task · ${next.title}` : 'Back to this phase'}
-                  </ILText>
-                </Pressable>
+                <TaskNavButtons
+                  prev={prev}
+                  next={next}
+                  onPrev={goPrev}
+                  onNext={goNext}
+                  marginTop={12}
+                />
               ) : null}
             </>
           ) : null}
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </Page>
   );
 }

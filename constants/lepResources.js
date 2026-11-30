@@ -17,6 +17,9 @@ export const LEP_RESOURCES = {
   'lep-via-survey': {
     resourceLinks: [{ label: 'VIA Character Survey', url: 'https://www.viacharacter.org' }],
   },
+  'lep-prep-nsdc': {
+    resourceLinks: [{ label: 'Skill India Digital (NSDC portal)', url: 'https://www.skillindiadigital.gov.in' }],
+  },
   'lep-day1-promises': {
     readingDocument: {
       label: 'Promises and Agreements',
@@ -30,6 +33,7 @@ export const LEP_RESOURCES = {
   'lep-day1-crucible': {
     readingDocument: { label: 'Crucibles of Leadership', url: lepDoc('crucibles-of-leadership.pdf') },
   },
+  'lep-day2-assignment': {},
   'lep-day1-assignment': {
     readingDocument: {
       label: 'Affirmations — Sense of Internal Confidence',
@@ -72,22 +76,28 @@ export const LEP_RESOURCES = {
     },
   },
   'lep-resume-template-study': {
-    resourceLinks: [
-      { label: 'Sample Resume Template', url: lepDoc('resume-template.pdf') },
-      { label: 'Iron Lady Resume Template', url: lmsUrl('/templates/Iron Lady Resume Template.doc') },
-    ],
+    readingDocument: {
+      label: 'Sample Resume Template',
+      url: lepDoc('resume-template.pdf'),
+      allowDownload: true,
+    },
   },
-  'lep-resume-prepare': {
-    resourceLinks: [{ label: 'Sample Resume Template', url: lepDoc('resume-template.pdf') }],
-  },
+  'lep-resume-linkedin': {},
   'lep-day5-instructions': {
     readingDocument: {
       label: 'Shameless Pitch Preparation Instructions',
       url: lepDoc('shameless-pitch-instructions.pdf'),
     },
+    resourceLinks: [
+      { label: 'Intro · Shameless Pitch', url: 'https://www.youtube.com/watch?v=jr4Z9izw5jo' },
+      { label: 'Sample · Jobseekers', url: 'https://youtu.be/k16c3d02yj0' },
+      { label: 'Sample · Entrepreneurs', url: 'https://youtu.be/SYsU3P4R4_I' },
+      { label: 'Sample · People in jobs', url: 'https://youtu.be/LxF5CzETIDA' },
+    ],
   },
   'lep-day6-guiding-stars': {
-    readingDocument: { label: 'Guiding Stars Poster', url: lepDoc('guiding-stars.pdf') },
+    // Iron Lady colours, same content (25 Nov 2026); served by the app's site (public/).
+    readingDocument: { label: 'Guiding Stars Poster', url: 'https://lmsironlady-app.web.app/templates/lep/guiding-stars.pdf' },
   },
 };
 
