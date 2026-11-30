@@ -9,8 +9,18 @@
     "scheme": "lmsapp",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.ironlady.app",
-      "googleServicesFile": "./GoogleService-Info.plist"
+      "bundleIdentifier": "com.ironlady.newapp",
+      "buildNumber": "31",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": true,
+        "UISupportedInterfaceOrientations": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      }
     },
     "androidStatusBar": {
       "translucent": true,

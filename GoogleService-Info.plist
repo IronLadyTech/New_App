@@ -3,9 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>829229653695-9qgvcvhdbo7vnjanmkoogofrq48jkdrv.apps.googleusercontent.com</string>
+	<string>829229653695-tgfpm9v9244a7ovb5a0ftgj9hg50h2av.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.829229653695-9qgvcvhdbo7vnjanmkoogofrq48jkdrv</string>
+	<string>com.googleusercontent.apps.829229653695-tgfpm9v9244a7ovb5a0ftgj9hg50h2av</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>829229653695-fn5ia18tmhsos6oi2ht4oa7fcn84rfun.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
 	<string>AIzaSyAERbe0Sm0tRzK3WYuwn3mrmczYZR0hs2o</string>
 	<key>GCM_SENDER_ID</key>
@@ -13,7 +15,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.ironlady.app</string>
+	<string>com.ironlady.newapp</string>
 	<key>PROJECT_ID</key>
 	<string>lmsironlady</string>
 	<key>STORAGE_BUCKET</key>
@@ -29,6 +31,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:829229653695:ios:94a2598fe833fa34eff00a</string>
+	<string>1:829229653695:ios:4c68175f875d3f03eff00a</string>
 </dict>
 </plist>
