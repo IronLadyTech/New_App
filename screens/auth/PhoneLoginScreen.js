@@ -16,8 +16,7 @@ import {
 } from '../../constants/phoneOtp';
 import { sendWhatsAppOtp } from '../../services/whatsappOtp';
 import { sendFirebasePhoneOtp } from '../../services/firebasePhoneOtp';
-import { firebaseConfig } from '../../services/firebase';
-import { FirebaseRecaptchaVerifierModal } from 'expo-firebase-recaptcha';
+import WebPhoneRecaptcha from '../../components/auth/WebPhoneRecaptcha';
 import { IL_BRAND, IL_FONTS, IL_SPACE } from '../../constants/ironLadyBrand';
 import { ilShadow } from '../../components/il/ilShadow';
 import ILText from '../../components/il/ILText';
@@ -470,13 +469,7 @@ export default function PhoneLoginScreen({ navigation }) {
           </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
-      {mountRecaptcha && useWebRecaptcha ? (
-        <FirebaseRecaptchaVerifierModal
-          ref={recaptchaVerifier}
-          firebaseConfig={firebaseConfig}
-          attemptInvisibleVerification
-        />
-      ) : null}
+      {mountRecaptcha && useWebRecaptcha ? <WebPhoneRecaptcha ref={recaptchaVerifier} /> : null}
     </View>
   );
 }
