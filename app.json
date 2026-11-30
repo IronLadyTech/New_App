@@ -10,9 +10,12 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ironlady.newapp",
-      "buildNumber": "31",
+      "buildNumber": "32",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
+        "NSCalendarsUsageDescription": "Iron Lady adds your program sessions to your calendar and checks whether those events are still there.",
+        "NSCalendarsFullAccessUsageDescription": "Iron Lady adds your program sessions to your calendar and checks whether those events are still there.",
+        "NSCalendarsWriteOnlyAccessUsageDescription": "Iron Lady adds your program sessions to your calendar.",
         "UIViewControllerBasedStatusBarAppearance": true,
         "UISupportedInterfaceOrientations": [
           "UIInterfaceOrientationPortrait",

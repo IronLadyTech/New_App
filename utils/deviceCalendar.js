@@ -2,13 +2,13 @@ import { Linking, Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
 
 /**
- * The phone's own calendar (APK 1.2.0+, expo-calendar). The app writes the event itself, so it
- * knows it was added (no "did you save it?" question) and it shows even when Google sync is off.
- * On an older APK the native module is missing: everything here reports "not available" and the
- * caller falls back to the Google Calendar link.
+ * The phone's own calendar (app 1.2.0+, expo-calendar) on Android and iOS. The app writes the
+ * event itself, so it knows it was added and it shows even when Google sync is off. On an older
+ * build the native module is missing: everything here reports "not available" and the caller
+ * falls back to the Google Calendar link.
  */
 
-const native = Platform.OS === 'android' ? requireOptionalNativeModule('ExpoCalendar') : null;
+const native = Platform.OS === 'web' ? null : requireOptionalNativeModule('ExpoCalendar');
 // Loaded only when the native module exists, so an older APK never touches it.
 const Cal = native ? require('expo-calendar/legacy') : null;
 
@@ -113,6 +113,11 @@ export async function deviceEventExists(id) {
 /** Opens the event in her calendar app. */
 export function openDeviceEvent(id) {
   if (!id) return Promise.resolve(false);
+  if (Platform.OS === 'ios' && Cal?.openEventInCalendarAsync) {
+    return Cal.openEventInCalendarAsync({ id: String(id) })
+      .then(() => true)
+      .catch(() => false);
+  }
   return Linking.openURL(`content://com.android.calendar/events/${id}`)
     .then(() => true)
     .catch(() => false);

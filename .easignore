@@ -9,6 +9,8 @@ _pre_pull_backup/
 dist/
 web-build/
 .expo/
+ios/Pods
+ios/build
 android/build/
 android/.gradle/
 android/app/build/
