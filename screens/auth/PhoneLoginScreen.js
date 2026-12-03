@@ -15,6 +15,7 @@ import {
   USE_WHATSAPP_OTP,
 } from '../../constants/phoneOtp';
 import { sendWhatsAppOtp } from '../../services/whatsappOtp';
+import { startSmsCodeListener } from '../../modules/sms-user-consent';
 import { sendFirebasePhoneOtp } from '../../services/firebasePhoneOtp';
 import { firebaseConfig } from '../../services/firebase';
 import { FirebaseRecaptchaVerifierModal } from 'expo-firebase-recaptcha';
@@ -131,6 +132,8 @@ export default function PhoneLoginScreen({ navigation }) {
     setChecking(true);
     // Native Firebase SMS goes to every number now (guests too), so start it alongside the
     // Zoho check instead of after it: the device check / captcha overlaps the server lookup.
+    // Listen first, so the SMS is caught even if it lands before the code screen opens.
+    if (USE_FIREBASE_PHONE_OTP && !useWebRecaptcha) startSmsCodeListener();
     const smsEarly = USE_FIREBASE_PHONE_OTP && !useWebRecaptcha ? sendFirebasePhoneOtp(phone) : null;
     smsEarly?.catch(() => {});
     try {

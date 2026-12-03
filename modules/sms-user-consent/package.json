@@ -1,0 +1,7 @@
+{
+  "name": "sms-user-consent",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "description": "Android SMS User Consent: one tap fills the login code from the SMS (any sender, spam folder too)."
+}

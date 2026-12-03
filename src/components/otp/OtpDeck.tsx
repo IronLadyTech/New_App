@@ -443,6 +443,8 @@ export type OtpDeckProps = {
    * without typed digits. onVerify is called with AUTO_CODE.
    */
   autoVerified?: boolean;
+  /** A code the phone read from the SMS (Android one-tap consent): typed in and checked. */
+  autoCode?: string;
 };
 
 /** What onVerify receives when the phone verified the number itself. */
@@ -460,6 +462,7 @@ export default function OtpDeck({
   resendSeconds = 30,
   embedded = false,
   autoVerified = false,
+  autoCode = '',
 }: OtpDeckProps) {
   const { width: winW } = useWindowDimensions();
   const theme = typeof themeProp === 'string' ? OTP_THEMES[themeProp] : themeProp;
@@ -592,6 +595,15 @@ export default function OtpDeck({
     const t = setTimeout(() => verify(AUTO_CODE), 300);
     return () => clearTimeout(t);
   }, [autoVerified]);
+
+  // She allowed Android to read the SMS: show the digits and check them as if typed.
+  useEffect(() => {
+    const next = String(autoCode || '').replace(/\D/g, '').slice(0, length);
+    if (next.length < length || busyRef.current || verified) return;
+    setCode(next);
+    const t = setTimeout(() => verify(next), 250);
+    return () => clearTimeout(t);
+  }, [autoCode]);
 
   const onChange = (raw: string) => {
     if (busyRef.current) return;

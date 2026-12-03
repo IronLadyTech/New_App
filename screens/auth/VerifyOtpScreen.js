@@ -21,6 +21,7 @@ import { IL_BRAND } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
 import { ilShadow } from '../../components/il/ilShadow';
 import OtpDeck, { AUTO_CODE } from '../../src/components/otp/OtpDeck';
+import { onSmsCode, stopSmsCodeListener } from '../../modules/sms-user-consent';
 import { friendlyAuthError } from '../../utils/authErrors';
 
 const CTA = '#ED1D24';
@@ -90,6 +91,18 @@ export default function VerifyOtpScreen({ navigation, route }) {
       autoRef.current = true;
       setAutoVerified(true);
     });
+  }, [liveFirebase]);
+
+  // Android one-tap: "Allow Iron Lady to read this message?" fills the code from the SMS,
+  // wherever her SMS app put it (spam too). Listening started when the code was requested.
+  const [autoCode, setAutoCode] = useState('');
+  useEffect(() => {
+    if (!liveFirebase) return undefined;
+    const off = onSmsCode(setAutoCode);
+    return () => {
+      off();
+      stopSmsCodeListener();
+    };
   }, [liveFirebase]);
 
   const onVerify = useCallback(
@@ -298,6 +311,7 @@ export default function VerifyOtpScreen({ navigation, route }) {
               onContinue={onContinue}
               onResend={onResend}
               autoVerified={autoVerified}
+              autoCode={autoCode}
             />
             {continueError ? (
               <ILText role="bodySm" color={CTA} align="center" style={{ marginTop: 10 }}>
