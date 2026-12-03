@@ -23,7 +23,46 @@ export const ERRC_HANDBOOK_COLUMNS = [
   { key: 'endStatus', label: 'End of the week status' },
 ];
 
+/**
+ * 100BM core story practice: three stories, each told in the same seven parts.
+ * Keys match the web LMS (story1Title, story1Timeline, ...) so both show the same answers.
+ */
+const CORE_STORY_PARTS = [
+  { part: 'Title', label: 'Heading', hint: 'A short title for this story', type: 'text' },
+  { part: 'Timeline', label: 'Timeline', hint: 'For example: 2017-2020', type: 'text' },
+  { part: 'Villain', label: 'Villain', hint: 'The problem or challenge you were up against' },
+  { part: 'Heroine', label: 'Entry of Heroine', hint: 'When and how you stepped in' },
+  {
+    part: 'Methodology',
+    label: 'Methodology / What I brought in',
+    hint: 'What you did differently and what you brought to it',
+  },
+  { part: 'Outcome', label: 'Outcome / Climax', hint: 'The result, with numbers where you can' },
+  {
+    part: 'Credibility',
+    label: 'Credibility',
+    hint: 'Proof: an award, recognition, feedback or numbers',
+  },
+];
+
+const coreStoryFields = () =>
+  [1, 2, 3].flatMap((n) =>
+    CORE_STORY_PARTS.map(({ part, label, hint, type }) => ({
+      key: `story${n}${part}`,
+      label,
+      hint,
+      type: type || 'textarea',
+      required: true,
+      section: `Story ${n}`,
+    }))
+  );
+
 export const LEP_FORM_DEFINITIONS = {
+  'core-brand-story': {
+    submitLabel: 'Submit core stories',
+    fields: coreStoryFields(),
+  },
+
   crucible: {
     submitLabel: 'Submit crucible statement',
     fields: [

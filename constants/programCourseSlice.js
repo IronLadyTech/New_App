@@ -566,8 +566,9 @@ export const COURSE_TASKS = {
       order: 0,
       title: "Core story Practice Session",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
+      templateId: "core-brand-story",
       kind: "Form",
-      description: "Complete both core brand stories below — fill every block before submitting.",
+      description: "Write your three core stories below. For each one: Heading, Timeline, Villain, Entry of Heroine, Methodology / What I brought in, Outcome / Climax and Credibility.",
       week: "Prep 1",
     },
     {
