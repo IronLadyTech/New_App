@@ -1,4 +1,5 @@
 /** LEP worksheet templates mirrored from new_lms formTemplates/registry.js */
+import { WEB_FORM_DEFINITIONS } from './webFormTemplates';
 
 /** Legacy grid keys — kept for old saved drafts. */
 export const ERRC_COLUMNS = ['Eliminate', 'Reduce', 'Raise', 'Create'];
@@ -58,6 +59,8 @@ const coreStoryFields = () =>
   );
 
 export const LEP_FORM_DEFINITIONS = {
+  ...WEB_FORM_DEFINITIONS,
+
   'core-brand-story': {
     submitLabel: 'Submit core stories',
     fields: coreStoryFields(),
@@ -398,7 +401,10 @@ export function isErrcFormComplete(form) {
 
 function createTableRows(field) {
   const blank = () => Object.fromEntries(field.columns.map((col) => [col.key, '']));
-  if (field.rowLabels?.length) return field.rowLabels.map((label) => ({ label, ...blank() }));
+  if (field.rowLabels?.length) {
+    const labelKey = field.rowLabelKey || 'label';
+    return field.rowLabels.map((label) => ({ [labelKey]: label, ...blank() }));
+  }
   return Array.from({ length: field.rowCount || 1 }, blank);
 }
 
@@ -446,6 +452,8 @@ export function isLepFormComplete(templateId, form) {
     .every((field) =>
       field.type === 'table'
         ? isTableFieldComplete(field, form[field.key])
-        : cellFilled(form[field.key])
+        : field.type === 'radio'
+          ? (field.options || []).includes(form[field.key])
+          : cellFilled(form[field.key])
     );
 }

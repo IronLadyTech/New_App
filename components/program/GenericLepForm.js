@@ -69,7 +69,10 @@ function ChoicePick({ options, value, onChange }) {
 
 function TableField({ field, rows, onChange }) {
   const printed = field.rowLabels?.length;
-  const rowName = (row, i) => (printed ? row.label : `${field.rowNoun || 'Row'} ${i + 1}`);
+  const rowName = (row, i) =>
+    printed
+      ? row[field.rowLabelKey || 'label'] || field.rowLabels[i]
+      : `${field.rowNoun || 'Row'} ${i + 1}`;
 
   const update = (rowIndex, key, value) =>
     onChange(rows.map((row, i) => (i === rowIndex ? { ...row, [key]: value } : row)));
@@ -188,6 +191,20 @@ export default function GenericLepForm({ definition, form, setForm }) {
                   rows={form[field.key] || []}
                   onChange={(rows) => setField(field.key, rows)}
                 />
+              );
+            }
+            if (field.type === 'radio') {
+              return (
+                <View key={field.key} style={{ marginTop: 12 }}>
+                  <ILText role="label" color={G.ink} style={{ fontSize: 14 }}>
+                    {field.label}
+                  </ILText>
+                  <ChoicePick
+                    options={field.options || []}
+                    value={form[field.key] || ''}
+                    onChange={(v) => setField(field.key, v)}
+                  />
+                </View>
               );
             }
             if (field.type === 'textarea' || field.type === 'text' || !field.type) {
