@@ -55,7 +55,7 @@ import {
   ProfileBhagCard,
   ProfileStrengthCard,
 } from './LepProfileSections';
-import { applyPendingOtaIfAny, otaLabel } from '../../hooks/useOtaUpdates';
+import { applyPendingOtaIfAny, otaDiagnosticsLine, otaLabel } from '../../hooks/useOtaUpdates';
 import { useFocusEffect } from '@react-navigation/native';
 
 function hasMasterclassOnProfile(source) {
@@ -283,13 +283,17 @@ export default function LepProfileScreen({ route, navigation }) {
     Constants.expoConfig?.runtimeVersion || Constants.expoConfig?.android?.runtimeVersion || '';
   // Which over-the-air update this phone runs, so a fix can be checked on the device.
   const ota = otaLabel();
+  const [otaHint, setOtaHint] = useState(() => otaDiagnosticsLine());
 
   // Download may finish after launch (launch wait is 0ms); applying on Profile avoids stale "yesterday" ids.
   useFocusEffect(
     React.useCallback(() => {
       let cancelled = false;
       (async () => {
-        if (!cancelled) await applyPendingOtaIfAny();
+        if (!cancelled) {
+          await applyPendingOtaIfAny();
+          if (!cancelled) setOtaHint(otaDiagnosticsLine());
+        }
       })();
       return () => {
         cancelled = true;
@@ -671,9 +675,24 @@ export default function LepProfileScreen({ route, navigation }) {
             Delete account
           </ILText>
         </Pressable>
-        <ILText role="bodySm" color={G.meta} style={{ textAlign: 'center', fontSize: 11, marginTop: 10, marginBottom: 8 }}>
-          {`Iron Lady · Version ${appVersion}${runtimeVersion ? ` · runtime ${runtimeVersion}` : ''}${buildNumber ? ` (build ${buildNumber})` : ''}${ota ? ` · ${ota}` : ''}`}
-        </ILText>
+        <Pressable
+          style={{ marginTop: 10, marginBottom: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Check for app update"
+          onPress={async () => {
+            await applyPendingOtaIfAny();
+            setOtaHint(otaDiagnosticsLine());
+          }}
+        >
+          <ILText role="bodySm" color={G.meta} style={{ textAlign: 'center', fontSize: 11 }}>
+            {`Iron Lady · Version ${appVersion}${runtimeVersion ? ` · runtime ${runtimeVersion}` : ''}${buildNumber ? ` (build ${buildNumber})` : ''}${ota ? ` · ${ota}` : ''}`}
+          </ILText>
+          {otaHint ? (
+            <ILText role="bodySm" color={G.meta} style={{ textAlign: 'center', fontSize: 10, marginTop: 4 }}>
+              {`Tap to check update · ${otaHint}`}
+            </ILText>
+          ) : null}
+        </Pressable>
       </ScrollView>
     </Page>
     {batchOpen ? (

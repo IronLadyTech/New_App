@@ -139,6 +139,7 @@ export function NextStepsCard({ countText, note, tasks, onTask, title = 'Your ne
           accessibilityRole="button"
           accessibilityLabel={`${task.title}. ${task.meta}`}
           onPress={() => onTask(task)}
+          hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
           style={{
             flexDirection: 'row',
             alignItems: 'center',

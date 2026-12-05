@@ -72,16 +72,13 @@ export function useLepNav() {
       else openInTab(navigation, 'Engage', 'EngageMediaList', params);
     },
     goPhase: (programId, phaseId) => {
-      const params = { programId: programId || 'lep', phaseId: phaseId || 'pre-program' };
-      const names = navigation.getState()?.routeNames || [];
-      if (names.includes('CoursePhase')) navigation.navigate('CoursePhase', params);
-      else openInTab(navigation, 'MyProgram', 'CoursePhase', params);
+      navigateInMemberStack(navigation, 'MyProgram', 'CoursePhase', {
+        programId: programId || 'lep',
+        phaseId: phaseId || 'pre-program',
+      });
     },
     goCoursePhase: (programId, phaseId) => {
-      const params = { programId, phaseId };
-      const names = navigation.getState()?.routeNames || [];
-      if (names.includes('CoursePhase')) navigation.navigate('CoursePhase', params);
-      else openInTab(navigation, 'MyProgram', 'CoursePhase', params);
+      navigateInMemberStack(navigation, 'MyProgram', 'CoursePhase', { programId, phaseId });
     },
     goCourseTask: (programId, taskId, extraParams) => {
       // The certificate opens through Graduation, which first checks every required step is done.
@@ -89,10 +86,11 @@ export function useLepNav() {
         goIn('Home', 'Graduation');
         return;
       }
-      const params = { programId, taskId, ...(extraParams || {}) };
-      const names = navigation.getState()?.routeNames || [];
-      if (names.includes('CourseTask')) navigation.navigate('CourseTask', params);
-      else openInTab(navigation, 'MyProgram', 'CourseTask', params);
+      navigateInMemberStack(navigation, 'MyProgram', 'CourseTask', {
+        programId,
+        taskId,
+        ...(extraParams || {}),
+      });
     },
     goPractice: (programId, practiceId, extra = {}) =>
       practiceId === 'lep-bhag'

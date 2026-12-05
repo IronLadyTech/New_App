@@ -32,7 +32,6 @@ const LEP_PREP_ROWS = [
   { id: '__lep-profile', title: 'Complete your profile details', kind: 'Form' },
   // NSDC registration is pre-work now (programme team, 26 Nov 2026).
   { id: 'lep-prep-nsdc', title: 'Complete NSDC Registration', kind: 'Checklist', dueLabel: 'mandatory · before Day 1' },
-  { id: 'lep-photo-nsdc', title: 'Photograph for NSDC registration', kind: 'Upload', dueLabel: 'before Day 1' },
 ];
 
 /** Shown in a phase but not open yet: no task to open, not counted in progress. */

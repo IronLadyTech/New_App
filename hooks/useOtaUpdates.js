@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import * as Updates from 'expo-updates';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -6,10 +6,54 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 /** Set just before restarting into an update: the restart must not replay the intro. */
 export const OTA_SKIP_INTRO_KEY = 'il.ota.skipIntro';
 
+/** Last sync result for Profile footer (support / debugging). */
+let lastOtaSync = {
+  at: null,
+  checkAvailable: null,
+  fetchedNew: null,
+  error: null,
+};
+
 async function restartIntoUpdate() {
   await AsyncStorage.setItem(OTA_SKIP_INTRO_KEY, '1').catch(() => {});
   await Updates.reloadAsync();
 }
+
+let syncInFlight = false;
+
+/** Check EAS, download if needed, restart into the new bundle. */
+export async function syncOtaUpdate({ restart = true } = {}) {
+  if (__DEV__ || !Updates.isEnabled) {
+    lastOtaSync = { at: new Date(), checkAvailable: null, fetchedNew: null, error: 'disabled' };
+    return lastOtaSync;
+  }
+  if (syncInFlight) return lastOtaSync;
+  syncInFlight = true;
+  try {
+    const check = await Updates.checkForUpdateAsync();
+    lastOtaSync.checkAvailable = !!check.isAvailable;
+    if (!check.isAvailable) {
+      lastOtaSync.fetchedNew = false;
+      lastOtaSync.error = null;
+      lastOtaSync.at = new Date();
+      return lastOtaSync;
+    }
+    const fetched = await Updates.fetchUpdateAsync();
+    lastOtaSync.fetchedNew = !!fetched.isNew;
+    lastOtaSync.error = null;
+    lastOtaSync.at = new Date();
+    if (fetched.isNew && restart) await restartIntoUpdate();
+    return lastOtaSync;
+  } catch (e) {
+    lastOtaSync.error = e?.message || String(e);
+    lastOtaSync.at = new Date();
+    return lastOtaSync;
+  } finally {
+    syncInFlight = false;
+  }
+}
+
+export const applyPendingOtaIfAny = () => syncOtaUpdate({ restart: true });
 
 /**
  * Whether the launch splash is still covering the app. A restart is only invisible while it is:
@@ -24,39 +68,39 @@ export function markSplashGone() {
 const APPLY_AFTER_AWAY_MS = 30 * 1000;
 
 /**
- * Apply over-the-air updates without the "close and open twice" dance, and never in her face:
- * - at launch: check and download; if it arrives while the splash is still up, restart
- *   into it straight away (she never sees the old screen);
- * - otherwise: when the download finishes, restart with skip-intro (same as the old “reopen twice” flow).
- *   Also applies after ~30s in the background if she left before the download finished.
- * Dev builds and web have no updates — this does nothing there.
+ * Check on launch and every time the app returns to foreground (Android often keeps the process
+ * alive on a quick “reopen”, so a one-shot useEffect never ran again).
  */
 export function useOtaUpdates() {
+  const readyRef = useRef(false);
+  const leftAtRef = useRef(0);
+
   useEffect(() => {
     if (__DEV__ || !Updates.isEnabled) return undefined;
-    let ready = false;
-    let leftAt = 0;
     let cancelled = false;
 
-    (async () => {
-      try {
-        const check = await Updates.checkForUpdateAsync();
-        if (!check.isAvailable || cancelled) return;
-        const fetched = await Updates.fetchUpdateAsync();
-        if (!fetched.isNew || cancelled) return;
-        ready = true;
-        await restartIntoUpdate();
-      } catch {
-        /* offline or server busy: the default check on next launch still runs */
-      }
-    })();
+    const run = () => {
+      if (cancelled) return;
+      syncOtaUpdate({ restart: true }).then((r) => {
+        if (r.fetchedNew) readyRef.current = true;
+      });
+    };
+
+    run();
 
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'background') leftAt = Date.now();
-      if (state === 'active' && leftAt && ready && Date.now() - leftAt >= APPLY_AFTER_AWAY_MS) {
-        restartIntoUpdate().catch(() => {});
+      if (state === 'background') leftAtRef.current = Date.now();
+      if (state === 'active') {
+        run();
+        if (
+          leftAtRef.current &&
+          readyRef.current &&
+          Date.now() - leftAtRef.current >= APPLY_AFTER_AWAY_MS
+        ) {
+          restartIntoUpdate().catch(() => {});
+        }
+        leftAtRef.current = 0;
       }
-      if (state === 'active') leftAt = 0;
     });
     return () => {
       cancelled = true;
@@ -74,17 +118,23 @@ export function otaLabel() {
   return `update ${String(Updates.updateId).slice(0, 8)}${when}`;
 }
 
-/** Check, download, and restart into a waiting OTA (Profile tap / support). */
-export async function applyPendingOtaIfAny() {
-  if (__DEV__ || !Updates.isEnabled) return false;
-  try {
-    const check = await Updates.checkForUpdateAsync();
-    if (!check.isAvailable) return false;
-    const fetched = await Updates.fetchUpdateAsync();
-    if (!fetched.isNew) return false;
-    await restartIntoUpdate();
-    return true;
-  } catch {
-    return false;
+export function otaDiagnosticsLine() {
+  if (!Updates.isEnabled) return 'OTA disabled on this build';
+  const ch = Updates.channel || '—';
+  const rv = Updates.runtimeVersion || '—';
+  const embedded = Updates.isEmbeddedLaunch ? 'embedded' : 'downloaded';
+  const bits = [`ch ${ch}`, `rt ${rv}`, embedded];
+  if (lastOtaSync.at) {
+    const status =
+      lastOtaSync.error ||
+      (lastOtaSync.checkAvailable === false
+        ? 'server: up to date'
+        : lastOtaSync.fetchedNew
+          ? 'downloaded'
+          : lastOtaSync.checkAvailable
+            ? 'pending download'
+            : 'checked');
+    bits.push(status);
   }
+  return bits.join(' · ');
 }

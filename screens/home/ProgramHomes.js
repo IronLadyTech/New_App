@@ -122,11 +122,11 @@ function PracticeList({ items, streak, note }) {
 
 const BM_PREP = [
   {
-    taskId: 'bm100-onb-brand-video',
-    icon: 'videocam',
-    title: 'Brand creation video',
-    detail: 'Your Core Story, 2–3 minutes on camera',
-    action: 'Record',
+    taskId: 'bm100-wk1-4',
+    icon: 'auto-stories',
+    title: 'Core story practice',
+    detail: 'Your three core stories for Prep 1',
+    action: 'Start',
   },
   {
     taskId: 'bm100-wk1-1',
@@ -134,6 +134,20 @@ const BM_PREP = [
     title: 'Milestone Table practice',
     detail: 'Draft the milestones you will present at Onboarding',
     action: 'Start',
+  },
+  {
+    taskId: 'bm100-wk1',
+    icon: 'movie-creation',
+    title: 'Session 1 Board Member Image Creation',
+    detail: 'Core Brand Video Script — Prep before Week 1',
+    action: 'Start',
+  },
+  {
+    taskId: 'bm100-onb-brand-video',
+    icon: 'videocam',
+    title: 'Brand creation video',
+    detail: 'Your Core Story, 2–3 minutes on camera',
+    action: 'Record',
   },
   {
     taskId: 'bm100-onb-resume',

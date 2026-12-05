@@ -10,7 +10,13 @@ import AgameBeliefsForm from './AgameBeliefsForm';
 import CodesefForm from './CodesefForm';
 import ErrcForm from './ErrcForm';
 import GenericLepForm from './GenericLepForm';
+import CoreStoryPracticeForm from './CoreStoryPracticeForm';
+import MilestoneTablePracticeForm from './MilestoneTablePracticeForm';
+import BrandVideoScriptPracticeForm from './BrandVideoScriptPracticeForm';
 import PromisesAgreementForm from './PromisesAgreementForm';
+import { CORE_STORY_TEMPLATE_ID } from '../../constants/coreStoryPracticeTemplate';
+import { DELTA_TEMPLATE_ID } from '../../constants/deltaTableTemplate';
+const BRAND_VIDEO_TEMPLATE_ID = 'brand-video-script';
 
 const GENERIC_FIELDS = ['What you will keep', 'What you will change', 'Your next step'];
 
@@ -28,7 +34,71 @@ export default function EditableTemplateForm({
   onMarkPromisesRead,
   promisesPdfAvailable,
   onInputFocus,
+  taskId = '',
+  videoUri = '',
+  videoPoster = null,
+  watchMax = 0,
+  watchUntracked = false,
+  onWatchStart,
+  onWatchProgress,
+  onMarkWatched,
+  onFormSubmit,
+  syncing = false,
+  onBack,
 }) {
+  if (templateId === CORE_STORY_TEMPLATE_ID) {
+    return (
+      <CoreStoryPracticeForm
+        taskId={taskId}
+        form={form}
+        setForm={setForm}
+        videoUri={videoUri}
+        videoPoster={videoPoster}
+        watchMax={watchMax}
+        watchUntracked={watchUntracked}
+        onWatchStart={onWatchStart}
+        onWatchProgress={onWatchProgress}
+        onMarkWatched={onMarkWatched}
+        onSubmit={onFormSubmit}
+        onInputFocus={onInputFocus}
+        syncing={syncing}
+        onBack={onBack}
+      />
+    );
+  }
+  if (templateId === BRAND_VIDEO_TEMPLATE_ID) {
+    return (
+      <BrandVideoScriptPracticeForm
+        taskId={taskId}
+        form={form}
+        setForm={setForm}
+        onSubmit={onFormSubmit}
+        onInputFocus={onInputFocus}
+        syncing={syncing}
+        onBack={onBack}
+      />
+    );
+  }
+  if (templateId === DELTA_TEMPLATE_ID) {
+    return (
+      <MilestoneTablePracticeForm
+        taskId={taskId}
+        form={form}
+        setForm={setForm}
+        videoUri={videoUri}
+        videoPoster={videoPoster}
+        watchMax={watchMax}
+        watchUntracked={watchUntracked}
+        onWatchStart={onWatchStart}
+        onWatchProgress={onWatchProgress}
+        onMarkWatched={onMarkWatched}
+        onSubmit={onFormSubmit}
+        onInputFocus={onInputFocus}
+        syncing={syncing}
+        onBack={onBack}
+      />
+    );
+  }
   if (templateId === TEMPLATE_IDS.CODESEF) {
     return <CodesefForm form={form} setForm={setForm} />;
   }

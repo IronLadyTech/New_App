@@ -18,7 +18,14 @@ export const LEP_RESOURCES = {
     resourceLinks: [{ label: 'VIA Character Survey', url: 'https://www.viacharacter.org' }],
   },
   'lep-prep-nsdc': {
-    resourceLinks: [{ label: 'Skill India Digital (NSDC portal)', url: 'https://www.skillindiadigital.gov.in' }],
+    resourceLinks: [
+      {
+        label: 'Register on Skill India Digital',
+        url: 'https://www.skillindiadigital.gov.in',
+        icon: 'how-to-reg',
+        sub: 'Opens the official NSDC registration site',
+      },
+    ],
   },
   'lep-day1-promises': {
     readingDocument: {

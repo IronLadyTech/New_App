@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import Animated, {
   interpolate,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -12,12 +13,12 @@ import { G, af } from '../../constants/guestTheme';
 import { WhiteCard } from '../../screens/lep/LepBits';
 
 const FLIP_MS = 480;
-const MIN_SLOT_H = 160;
+const MIN_SLOT_H = 120;
 const MAX_SLOT_H = 520;
 
 function CoinFace({ eyebrow, children, backgroundColor, hint }) {
   return (
-    <WhiteCard style={{ borderRadius: 18, padding: 16, backgroundColor, flex: 1 }}>
+    <WhiteCard style={{ borderRadius: 18, padding: 16, backgroundColor, alignSelf: 'stretch' }}>
       <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
         {eyebrow}
       </ILText>
@@ -43,12 +44,17 @@ function CoinFace({ eyebrow, children, backgroundColor, hint }) {
  */
 export default function LepTaskInsightFlipCard({ front, back, backgroundColor = G.pink }) {
   const spin = useSharedValue(0);
-  const [slotH, setSlotH] = useState(MIN_SLOT_H);
+  const [face, setFace] = useState('front');
+  const [frontH, setFrontH] = useState(MIN_SLOT_H);
+  const [backH, setBackH] = useState(MIN_SLOT_H);
 
-  const bumpHeight = useCallback((event) => {
-    const h = Math.ceil(event.nativeEvent.layout.height) + 6;
-    const clamped = Math.min(MAX_SLOT_H, Math.max(MIN_SLOT_H, h));
-    setSlotH((prev) => (clamped > prev ? clamped : prev));
+  const slotH = Math.min(MAX_SLOT_H, Math.max(MIN_SLOT_H, face === 'front' ? frontH : backH));
+
+  const measureFront = useCallback((event) => {
+    setFrontH(Math.ceil(event.nativeEvent.layout.height) + 6);
+  }, []);
+  const measureBack = useCallback((event) => {
+    setBackH(Math.ceil(event.nativeEvent.layout.height) + 6);
   }, []);
 
   if (!back?.content) {
@@ -62,26 +68,29 @@ export default function LepTaskInsightFlipCard({ front, back, backgroundColor = 
   }
 
   const toggle = () => {
-    spin.value = withTiming(spin.value < 0.5 ? 1 : 0, { duration: FLIP_MS });
+    const toBack = spin.value < 0.5;
+    spin.value = withTiming(toBack ? 1 : 0, { duration: FLIP_MS }, (done) => {
+      if (done) runOnJS(setFace)(toBack ? 'back' : 'front');
+    });
   };
 
-  const frontFace = useAnimatedStyle(() => {
-    const rotateY = interpolate(spin.value, [0, 1], [0, 180]);
-    return {
-      transform: [{ perspective: 1400 }, { rotateY: `${rotateY}deg` }],
-      backfaceVisibility: 'hidden',
-      opacity: spin.value < 0.5 ? 1 : 0,
-    };
-  });
+  const frontFace = useAnimatedStyle(() => ({
+    transform: [
+      { perspective: 1400 },
+      { rotateY: `${interpolate(spin.value, [0, 1], [0, 180])}deg` },
+    ],
+    backfaceVisibility: 'hidden',
+    opacity: spin.value < 0.5 ? 1 : 0,
+  }));
 
-  const backFace = useAnimatedStyle(() => {
-    const rotateY = interpolate(spin.value, [0, 1], [180, 360]);
-    return {
-      transform: [{ perspective: 1400 }, { rotateY: `${rotateY}deg` }],
-      backfaceVisibility: 'hidden',
-      opacity: spin.value >= 0.5 ? 1 : 0,
-    };
-  });
+  const backFace = useAnimatedStyle(() => ({
+    transform: [
+      { perspective: 1400 },
+      { rotateY: `${interpolate(spin.value, [0, 1], [180, 360])}deg` },
+    ],
+    backfaceVisibility: 'hidden',
+    opacity: spin.value >= 0.5 ? 1 : 0,
+  }));
 
   return (
     <View style={styles.shell}>
@@ -91,12 +100,12 @@ export default function LepTaskInsightFlipCard({ front, back, backgroundColor = 
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <View onLayout={bumpHeight} style={styles.measureFace}>
+        <View onLayout={measureFront}>
           <CoinFace eyebrow={front.eyebrow} backgroundColor={backgroundColor} hint="Tap to flip">
             {front.content}
           </CoinFace>
         </View>
-        <View onLayout={bumpHeight} style={styles.measureFace}>
+        <View onLayout={measureBack} style={{ marginTop: 8 }}>
           <CoinFace eyebrow={back.eyebrow} backgroundColor={backgroundColor} hint="Tap to flip back">
             {back.content}
           </CoinFace>
@@ -140,12 +149,6 @@ const styles = StyleSheet.create({
     height: 0,
     overflow: 'hidden',
   },
-  measureFace: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-  },
   press: {
     width: '100%',
   },
@@ -158,8 +161,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: 0,
-    bottom: 0,
     width: '100%',
-    height: '100%',
   },
 });

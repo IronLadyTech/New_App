@@ -54,12 +54,28 @@ export function PlainInput({ value, onChangeText, placeholder, minHeight = 72, s
   );
 }
 
-export function Field({ label, value, onChangeText, placeholder, minHeight = 56, onFocus }) {
+export function Field({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  minHeight = 56,
+  onFocus,
+  maxLength,
+}) {
+  const len = String(value || '').length;
   return (
     <View style={{ marginTop: 12 }}>
-      <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10 }]}>
-        {label}
-      </ILText>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10, flex: 1 }]}>
+          {label}
+        </ILText>
+        {maxLength ? (
+          <ILText role="bodySm" color={G.meta} style={{ fontSize: 10 }}>
+            {len}/{maxLength}
+          </ILText>
+        ) : null}
+      </View>
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -67,6 +83,7 @@ export function Field({ label, value, onChangeText, placeholder, minHeight = 56,
         placeholder={placeholder || 'Write here'}
         placeholderTextColor="#B8B4A8"
         multiline
+        maxLength={maxLength}
         textAlignVertical="top"
         editable
         style={{

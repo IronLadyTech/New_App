@@ -68,11 +68,17 @@ import {
   discardUploadedFile,
   pickTaskDocument,
   pickTaskDocuments,
+  pickTaskPhoto,
   DECK_DOCUMENT_TYPES,
   pickTaskVideo,
   uploadTaskSubmission,
 } from '../../services/taskUploads';
-import { openInTab } from '../../utils/tabReturn';
+import { navigateTaskDocument } from '../../utils/navigateTaskDocument';
+import {
+  taskKeyboardAvoidingProps,
+  taskScrollBottomPad,
+  taskScrollKeyboardProps,
+} from '../../utils/taskScreenKeyboard';
 import UploadProgressButton from '../../components/program/UploadProgressButton';
 import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { removeSubmissionFile } from '../../services/programs';
@@ -91,6 +97,7 @@ import {
 } from '../../utils/taskSubmissionFiles';
 import { lepTaskCategoryLabel, lepTaskInsideSteps, lepTaskPurpose, lepTaskWatchLabel } from '../../utils/lepTaskInsideCopy';
 import LepTaskInsightFlipCard from '../../components/program/LepTaskInsightFlipCard';
+import NsdcRegistrationFlipCard from '../../components/program/NsdcRegistrationFlipCard';
 import { resolveLepDay1Iso, resolveLepEnrolledCohortPhase } from '../../utils/lepEnrolledCohortPhase';
 import LepAssignmentBriefCard from '../../components/program/LepAssignmentBriefCard';
 import LepChallengeSummaryForm from '../../components/program/LepChallengeSummaryForm';
@@ -146,14 +153,23 @@ function isMultiFileUploadTask(task) {
   );
 }
 
+const PHOTO_UPLOAD_TASK_IDS = new Set(['lep-photo-day1']);
+
+function isPhotoUploadTask(task) {
+  return task?.type === TASK_TYPES.FILE_UPLOAD && PHOTO_UPLOAD_TASK_IDS.has(task?.id);
+}
+
 function PickCard({ icon, title, sub, onPress }) {
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title ? `${title}. ${sub || ''}` : 'Open'}
       style={{
         marginTop: 10,
         borderRadius: 18,
         padding: 16,
+        minHeight: 44,
         backgroundColor: G.white,
         borderWidth: 1,
         borderColor: G.line,
@@ -200,6 +216,7 @@ function fileKind(url, cmsType) {
   if (lower.includes('.pdf') || lower.includes('pdf')) return { icon: 'picture-as-pdf', sub: 'Open document' };
   if (lower.endsWith('.doc') || lower.endsWith('.docx')) return { icon: 'description', sub: 'Open template' };
   if (/\.(png|jpe?g|gif|webp)(\?|$)/i.test(lower)) return { icon: 'image', sub: 'Open image' };
+  if (/^https?:\/\//i.test(lower)) return { icon: 'language', sub: 'Open in browser' };
   return { icon: 'open-in-new', sub: 'Open file' };
 }
 
@@ -245,9 +262,7 @@ function openTaskDocument(navigation, item, ack = {}) {
     allowDownload: item.allowDownload === true,
     ...(ack.ackProgramId ? ack : {}),
   };
-  const names = navigation.getState()?.routeNames || [];
-  if (names.includes('TaskDocument')) navigation.navigate('TaskDocument', params);
-  else openInTab(navigation, 'MyProgram', 'TaskDocument', params);
+  navigateTaskDocument(navigation, params);
 }
 
 function TaskFiles({
@@ -270,8 +285,12 @@ function TaskFiles({
       title: item.label || item.title,
       pages: item.pages,
       allowDownload: item.allowDownload,
-      icon: kind.icon,
-      sub: fallback || (isInAppDocument(item.url) ? 'Read in app' : kind.sub),
+      icon: item.icon || kind.icon,
+      sub:
+        item.sub ||
+        item.openLabel ||
+        fallback ||
+        (isInAppDocument(item.url) ? 'Read in app' : kind.sub),
     });
   };
 
@@ -743,6 +762,10 @@ export default function CourseTaskScreen({ route, navigation }) {
   }, [navigation, taskForFiles, programId, taskId, promisesPdfAvailable]);
 
   const isErrcTask = task?.templateId === TEMPLATE_IDS.ERRC;
+  const isCoreStoryTask = task?.templateId === 'core-brand-story';
+  const isMilestoneTableTask = task?.templateId === 'delta';
+  const isBrandVideoScriptTask = task?.templateId === 'brand-video-script';
+  const isBmStitchPracticeTask = isCoreStoryTask || isMilestoneTableTask || isBrandVideoScriptTask;
   const videoPoster = getVideoPoster({ taskId, uri: videoUri });
   const lepInside =
     programId === PROGRAMS.LEP && task
@@ -957,7 +980,9 @@ export default function CourseTaskScreen({ route, navigation }) {
                 task?.id === 'lep-day8-preparation' ? { types: DECK_DOCUMENT_TYPES } : undefined
               )
             : [await pickTaskDocument()].filter(Boolean)
-          : [await pickTaskVideo(source)].filter(Boolean);
+          : source === 'photo-camera' || source === 'photo-library'
+            ? [await pickTaskPhoto(source === 'photo-camera' ? 'camera' : 'library')].filter(Boolean)
+            : [await pickTaskVideo(source)].filter(Boolean);
       if (!chosen.length) return;
       const items = chosen.map((c, i) => ({
         id: `${Date.now()}-${i}-${c.name}`,
@@ -1266,58 +1291,79 @@ export default function CourseTaskScreen({ route, navigation }) {
     submit();
   };
 
-  return (
-    <Page>
-      <StatusBar style="dark" />
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        enabled={Platform.OS === 'ios'}
-        keyboardVerticalOffset={Math.max(insets.top, 8) + 44}
-      >
-        <View style={{ paddingTop: Math.max(insets.top, 8) }}>
-          <GuestBackBar
-            title={task.title}
-            sub={
-              alumniPractice
-                ? alumniTaskSubtitle(task)
-                : `${COURSE_LABEL[programId]} · ${task.kind}${task.week ? ` · ${task.week}` : ''}`
-            }
+  if (isBrandVideoScriptTask && type === TASK_TYPES.EDITABLE_TEMPLATE) {
+    return (
+      <Page>
+        <StatusBar style="light" />
+        <KeyboardAvoidingView style={{ flex: 1 }} {...taskKeyboardAvoidingProps()} keyboardVerticalOffset={0}>
+          <EditableTemplateForm
+            templateId={task.templateId}
+            form={form}
+            setForm={setForm}
+            promisesPdfRead={true}
+            onInputFocus={scrollOnFocus}
+            taskId={taskId}
+            syncing={syncing}
+            onFormSubmit={attemptSubmit}
             onBack={() => navigation.goBack()}
           />
-        </View>
+        </KeyboardAvoidingView>
+      </Page>
+    );
+  }
+
+  return (
+    <Page>
+      <StatusBar style={isBmStitchPracticeTask ? 'light' : 'dark'} />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        {...taskKeyboardAvoidingProps()}
+        keyboardVerticalOffset={Math.max(insets.top, 8) + 44}
+      >
+        {!isBmStitchPracticeTask ? (
+          <View style={{ paddingTop: Math.max(insets.top, 8) }}>
+            <GuestBackBar
+              title={task.title}
+              sub={
+                alumniPractice
+                  ? alumniTaskSubtitle(task)
+                  : `${COURSE_LABEL[programId]} · ${task.kind}${task.week ? ` · ${task.week}` : ''}`
+              }
+              onBack={() => navigation.goBack()}
+            />
+          </View>
+        ) : null}
         <ScrollView
           ref={scrollRef}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          automaticallyAdjustKeyboardInsets={Platform.OS === 'android'}
+          {...taskScrollKeyboardProps()}
+          style={isBmStitchPracticeTask ? { flex: 1, backgroundColor: '#FAF9F2' } : { flex: 1 }}
           onScroll={(e) => {
             scrollY.current = e.nativeEvent.contentOffset.y;
           }}
           scrollEventThrottle={32}
           contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingBottom:
-              LIQUID_TAB_PAD +
-              Math.max(insets.bottom, 8) +
-              keyboardPad +
-              (Platform.OS === 'android' ? 48 : 24),
+            paddingHorizontal: isBmStitchPracticeTask ? 0 : 20,
+            paddingBottom: taskScrollBottomPad(insets, keyboardPad, LIQUID_TAB_PAD),
           }}
         >
-        <ILText role="eyebrow" color={G.cta} style={[af, { marginTop: 8, fontSize: 10 }]}>
-          {alumniPractice ? 'Alumni monthly practice' : task.kind}
-        </ILText>
-        <ILText
-          role="display"
-          color={G.ink}
-          style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 28, lineHeight: 34 }}
-        >
-          {task.title}
-        </ILText>
+        {!isBmStitchPracticeTask ? (
+          <>
+            <ILText role="eyebrow" color={G.cta} style={[af, { marginTop: 8, fontSize: 10 }]}>
+              {alumniPractice ? 'Alumni monthly practice' : task.kind}
+            </ILText>
+            <ILText
+              role="display"
+              color={G.ink}
+              style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 28, lineHeight: 34 }}
+            >
+              {task.title}
+            </ILText>
+          </>
+        ) : null}
         {alumniPractice ? <AlumniPracticeNote key={task.id} /> : null}
 
-        {(!(lepInside?.steps?.length) || task.formUrl) && task.description ? (
+        {(!(lepInside?.steps?.length) || task.formUrl) && task.description && !isBmStitchPracticeTask ? (
           <ILText role="body" color={G.body} style={{ marginTop: 10, fontSize: 15, lineHeight: 22 }}>
             {alumniPractice
               ? 'Use the same steps you did in LEP — update your answers for where you are now.'
@@ -1326,7 +1372,14 @@ export default function CourseTaskScreen({ route, navigation }) {
         ) : null}
 
         {/* Feedback forms explain themselves: no "What you'll have" / "How to complete" card. */}
-        {lepInside?.steps?.length && !task.formUrl ? (
+        {lepInside?.steps?.length && !task.formUrl && taskId === 'lep-prep-nsdc' && !alumniPractice ? (
+          <NsdcRegistrationFlipCard
+            why={lepInside.purpose?.why}
+            gain={lepInside.purpose?.gain}
+            steps={lepInside.steps}
+          />
+        ) : null}
+        {lepInside?.steps?.length && !task.formUrl && (taskId !== 'lep-prep-nsdc' || alumniPractice) ? (
           <LepTaskInsightFlipCard
             backgroundColor={G.pink}
             front={{
@@ -1419,6 +1472,12 @@ export default function CourseTaskScreen({ route, navigation }) {
         <TaskFiles
           task={taskForFiles}
           skipReadingDocument={isErrcTask || isPromisesTask}
+          sectionTitle={taskId === 'lep-prep-nsdc' ? 'NSDC registration portal' : undefined}
+          sectionHint={
+            taskId === 'lep-prep-nsdc'
+              ? 'One-time learner registration on the government Skill India Digital hub.'
+              : undefined
+          }
         />
         {cmsHint && !cmsLinks.length ? (
           <ILText role="bodySm" color={G.meta} style={{ marginTop: 14, fontSize: 13, lineHeight: 18 }}>
@@ -1428,6 +1487,7 @@ export default function CourseTaskScreen({ route, navigation }) {
 
         {videoUri &&
         type !== TASK_TYPES.WATCH_ONLY &&
+        !isBmStitchPracticeTask &&
         taskId !== 'lep-resume-linkedin' &&
         taskId !== 'lep-resume-template-study' ? (
           <View style={{ marginTop: 18 }}>
@@ -1538,6 +1598,9 @@ export default function CourseTaskScreen({ route, navigation }) {
               return (
                 <Pressable
                   key={item}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  accessibilityLabel={item}
                   onPress={() =>
                     setChecked((prev) =>
                       prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]
@@ -1547,6 +1610,7 @@ export default function CourseTaskScreen({ route, navigation }) {
                     flexDirection: 'row',
                     alignItems: 'center',
                     paddingVertical: 14,
+                    minHeight: 44,
                     borderBottomWidth: i === items.length - 1 ? 0 : 1,
                     borderBottomColor: G.line,
                   }}
@@ -1610,21 +1674,40 @@ export default function CourseTaskScreen({ route, navigation }) {
 
         {type === TASK_TYPES.FILE_UPLOAD ? (
           <View style={{ marginTop: 8 }}>
-            <PickCard
-              icon="attach-file"
-              title="Choose file"
-              sub={
-                taskId === 'lep-via-survey'
-                  ? 'Add your VIA report · PDF or photo · up to 15 MB'
-                  : taskId === 'lep-day8-preparation'
-                    ? 'Your deck and Graduation Report · PDF, PowerPoint or Word · up to 15 MB each'
-                    : 'PDF, Word or photo · up to 15 MB'
-              }
-              onPress={() => pickFile('file')}
-            />
+            {isPhotoUploadTask(task) ? (
+              <>
+                {Platform.OS !== 'web' ? (
+                  <PickCard
+                    icon="photo-camera"
+                    title="Take photo"
+                    sub="Use the camera · face visible, plain background · up to 15 MB"
+                    onPress={() => pickFile('photo-camera')}
+                  />
+                ) : null}
+                <PickCard
+                  icon="collections"
+                  title="Choose from gallery"
+                  sub="Pick a photo on this phone · up to 15 MB"
+                  onPress={() => pickFile('photo-library')}
+                />
+              </>
+            ) : (
+              <PickCard
+                icon="attach-file"
+                title="Choose file"
+                sub={
+                  taskId === 'lep-via-survey'
+                    ? 'Add your VIA report · PDF or photo · up to 15 MB'
+                    : taskId === 'lep-day8-preparation'
+                      ? 'Your deck and Graduation Report · PDF, PowerPoint or Word · up to 15 MB each'
+                      : 'PDF, Word or photo · up to 15 MB'
+                }
+                onPress={() => pickFile('file')}
+              />
+            )}
             {taskId === 'lep-via-survey' ? (
               <ILText role="bodySm" color={G.meta} style={{ marginTop: 8, fontSize: 12, lineHeight: 17 }}>
-                Your report stays on this task. Photographs have their own tasks (before Day 1 and for NSDC).
+                Your report stays on this task. Your photograph before Day 1 is a separate upload task.
               </ILText>
             ) : null}
                         <SubmittedFilesList
@@ -1665,6 +1748,17 @@ export default function CourseTaskScreen({ route, navigation }) {
             onMarkPromisesRead={isPromisesTask ? markPromisesRead : undefined}
             promisesPdfAvailable={isPromisesTask ? promisesPdfAvailable : false}
             onInputFocus={scrollOnFocus}
+            taskId={taskId}
+            videoUri={isBmStitchPracticeTask ? videoUri : ''}
+            videoPoster={isBmStitchPracticeTask ? videoPoster : null}
+            syncing={syncing}
+            watchMax={watchMax}
+            watchUntracked={watchUntracked}
+            onWatchStart={() => setWatchStarted(true)}
+            onWatchProgress={(f) => setWatchMax((m) => Math.max(m || 0, f))}
+            onMarkWatched={() => setWatchMax(1)}
+            onFormSubmit={attemptSubmit}
+            onBack={() => navigation.goBack()}
           />
         ) : null}
 
@@ -1777,7 +1871,7 @@ export default function CourseTaskScreen({ route, navigation }) {
                     disabled={syncing}
                     onPress={submit}
                   />
-                ) : task?.formUrl || quizId ? null : (
+                ) : task?.formUrl || quizId || isBmStitchPracticeTask ? null : (
                   <View style={{ opacity: ready && !syncing ? 1 : 0.45 }}>
                     <RedCta
                       label={syncing ? 'Saving…' : cta}

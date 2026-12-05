@@ -41,6 +41,10 @@ Never edit `android/` with `expo prebuild` — native files are maintained by ha
 ## Rules
 
 - Never commit `.env`, `*.apk`, or `dist/`.
+- **Android / iOS parity:** Ship one experience on both. Use `components/il/Press` for taps (Reanimated feedback),
+  `navigateInMemberStack` / `navigateTaskDocument` for opening tasks and PDFs from any tab (walk parent navigators —
+  do not rely on `navigation.getState().routeNames` on the leaf screen). Task forms: `utils/taskScreenKeyboard.js`.
+  Minimum tap height 44pt, `accessibilityRole="button"` on actionable rows. Test a change on both platforms before OTA.
 - Animations: Reanimated shared values / worklets on the UI thread, never React state per frame.
 - Login: Firebase SMS only proves the phone number; learners then sign in with the account token
   from `resolvePhoneAccess` (see `screens/auth/VerifyOtpScreen.js`). Signing in with the phone

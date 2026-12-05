@@ -75,6 +75,36 @@ export async function pickTaskDocuments({ multiple = true, types = DOCUMENT_TYPE
   return (result.assets || []).filter((a) => a?.uri).map(documentFromAsset);
 }
 
+/** Portrait / NSDC photo tasks — camera or photo library (images only). */
+export async function pickTaskPhoto(source) {
+  const permission =
+    source === 'camera'
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!permission.granted) {
+    throw pickError(
+      source === 'camera'
+        ? 'Allow camera access in your phone settings to take your photo.'
+        : 'Allow access to your photos in your phone settings to pick one.',
+      'permission'
+    );
+  }
+  const options = { mediaTypes: ['images'], quality: 0.92, allowsEditing: false };
+  const result =
+    source === 'camera'
+      ? await ImagePicker.launchCameraAsync(options)
+      : await ImagePicker.launchImageLibraryAsync(options);
+  const asset = result.canceled ? null : result.assets?.[0];
+  if (!asset?.uri) return null;
+  const ext = (asset.mimeType || 'image/jpeg').split('/')[1] || 'jpg';
+  return documentFromAsset({
+    uri: asset.uri,
+    name: asset.fileName || `photo-${Date.now()}.${ext}`,
+    mimeType: asset.mimeType || 'image/jpeg',
+    size: asset.fileSize || null,
+  });
+}
+
 /** Record with the camera (source 'camera') or pick from the gallery (source 'library'). */
 export async function pickTaskVideo(source) {
   const permission =

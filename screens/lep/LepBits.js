@@ -171,11 +171,13 @@ export function WeekRing({ done = 4, total = 5, size = 56 }) {
   );
 }
 
-export function RedCta({ label, onPress, icon, subtitle, style }) {
+export function RedCta({ label, onPress, icon, subtitle, style, disabled }) {
   const stacked = Boolean(subtitle);
+  const inactive = disabled || !onPress;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={inactive ? undefined : onPress}
+      accessibilityState={{ disabled: inactive }}
       style={({ pressed }) => ({
         backgroundColor: G.cta,
         borderRadius: stacked ? 16 : 999,
@@ -184,8 +186,8 @@ export function RedCta({ label, onPress, icon, subtitle, style }) {
         alignItems: 'center',
         flexDirection: 'row',
         justifyContent: 'center',
-        opacity: pressed ? 0.7 : 1,
-        transform: [{ scale: pressed ? 0.98 : 1 }],
+        opacity: inactive ? 0.45 : pressed ? 0.7 : 1,
+        transform: [{ scale: !inactive && pressed ? 0.98 : 1 }],
         ...style,
       })}
     >
@@ -208,6 +210,37 @@ export function RedCta({ label, onPress, icon, subtitle, style }) {
           {label}
         </ILText>
       )}
+    </Pressable>
+  );
+}
+
+/** Outline pill — pairs with RedCta on Stitch-style form footers. */
+export function OutlineCta({ label, onPress, icon, style, disabled }) {
+  const inactive = disabled || !onPress;
+  return (
+    <Pressable
+      onPress={inactive ? undefined : onPress}
+      accessibilityState={{ disabled: inactive }}
+      style={({ pressed }) => ({
+        borderRadius: 999,
+        paddingVertical: 12,
+        paddingHorizontal: 16,
+        alignItems: 'center',
+        flexDirection: 'row',
+        justifyContent: 'center',
+        borderWidth: 1,
+        borderColor: G.line,
+        backgroundColor: G.white,
+        opacity: inactive ? 0.45 : pressed ? 0.7 : 1,
+        ...style,
+      })}
+    >
+      {icon ? (
+        <MaterialIcons name={icon} size={16} color={G.ink} style={{ marginRight: 8 }} />
+      ) : null}
+      <ILText role="label" color={G.ink} style={{ textAlign: 'center', flexShrink: 1 }}>
+        {label}
+      </ILText>
     </Pressable>
   );
 }

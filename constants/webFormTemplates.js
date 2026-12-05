@@ -1,3 +1,5 @@
+import { BRAND_VIDEO_SCRIPT_DEFINITION } from './brandVideoScriptTemplate';
+
 /**
  * 100BM and MBW worksheets, mirrored from the web LMS (new_lms src/data/formTemplates/registry.js).
  * Same keys as the web, so an answer written in either place opens filled in the other:
@@ -233,27 +235,7 @@ export const WEB_FORM_DEFINITIONS = {
     ],
   },
 
-  'brand-video-script': {
-    submitLabel: 'Submit video script',
-    fields: [
-      field('introName', 'Introduction — name', 'Part 1 — Introduction', {
-        type: 'text',
-        hint: "Hi, I'm …",
-      }),
-      field('specialistRole', 'I am … (specialist / role)', 'Part 1 — Introduction', { type: 'text' }),
-      field('coreValueAdd', 'I support orgs / people in … (core value add)', 'Part 1 — Introduction'),
-      field('functionFocus', 'While most … (your function) people focus on …', 'Part 1 — Introduction'),
-      field('specialization', 'I specialize in … (key differentiation)', 'Part 1 — Introduction'),
-      field('awardsCredentials', 'Awards, certificates, top companies (optional)', 'Part 1 — Introduction', {
-        required: false,
-      }),
-      field('story1', 'Story 1 — year, heading, numbers, villain + credibility', 'Part 2 — Key stories'),
-      field('story2', 'Story 2 — year, heading, villain + credibility', 'Part 2 — Key stories'),
-      field('story3', 'Story 3 (optional)', 'Part 2 — Key stories', { required: false }),
-      field('experience', 'Companies / situations and methodology mastered', 'Part 3 — Future vision'),
-      field('futureMission', 'I look forward to … (future / mission / contribution)', 'Part 3 — Future vision'),
-    ],
-  },
+  'brand-video-script': BRAND_VIDEO_SCRIPT_DEFINITION,
 
   'csuite-stories': {
     submitLabel: 'Submit stories',

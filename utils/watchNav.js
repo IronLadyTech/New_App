@@ -1,7 +1,7 @@
 import { getVideoPoster } from '../constants/preworkThumbs';
 import { openInTab } from './tabReturn';
 
-function findNavigator(navigation, predicate) {
+export function findNavigator(navigation, predicate) {
   let nav = navigation;
   while (nav) {
     const names = nav.getState?.()?.routeNames || [];
