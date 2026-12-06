@@ -14,7 +14,7 @@ import {
   zohoPaymentDetail,
 } from '../../utils/programAccess';
 import { buildProgramBatchCard } from '../../utils/lepBatchHero';
-import { buildPaymentEnrollmentView } from '../../utils/paymentEnrollment';
+import { buildPaymentEnrollmentView, registrationFeePaid } from '../../utils/paymentEnrollment';
 import { formatLepDay } from '../../utils/registeredHomeData';
 import { resolveLepBatchDateLine } from '../../utils/lepDeskBatchDate';
 import { saveWelcomeProfileFields } from '../../services/functions';
@@ -575,7 +575,7 @@ function BillRow({ label, detail, amount, status }) {
 export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }) {
   const pay = zohoPaymentDetail(source, program.id);
   const status = programPaymentStatus(source, program.id);
-  const regPaid = status === PAYMENT_STATUS.REGISTER || status === PAYMENT_STATUS.PAID;
+  const regPaid = registrationFeePaid(source, program.id);
   const fullyPaid = status === PAYMENT_STATUS.PAID;
   const balanceLabel = fullyPaid ? 'PAID' : 'BALANCE DUE';
   // Same numbers as the Payment & enrolment page (it showed ₹1 due while this card showed "—").

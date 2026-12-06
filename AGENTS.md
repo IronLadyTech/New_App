@@ -20,8 +20,8 @@ npm run ota -- "short description of the change"
   "Android update ID" the command prints.
 - Before publishing, bundle once to catch errors:
   `npx expo export --platform android --output-dir <temp folder>`
-- `scripts/ota.js` sets `EXPO_PUBLIC_PHONE_OTP=firebase`; never publish with plain `eas update`
-  (it would switch login back to demo codes).
+- `scripts/ota.js` sets `EXPO_PUBLIC_PHONE_OTP=whatsapp` and `EXPO_PUBLIC_WHATSAPP_OTP=true`;
+  never publish with plain `eas update` (it would switch login back to demo codes).
 
 ## 2. Native change → new APK (~20 min)
 
@@ -46,6 +46,9 @@ Never edit `android/` with `expo prebuild` — native files are maintained by ha
   do not rely on `navigation.getState().routeNames` on the leaf screen). Task forms: `utils/taskScreenKeyboard.js`.
   Minimum tap height 44pt, `accessibilityRole="button"` on actionable rows. Test a change on both platforms before OTA.
 - Animations: Reanimated shared values / worklets on the UI thread, never React state per frame.
-- Login: Firebase SMS only proves the phone number; learners then sign in with the account token
-  from `resolvePhoneAccess` (see `screens/auth/VerifyOtpScreen.js`). Signing in with the phone
-  credential alone creates an empty phone-only account.
+- Login: **WhatsApp OTP** via `il-guide-api` (WATI `POST …/messageTemplates/send`
+  when `WATI_API_*` is set on the server). Set `EXPO_PUBLIC_PHONE_OTP=whatsapp` and
+  `EXPO_PUBLIC_WHATSAPP_OTP=true` in EAS / `scripts/ota.js` for phone builds — still JS-only (OTA).
+  The OTP only proves the number; learners sign in with the account token from `resolvePhoneAccess`
+  (`screens/auth/VerifyOtpScreen.js`). Signing in with the phone credential alone creates an empty
+  phone-only account.

@@ -1,4 +1,4 @@
-import { PAYMENT_STATUS, getProgramEntry } from '../constants/programs';
+import { PAYMENT_STATUS, REGISTRATION_FEE, getProgramEntry } from '../constants/programs';
 import { resolveCmsBatchSessions } from './cmsBatchSessions';
 import { lepFirstName, lepFullName } from './lepState';
 import { buildLepBatchSessions } from './lepBatchSchedule';
@@ -7,6 +7,8 @@ import {
   getEnrolledPrograms,
   learnerProgramDates,
   programPaymentStatus,
+  zohoCourseFee,
+  zohoPaymentDetail,
   zohoRegistrationAmount,
   zohoRegistrationTxn,
 } from './programAccess';
@@ -161,6 +163,36 @@ function accessRow(profile, programId) {
   return profile?.programAccess?.[programId] || {};
 }
 
+function parseInr(value) {
+  if (value == null || value === '') return null;
+  const n = Number(String(value).replace(/[^0-9.]/g, ''));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** Registration fee actually received — not the same as CRM "registered" / partial tier. */
+export function registrationFeePaid(profile, programId = 'lep') {
+  const pid = programId || 'lep';
+  const access = accessRow(profile, pid);
+  const zoho = zohoPaymentDetail(profile, pid);
+  const regFee =
+    parseInr(access.registrationFee) ??
+    parseInr(access.registrationAmount) ??
+    zohoRegistrationAmount(profile, pid);
+
+  const feePaid = parseInr(access.feePaid) ?? 0;
+  if (regFee != null && feePaid >= regFee) return true;
+
+  const txn = zohoRegistrationTxn(profile, pid) || access.txnLast4 || access.transactionLast4;
+  const zohoAmount = parseInr(zoho.amount);
+  const status = String(zoho.status || '').toLowerCase();
+
+  if (txn && zohoAmount != null && /paid|success|complete|completed/i.test(status)) {
+    return true;
+  }
+  if ((access.registrationPaidAt || access.paidAt) && txn) return true;
+  return false;
+}
+
 /**
  * View model for the payment enrollment screen (matches CX mockup).
  * Amounts/dates come from profile.programAccess when Zoho sync writes them.
@@ -175,26 +207,58 @@ export function buildPaymentEnrollmentView(
   const access = accessRow(profile, pid);
   const payStatus = programPaymentStatus(profile, pid);
 
-  // Money: only amounts that are on record — never a placeholder. A made-up "₹ 1" balance was
-  // shown (and charged by the server's fallback) to learners whose real balance was not set.
-  const recordedFee =
-    access.registrationFee ??
-    access.registrationAmount ??
-    profile?.registrationFee ??
-    zohoRegistrationAmount(profile, pid) ??
-    null;
-  const registrationFee = Number(recordedFee) > 0 ? Number(recordedFee) : null;
+  const courseFee = parseInr(access.courseFee) ?? zohoCourseFee(profile, pid);
+  const feePaid = parseInr(access.feePaid) ?? 0;
   const recordedBalance =
-    access.programBalance ??
-    access.balanceDue ??
-    access.balanceAmount ??
-    null;
-  const programBalance = Number(recordedBalance) > 0 ? Number(recordedBalance) : null;
-  // The fee agreed with her (Zoho LEP Pitched Amount) and everything paid so far, from the sync.
-  const courseFee = Number(access.courseFee) > 0 ? Number(access.courseFee) : null;
-  const feePaid = Number(access.feePaid) > 0 ? Number(access.feePaid) : null;
-  // Fee on record and nothing left: the team recorded the rest in Zoho.
-  const balanceCleared = courseFee != null && Number(recordedBalance) === 0;
+    access.programBalance ?? access.balanceDue ?? access.balanceAmount ?? null;
+
+  let registrationFee =
+    parseInr(access.registrationFee) ??
+    parseInr(access.registrationAmount) ??
+    parseInr(profile?.registrationFee) ??
+    zohoRegistrationAmount(profile, pid);
+
+  // Pitched total (e.g. test ₹1) must not show the default ₹2,999 registration row.
+  if (courseFee != null) {
+    if (registrationFee == null || registrationFee > courseFee) {
+      registrationFee = courseFee;
+    }
+  } else if (registrationFee == null) {
+    registrationFee = parseInr(REGISTRATION_FEE[pid]);
+  }
+
+  const regPaid = registrationFeePaid(profile, pid);
+  const fullyPaidInApp = programmeBalancePaid(profile, pid);
+  const balanceCleared =
+    payStatus === PAYMENT_STATUS.PAID ||
+    fullyPaidInApp ||
+    (courseFee != null && feePaid >= courseFee);
+
+  const totalDue = courseFee != null ? Math.max(0, courseFee - feePaid) : null;
+  let programBalance = parseInr(recordedBalance);
+  if (
+    programBalance === 0 &&
+    courseFee != null &&
+    feePaid < courseFee &&
+    !balanceCleared
+  ) {
+    programBalance = null;
+  }
+
+  if (courseFee != null && !balanceCleared) {
+    if (!regPaid) {
+      programBalance = null;
+    } else if (totalDue != null && totalDue > 0) {
+      programBalance = totalDue;
+    } else if (parseInr(recordedBalance) != null) {
+      programBalance = parseInr(recordedBalance);
+    } else {
+      programBalance = null;
+    }
+  }
+
+  if (balanceCleared) programBalance = null;
+
   const registrationPaidAt =
     access.registrationPaidAt ?? access.paidAt ?? profile?.registrationPaidAt ?? null;
   const balanceDueDate =
@@ -211,30 +275,34 @@ export function buildPaymentEnrollmentView(
 
   // Progress only when both real amounts are known (it was drawn from guesses).
   const progressPercent =
-    payStatus === PAYMENT_STATUS.PAID || balanceCleared
+    balanceCleared
       ? 100
-      : courseFee != null && feePaid != null
+      : courseFee != null && courseFee > 0
         ? Math.min(100, Math.round((feePaid / courseFee) * 100))
         : registrationFee != null && programBalance != null
-        ? Math.min(100, Math.round((registrationFee / (registrationFee + programBalance)) * 100))
-        : null;
+          ? Math.min(100, Math.round((registrationFee / (registrationFee + programBalance)) * 100))
+          : regPaid
+            ? 50
+            : null;
 
   const statusLine =
-    payStatus === PAYMENT_STATUS.PAID
+    balanceCleared
       ? 'ENROLLED · FULL PAYMENT RECEIVED'
-      : payStatus === PAYMENT_STATUS.REGISTER
+      : regPaid && payStatus === PAYMENT_STATUS.REGISTER
         ? 'REGISTERED · PART PAYMENT RECEIVED'
         : 'REGISTERED · PAYMENT PENDING';
 
   const greetingName = lepFirstName(profile);
-  const headline =
-    payStatus === PAYMENT_STATUS.PAID
-      ? `You're all set, ${greetingName}.`
-      : `Your seat is held, ${greetingName}.`;
+  const headline = balanceCleared
+    ? `You're all set, ${greetingName}.`
+    : regPaid
+      ? `Your seat is held, ${greetingName}.`
+      : `Almost there, ${greetingName}.`;
 
-  const subline =
-    payStatus === PAYMENT_STATUS.PAID
-      ? 'Your enrolment is confirmed. Continue to your program journey.'
+  const subline = balanceCleared
+    ? 'Your enrolment is confirmed. Continue to your program journey.'
+    : !regPaid
+      ? 'Complete your registration payment to hold your seat in the batch.'
       : dueLabel
         ? `One step left: complete your enrolment by ${dueLabel} to confirm your place in the batch.`
         : 'One step left: complete your enrolment to confirm your place in the batch.';
@@ -250,11 +318,16 @@ export function buildPaymentEnrollmentView(
       : '';
   const balanceDetailNote = balanceCleared
     ? 'Paid in full'
-    : programBalance == null
-      ? 'The Iron Lady team will confirm your balance amount'
-      : dueLabel
-        ? `${paidSoFar}Due by ${dueLabel} · pay via Razorpay`
-        : `${paidSoFar}Pay via Razorpay`;
+    : !regPaid
+      ? 'Pay the registration fee first'
+      : programBalance == null
+        ? 'The Iron Lady team will confirm your balance amount'
+        : dueLabel
+          ? `${paidSoFar}Due by ${dueLabel} · pay via Razorpay`
+          : `${paidSoFar}Pay via Razorpay`;
+
+  const registrationDue =
+    !regPaid && registrationFee != null && (totalDue == null || totalDue > 0);
 
   return {
     programId: pid,
@@ -264,6 +337,8 @@ export function buildPaymentEnrollmentView(
     statusLine,
     headline,
     subline,
+    registrationPaid: regPaid,
+    registrationDue,
     registrationFee,
     registrationFeeLabel: registrationFee != null ? formatInr(registrationFee) : '—',
     programBalance,
@@ -281,7 +356,7 @@ export function buildPaymentEnrollmentView(
     balanceNote: access.balanceNote || balanceDetailNote,
     progressPercent,
     showPayButton: payStatus !== PAYMENT_STATUS.PAID,
-    balanceDue: payStatus === PAYMENT_STATUS.REGISTER,
+    balanceDue: !balanceCleared && (registrationDue || (programBalance != null && programBalance > 0)),
     batchSessions,
     batchHeading: batchHeadingLabel(profile, cmsBatch, pickedBatch),
     paymentUrl,

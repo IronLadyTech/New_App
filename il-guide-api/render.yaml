@@ -20,6 +20,21 @@ services:
         generateValue: true
       - key: CORS_ORIGINS
         value: "*"
+      - key: OTP_PROVIDER
+        value: wati
+      - key: WATI_API_HOST
+        value: https://live-mt-server.wati.io
+      - key: WATI_API_TOKEN
+        sync: false
+      - key: WATI_OTP_TEMPLATE
+        value: apotp
+      - key: WATI_OTP_BROADCAST_NAME
+        value: iron-lady-login-otp
+      - key: WATI_OTP_PARAM_NAMES
+        value: "{{1}}"
+      # Legacy V1 fallback only if V3 fails (from dashboard URL …/113236/)
+      - key: WATI_TENANT_ID
+        value: "113236"
       - key: WHATSAPP_TOKEN
         sync: false
       - key: WHATSAPP_PHONE_NUMBER_ID

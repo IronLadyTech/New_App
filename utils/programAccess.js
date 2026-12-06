@@ -290,6 +290,16 @@ const ZOHO_LEAD_FIELDS = {
       'LEP_Payment_Status',
       'LEP Payment Status',
     ],
+    courseFee: [
+      'LEP_Pitched_Amount',
+      'LEP Pitched Amount',
+      'LEP_Course_Fee',
+      'LEP Course Fee',
+      'LEP_Total_Fee',
+      'LEP Total Fee',
+      'Pitched_Amount',
+      'Course_Fee',
+    ],
   },
   '100bm': {
     batch: ['BM_Batch', '100 BM Batch', '100BM Batch', '100_BM_Batch', '100BM_Batch'],
@@ -315,6 +325,13 @@ const ZOHO_LEAD_FIELDS = {
       '100BM Payment Status',
       '100_BM_Payment_Status',
     ],
+    courseFee: [
+      'BM_Pitched_Amount',
+      '100 BM Pitched Amount',
+      '100BM Pitched Amount',
+      'BM_Course_Fee',
+      '100 BM Course Fee',
+    ],
   },
   mbw: {
     batch: ['MBW_Batch', 'MBW Batch'],
@@ -330,6 +347,7 @@ const ZOHO_LEAD_FIELDS = {
     ],
     paidOn: ['MBW_Registration_Date', 'MBW Registration Date'],
     payStatus: ['MBW_Payment_Status', 'MBW Payment Status'],
+    courseFee: ['MBW_Pitched_Amount', 'MBW Pitched Amount', 'MBW_Course_Fee', 'MBW Course Fee'],
   },
 };
 
@@ -668,6 +686,16 @@ const REGISTRATION_TXN_FIELDS = {
 export function zohoRegistrationTxn(profile, programId) {
   const names = REGISTRATION_TXN_FIELDS[normalizeProgramId(programId)];
   return names ? usableLeadText(readLeadField(profile, names)) || null : null;
+}
+
+/** Pitched / total course fee from Zoho (e.g. LEP Pitched Amount), not the registration receipt. */
+export function zohoCourseFee(profile, programId) {
+  const spec = ZOHO_LEAD_FIELDS[normalizeProgramId(programId)];
+  if (!spec?.courseFee) return null;
+  const raw = readLeadField(profile, spec.courseFee);
+  if (!raw) return null;
+  const amount = Number(String(raw).replace(/[^0-9.]/g, ''));
+  return Number.isFinite(amount) && amount > 0 ? amount : null;
 }
 
 /** Zoho Leads registration amount, e.g. LEP Payment Amount 2999. */

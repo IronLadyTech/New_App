@@ -6,7 +6,8 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_PHONE_OTP": "firebase"
+        "EXPO_PUBLIC_PHONE_OTP": "whatsapp",
+        "EXPO_PUBLIC_WHATSAPP_OTP": "true"
       },
       "android": {
         "buildType": "apk"

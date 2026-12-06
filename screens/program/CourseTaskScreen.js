@@ -202,9 +202,8 @@ function PickCard({ icon, title, sub, onPress }) {
   );
 }
 
-// Videos open in the in-app player; other files as before (see utils/openLink).
-function openTaskFile(url, navigation, title) {
-  openLink(url, { navigation, title });
+function openTaskFile(url, navigation, title, options = {}) {
+  openLink(url, { navigation, title, ...options });
 }
 
 function fileKind(url, cmsType) {
@@ -280,17 +279,20 @@ function TaskFiles({
     if (!item?.url || seen.has(item.url)) return;
     seen.add(item.url);
     const kind = fileKind(item.url, item.cmsType);
+      const cmsType = item.cmsType || item.type;
+      const inApp = isInAppDocument(item.url, { cmsType });
       items.push({
       url: item.url,
       title: item.label || item.title,
       pages: item.pages,
       allowDownload: item.allowDownload,
+      cmsType,
       icon: item.icon || kind.icon,
       sub:
         item.sub ||
         item.openLabel ||
         fallback ||
-        (isInAppDocument(item.url) ? 'Read in app' : kind.sub),
+        (inApp ? 'Read in app' : kind.sub),
     });
   };
 
@@ -306,7 +308,10 @@ function TaskFiles({
   }
   (task.resourceLinks || []).forEach((link) => add(link));
   // Start downloading in-app PDFs now, so they open at once when she taps them.
-  const inAppKey = items.filter((it) => isInAppDocument(it.url)).map((it) => it.url).join('|');
+  const inAppKey = items
+    .filter((it) => isInAppDocument(it.url, { cmsType: it.cmsType }))
+    .map((it) => it.url)
+    .join('|');
   useEffect(() => {
     if (Platform.OS === 'web' || !inAppKey) return;
     inAppKey.split('|').forEach((u) => prefetchTaskPdf(u));
@@ -333,7 +338,7 @@ function TaskFiles({
           title={item.title}
           sub={item.sub}
           onPress={() =>
-            isInAppDocument(item.url)
+            isInAppDocument(item.url, { cmsType: item.cmsType })
               ? openTaskDocument(navigation, item, ack)
               : openTaskFile(item.url, navigation, item.title)
           }
@@ -461,7 +466,9 @@ function SubmittedFilesList({ submission, navigation, title, onRemove, removing 
         return (
           <Pressable
             key={file.url}
-            onPress={() => openTaskFile(file.url, navigation, title || label)}
+            onPress={() =>
+              openTaskFile(file.url, navigation, title || label, { mimeType: file.mimeType })
+            }
             accessibilityRole="button"
             accessibilityLabel={`Open ${label}`}
             style={{
@@ -708,7 +715,8 @@ export default function CourseTaskScreen({ route, navigation }) {
     const doc = taskForFiles?.readingDocument?.url;
     if (doc && isInAppDocument(doc)) warmPdfUrl(doc);
     (taskForFiles?.resourceLinks || []).forEach((link) => {
-      if (link?.url && isInAppDocument(link.url)) warmPdfUrl(link.url);
+      if (link?.url && isInAppDocument(link.url, { cmsType: link.cmsType || link.type }))
+        warmPdfUrl(link.url);
     });
   }, [taskForFiles]);
 

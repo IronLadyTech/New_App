@@ -21,7 +21,8 @@ if (!message) {
 // Same build-time env as the APK, or the update would switch login back to demo codes.
 const env = {
   ...process.env,
-  EXPO_PUBLIC_PHONE_OTP: 'firebase',
+  EXPO_PUBLIC_PHONE_OTP: 'whatsapp',
+  EXPO_PUBLIC_WHATSAPP_OTP: 'true',
   // Preview testers: every Join opens the QA Zoom registration page (remove for production OTA).
   ...(channel === 'preview' ? { EXPO_PUBLIC_ZOOM_TEST_ALL: '1' } : {}),
 };
@@ -31,7 +32,7 @@ const isWin = process.platform === 'win32';
 const msg = isWin ? `"${message.replace(/"/g, "'")}"` : message;
 const result = spawnSync(
   'npx',
-  ['eas-cli@latest', 'update', '--channel', channel, '--environment', channel, '--message', msg, '--platform', 'android', '--non-interactive'],
+  ['eas-cli@latest', 'update', '--channel', channel, '--environment', channel, '--message', msg, '--platform', 'all', '--non-interactive'],
   { stdio: 'inherit', env, shell: isWin }
 );
 process.exit(result.status ?? 1);

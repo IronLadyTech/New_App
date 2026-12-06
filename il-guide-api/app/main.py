@@ -38,6 +38,7 @@ async def health():
         "redis": bool(settings.redis_url),
         "rag": bool(settings.chroma_persist_dir),
         "whatsappOtp": whatsapp_otp.is_configured(),
+        "otpProvider": whatsapp_otp.otp_provider_label(),
     }
 
 

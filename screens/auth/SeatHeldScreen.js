@@ -291,10 +291,22 @@ export default function SeatHeldScreen({ navigation, route, onContinue }) {
           <View style={{ borderTopWidth: 1, borderTopColor: LINE, marginTop: 8 }}>
             <MoneyRow
               label="Registration fee"
-              detail={vm.txnLast4 ? `Received · txn ending ${vm.txnLast4}` : 'Received'}
+              detail={
+                vm.registrationPaid
+                  ? vm.txnLast4
+                    ? `Received · txn ending ${vm.txnLast4}`
+                    : 'Received'
+                  : 'Due'
+              }
               amount={vm.registrationFeeLabel}
-              status={vm.registrationPaidLabel !== '—' ? `Paid ${vm.registrationPaidLabel}` : 'Paid'}
-              paid
+              status={
+                vm.registrationPaid
+                  ? vm.registrationPaidLabel !== '—'
+                    ? `Paid ${vm.registrationPaidLabel}`
+                    : 'Paid'
+                  : 'Due'
+              }
+              paid={vm.registrationPaid}
             />
             <View style={{ height: 1, backgroundColor: LINE }} />
             <MoneyRow

@@ -140,24 +140,34 @@ export default function PaymentEnrollmentScreen({ navigation, route }) {
           ) : null}
 
           <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() =>
+            activeOpacity={vm.registrationPaid ? 0.85 : 1}
+            disabled={!vm.registrationPaid}
+            onPress={() => {
+              if (!vm.registrationPaid) return;
               navigation.navigate('OrderReceipt', {
                 orderId: 'registration-fee',
                 order: registrationFeeOrder(profile, user),
-              })
-            }
+              });
+            }}
           >
             <PaymentRow
               label="Registration fee"
               detail={
-                vm.txnLast4
-                  ? `Received · txn ending ${vm.txnLast4} · tap for receipt`
-                  : 'Received · tap for receipt'
+                vm.registrationPaid
+                  ? vm.txnLast4
+                    ? `Received · txn ending ${vm.txnLast4} · tap for receipt`
+                    : 'Received · tap for receipt'
+                  : 'Due to confirm your seat'
               }
               amount={vm.registrationFeeLabel}
-              status={vm.registrationPaidLabel !== '—' ? `PAID ${vm.registrationPaidLabel}` : 'PAID'}
-              statusTone="paid"
+              status={
+                vm.registrationPaid
+                  ? vm.registrationPaidLabel !== '—'
+                    ? `PAID ${vm.registrationPaidLabel}`
+                    : 'PAID'
+                  : 'DUE'
+              }
+              statusTone={vm.registrationPaid ? 'paid' : 'due'}
             />
           </TouchableOpacity>
 

@@ -9,7 +9,7 @@ import { refreshMyAccess } from './functions';
 import { IL_GUIDE_API_KEY, IL_GUIDE_API_URL } from '../constants/ilGuide';
 import { USE_WHATSAPP_OTP } from '../constants/phoneOtp';
 
-/** WhatsApp OTP when EXPO_PUBLIC_PHONE_OTP=whatsapp and API URL is set. */
+/** WhatsApp OTP (WATI or Meta on il-guide-api) when PHONE_OTP=whatsapp and API URL is set. */
 export const WHATSAPP_OTP_ENABLED = USE_WHATSAPP_OTP && !!IL_GUIDE_API_URL;
 
 async function post(path, body) {

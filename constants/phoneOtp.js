@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
  * Phone sign-in OTP channel (one active at a time).
  *
  * - firebase — Firebase Auth SMS (default for production native builds)
- * - whatsapp — Meta WhatsApp via il-guide-api (EXPO_PUBLIC_WHATSAPP_OTP=true)
+ * - whatsapp — WATI/Meta WhatsApp via il-guide-api /otp/* (EXPO_PUBLIC_WHATSAPP_OTP=true)
  * - demo — on-screen code + custom token (local QA; always used on web)
  *
  * Web ignores EXPO_PUBLIC_PHONE_OTP=firebase (no reliable SMS/reCAPTCHA in browser).
