@@ -20,6 +20,7 @@ import {
   pdfNeedsChunkedInject,
 } from '../../utils/buildPdfViewerHtml';
 import { injectPdfBase64IntoWebView } from '../../utils/injectPdfIntoWebView';
+import { getPdfJsAssetUris } from '../../utils/pdfJsAssets';
 import { isPdfDocument } from '../../utils/taskDocumentUri';
 import { useAuth } from '../../context/AuthContext';
 import { setTaskReadingAck } from '../../utils/taskReadingAck';
@@ -32,18 +33,19 @@ export default function TaskDocumentScreen({ route, navigation }) {
   const webRef = useRef(null);
   const pendingBase64Ref = useRef(null);
   const pdfShellReadyRef = useRef(false);
+  const pdfAssetsRef = useRef(null);
+  const loadStageRef = useRef('cache');
   const [html, setHtml] = useState(null);
-  const [fileUri, setFileUri] = useState(null);
+  const [webBaseUrl, setWebBaseUrl] = useState('https://lmsironlady.web.app/');
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [shown, setShown] = useState(false);
-  const [loadStage, setLoadStage] = useState('url'); // url | file | embed
 
   useEffect(() => {
-    if (!html && !fileUri) return undefined;
-    const t = setTimeout(() => setShown(true), 12000);
+    if (!html) return undefined;
+    const t = setTimeout(() => setShown(true), 15000);
     return () => clearTimeout(t);
-  }, [html, fileUri]);
+  }, [html]);
 
   const markRead = useCallback(() => {
     if (ackProgramId && ackTaskId && user?.uid) {
@@ -72,30 +74,45 @@ export default function TaskDocumentScreen({ route, navigation }) {
     }
   }, []);
 
-  const loadWithPdfJs = useCallback(
-    async (isCancelled) => {
+  const openPdfWithEmbed = useCallback(
+    async (isCancelled, pdfAssets, sourceUrl) => {
       try {
+        const fetchUrl = sourceUrl || url;
         const base64 =
-          Platform.OS === 'web' ? await fetchTaskPdfBase64ViaFetch(url) : await fetchTaskPdfBase64(url);
+          Platform.OS === 'web'
+            ? await fetchTaskPdfBase64ViaFetch(fetchUrl)
+            : await fetchTaskPdfBase64(fetchUrl);
         if (isCancelled()) return;
         const docLabel = label || 'Document';
         pdfShellReadyRef.current = false;
-        pendingBase64Ref.current = pdfNeedsChunkedInject(base64) ? base64 : null;
-        setLoadStage('embed');
-        setHtml(
-          pendingBase64Ref.current
-            ? buildPdfViewerHtmlShell(pages, docLabel)
-            : buildPdfViewerHtml(base64, pages, docLabel)
-        );
-        setFileUri(null);
+        loadStageRef.current = 'embed';
+        // Large PDFs: render from RN download bytes (same path that worked before 82342a1).
+        if (pdfNeedsChunkedInject(base64)) {
+          pendingBase64Ref.current = base64;
+          setHtml(buildPdfViewerHtmlShell(pages, docLabel, pdfAssets));
+        } else {
+          pendingBase64Ref.current = null;
+          setHtml(buildPdfViewerHtml(base64, pages, docLabel, pdfAssets));
+          markRead();
+        }
         setLoading(false);
-        if (!pendingBase64Ref.current) markRead();
         if (pendingBase64Ref.current) tryInjectPendingPdf();
       } catch (e) {
         if (!isCancelled()) failLoad(e);
       }
     },
     [url, label, pages, markRead, failLoad, tryInjectPendingPdf]
+  );
+
+  const openPdfFromCachedFile = useCallback(
+    (cachedUri, pdfAssets, isCancelled) => {
+      if (isCancelled()) return;
+      loadStageRef.current = 'cache';
+      pendingBase64Ref.current = null;
+      setHtml(buildPdfViewerHtmlFromUrl(cachedUri, pages, label || 'Document', pdfAssets));
+      setLoading(false);
+    },
+    [label, pages]
   );
 
   useEffect(() => {
@@ -105,7 +122,6 @@ export default function TaskDocumentScreen({ route, navigation }) {
       setLoading(true);
       setError(null);
       setHtml(null);
-      setFileUri(null);
       setShown(false);
       pendingBase64Ref.current = null;
       pdfShellReadyRef.current = false;
@@ -122,49 +138,43 @@ export default function TaskDocumentScreen({ route, navigation }) {
         return;
       }
 
+      let pdfAssets;
+      try {
+        pdfAssets = await getPdfJsAssetUris();
+        pdfAssetsRef.current = pdfAssets;
+        if (!cancelled) setWebBaseUrl(pdfAssets.baseUrl || 'https://lmsironlady.web.app/');
+      } catch {
+        if (!cancelled) failLoad(new Error('pdf_assets'));
+        return;
+      }
+
       const remote = /^https?:\/\//i.test(String(url));
 
       if (remote && Platform.OS !== 'web') {
-        if (!cancelled) {
-          setLoadStage('url');
-          setHtml(buildPdfViewerHtmlFromUrl(url, pages, label || 'Document'));
-          setLoading(false);
-        }
-        return;
-      }
-
-      if (Platform.OS === 'web' && remote) {
-        if (!cancelled) {
-          setLoadStage('url');
-          setHtml(buildPdfViewerHtmlFromUrl(url, pages, label || 'Document'));
-          setLoading(false);
-        }
-        return;
-      }
-
-      if (remote) {
         try {
-          const uri = await fetchTaskPdfFileUri(url);
-          if (!cancelled && uri) {
-            setLoadStage('file');
-            setFileUri(uri);
-            setLoading(false);
-            markRead();
+          const cached = await fetchTaskPdfFileUri(url);
+          if (cached && !cancelled) {
+            openPdfFromCachedFile(cached, pdfAssets, () => cancelled);
             return;
           }
         } catch {
-          // fall through to pdf.js embed
+          // fall through to embed
         }
       }
 
-      await loadWithPdfJs(() => cancelled);
+      if (remote) {
+        await openPdfWithEmbed(() => cancelled, pdfAssets, url);
+        return;
+      }
+
+      await openPdfWithEmbed(() => cancelled, pdfAssets, url);
     }
 
     load();
     return () => {
       cancelled = true;
     };
-  }, [url, label, pages, markRead, loadWithPdfJs]);
+  }, [url, label, pages, failLoad, openPdfFromCachedFile, openPdfWithEmbed]);
 
   const onWebMessage = useCallback(
     (event) => {
@@ -183,40 +193,24 @@ export default function TaskDocumentScreen({ route, navigation }) {
         markRead();
       }
       if (data?.type === 'pdf-error') {
-        if (loadStage === 'url') {
+        const stage = loadStageRef.current;
+        const pdfAssets = pdfAssetsRef.current;
+        if (stage === 'cache' && pdfAssets && url) {
           setHtml(null);
           setLoading(true);
-          setLoadStage('file');
-          fetchTaskPdfFileUri(url)
-            .then((uri) => {
-              if (uri) {
-                setFileUri(uri);
-                setLoading(false);
-                markRead();
-                return;
-              }
-              setFileUri(null);
-              return loadWithPdfJs(() => false);
-            })
-            .catch(() => loadWithPdfJs(() => false));
+          openPdfWithEmbed(() => false, pdfAssets, url);
           return;
         }
         setError('Could not load this document. Check your connection and try again.');
         setLoading(false);
       }
     },
-    [markRead, loadStage, url, loadWithPdfJs, tryInjectPendingPdf]
+    [markRead, url, openPdfWithEmbed, tryInjectPendingPdf]
   );
 
   const onPdfJsLoadEnd = useCallback(() => {
     tryInjectPendingPdf();
   }, [tryInjectPendingPdf]);
-
-  const onFileViewerError = useCallback(() => {
-    setFileUri(null);
-    setLoading(true);
-    loadWithPdfJs(() => false);
-  }, [loadWithPdfJs]);
 
   const pageHint =
     pages?.length === 1
@@ -224,6 +218,9 @@ export default function TaskDocumentScreen({ route, navigation }) {
       : pages?.length
         ? `Pages ${pages.join(', ')}`
         : 'Full document';
+
+  const webViewAllowsReadDir =
+    Platform.OS === 'ios' && webBaseUrl.startsWith('file://') ? webBaseUrl : undefined;
 
   return (
     <Page>
@@ -236,7 +233,7 @@ export default function TaskDocumentScreen({ route, navigation }) {
         />
       </View>
 
-      {loading && !html && !fileUri ? <DocumentLoader label={label} /> : null}
+      {loading && !html ? <DocumentLoader label={label} /> : null}
 
       {error === 'word' ? (
         <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center' }}>
@@ -263,39 +260,20 @@ export default function TaskDocumentScreen({ route, navigation }) {
         </View>
       ) : null}
 
-      {fileUri ? (
-        <View style={{ flex: 1 }}>
-          <WebView
-            ref={webRef}
-            source={{ uri: fileUri }}
-            style={{ flex: 1, backgroundColor: '#F7F6E4' }}
-            originWhitelist={['*']}
-            allowFileAccess
-            allowUniversalAccessFromFileURLs
-            {...(Platform.OS === 'ios' && fileUri.includes('/')
-              ? { allowingReadAccessToURL: fileUri.slice(0, fileUri.lastIndexOf('/') + 1) }
-              : {})}
-            onLoadEnd={() => {
-              setShown(true);
-              markRead();
-            }}
-            onError={onFileViewerError}
-            onHttpError={onFileViewerError}
-          />
-        </View>
-      ) : null}
-
       {html ? (
         <View style={{ flex: 1 }}>
           <WebView
             ref={webRef}
-            source={{ html, baseUrl: 'https://lmsironlady.web.app/' }}
+            source={{ html, baseUrl: webBaseUrl }}
             style={{ flex: 1, backgroundColor: '#F7F6E4' }}
             originWhitelist={['*']}
             javaScriptEnabled
             domStorageEnabled
             allowsInlineMediaPlayback
             allowFileAccess
+            allowUniversalAccessFromFileURLs
+            mixedContentMode="always"
+            {...(webViewAllowsReadDir ? { allowingReadAccessToURL: webViewAllowsReadDir } : {})}
             onMessage={onWebMessage}
             onLoadEnd={onPdfJsLoadEnd}
           />
