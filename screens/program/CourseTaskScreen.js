@@ -275,9 +275,22 @@ function TaskFiles({
   const navigation = useNavigation();
   const items = [];
   const seen = new Set();
+  const docUrlKey = (raw) => {
+    try {
+      const u = new URL(String(raw).trim());
+      return `${u.origin}${decodeURIComponent(u.pathname)}`.replace(/\/$/, '').toLowerCase();
+    } catch {
+      return String(raw || '')
+        .trim()
+        .split(/[#?]/)[0]
+        .toLowerCase();
+    }
+  };
   const add = (item, fallback) => {
-    if (!item?.url || seen.has(item.url)) return;
-    seen.add(item.url);
+    if (!item?.url) return;
+    const key = docUrlKey(item.url);
+    if (seen.has(key)) return;
+    seen.add(key);
     const kind = fileKind(item.url, item.cmsType);
       const cmsType = item.cmsType || item.type;
       const inApp = isInAppDocument(item.url, { cmsType });

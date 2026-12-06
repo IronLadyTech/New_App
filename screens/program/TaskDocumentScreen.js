@@ -34,7 +34,9 @@ export default function TaskDocumentScreen({ route, navigation }) {
   const pendingBase64Ref = useRef(null);
   const pdfShellReadyRef = useRef(false);
   const pdfAssetsRef = useRef(null);
-  const loadStageRef = useRef('cache');
+  const loadStageRef = useRef('embed');
+  const contentReadyRef = useRef(false);
+  const embedFallbackTriedRef = useRef(false);
   const [html, setHtml] = useState(null);
   const [webBaseUrl, setWebBaseUrl] = useState('https://lmsironlady.web.app/');
   const [error, setError] = useState(null);
@@ -54,6 +56,7 @@ export default function TaskDocumentScreen({ route, navigation }) {
   }, [ackProgramId, ackTaskId, user?.uid]);
 
   const failLoad = useCallback((e) => {
+    setHtml(null);
     setError(
       e?.message === 'not_pdf'
         ? 'This PDF is not on the server yet. The full text is shown on the task screen instead.'
@@ -69,8 +72,11 @@ export default function TaskDocumentScreen({ route, navigation }) {
       await injectPdfBase64IntoWebView(webRef.current, pending);
       pendingBase64Ref.current = null;
     } catch {
-      setError('Could not load this document. Check your connection and try again.');
-      setLoading(false);
+      if (!contentReadyRef.current) {
+        setHtml(null);
+        setError('Could not load this document. Check your connection and try again.');
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -95,6 +101,7 @@ export default function TaskDocumentScreen({ route, navigation }) {
           setHtml(buildPdfViewerHtml(base64, pages, docLabel, pdfAssets));
           markRead();
         }
+        setError(null);
         setLoading(false);
         if (pendingBase64Ref.current) tryInjectPendingPdf();
       } catch (e) {
@@ -102,17 +109,6 @@ export default function TaskDocumentScreen({ route, navigation }) {
       }
     },
     [url, label, pages, markRead, failLoad, tryInjectPendingPdf]
-  );
-
-  const openPdfFromCachedFile = useCallback(
-    (cachedUri, pdfAssets, isCancelled) => {
-      if (isCancelled()) return;
-      loadStageRef.current = 'cache';
-      pendingBase64Ref.current = null;
-      setHtml(buildPdfViewerHtmlFromUrl(cachedUri, pages, label || 'Document', pdfAssets));
-      setLoading(false);
-    },
-    [label, pages]
   );
 
   useEffect(() => {
@@ -125,6 +121,9 @@ export default function TaskDocumentScreen({ route, navigation }) {
       setShown(false);
       pendingBase64Ref.current = null;
       pdfShellReadyRef.current = false;
+      contentReadyRef.current = false;
+      embedFallbackTriedRef.current = false;
+      loadStageRef.current = 'embed';
 
       if (!url) {
         setError('No document URL.');
@@ -150,21 +149,22 @@ export default function TaskDocumentScreen({ route, navigation }) {
 
       const remote = /^https?:\/\//i.test(String(url));
 
-      if (remote && Platform.OS !== 'web') {
-        try {
-          const cached = await fetchTaskPdfFileUri(url);
-          if (cached && !cancelled) {
-            openPdfFromCachedFile(cached, pdfAssets, () => cancelled);
-            return;
-          }
-        } catch {
-          // fall through to embed
+      if (remote && Platform.OS === 'web') {
+        if (!cancelled) {
+          loadStageRef.current = 'url';
+          setHtml(buildPdfViewerHtmlFromUrl(url, pages, label || 'Document', pdfAssets));
+          setLoading(false);
         }
+        return;
       }
 
-      if (remote) {
-        await openPdfWithEmbed(() => cancelled, pdfAssets, url);
-        return;
+      if (remote && Platform.OS !== 'web') {
+        try {
+          await fetchTaskPdfFileUri(url);
+        } catch (e) {
+          if (!cancelled) failLoad(e);
+          return;
+        }
       }
 
       await openPdfWithEmbed(() => cancelled, pdfAssets, url);
@@ -174,7 +174,7 @@ export default function TaskDocumentScreen({ route, navigation }) {
     return () => {
       cancelled = true;
     };
-  }, [url, label, pages, failLoad, openPdfFromCachedFile, openPdfWithEmbed]);
+  }, [url, label, pages, failLoad, openPdfWithEmbed]);
 
   const onWebMessage = useCallback(
     (event) => {
@@ -189,18 +189,23 @@ export default function TaskDocumentScreen({ route, navigation }) {
         tryInjectPendingPdf();
       }
       if (data?.type === 'pdf-ready') {
+        contentReadyRef.current = true;
+        setError(null);
         setShown(true);
         markRead();
       }
       if (data?.type === 'pdf-error') {
-        const stage = loadStageRef.current;
+        if (contentReadyRef.current) return;
         const pdfAssets = pdfAssetsRef.current;
-        if (stage === 'cache' && pdfAssets && url) {
+        if (loadStageRef.current === 'url' && pdfAssets && url && !embedFallbackTriedRef.current) {
+          embedFallbackTriedRef.current = true;
           setHtml(null);
+          setError(null);
           setLoading(true);
           openPdfWithEmbed(() => false, pdfAssets, url);
           return;
         }
+        setHtml(null);
         setError('Could not load this document. Check your connection and try again.');
         setLoading(false);
       }
@@ -233,7 +238,7 @@ export default function TaskDocumentScreen({ route, navigation }) {
         />
       </View>
 
-      {loading && !html ? <DocumentLoader label={label} /> : null}
+      {loading && !html && !error ? <DocumentLoader label={label} /> : null}
 
       {error === 'word' ? (
         <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center' }}>
@@ -260,7 +265,7 @@ export default function TaskDocumentScreen({ route, navigation }) {
         </View>
       ) : null}
 
-      {html ? (
+      {!error && html ? (
         <View style={{ flex: 1 }}>
           <WebView
             ref={webRef}

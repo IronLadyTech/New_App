@@ -297,9 +297,11 @@ ${pdfHead(pdfAssets)}
               canvas.style.width = Math.floor(vp.width / dpr) + 'px';
               canvas.style.height = Math.floor(vp.height / dpr) + 'px';
               return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise.then(function() {
-                try {
-                  window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-ready' }));
-                } catch (e) {}
+                if (num === nums[0]) {
+                  try {
+                    window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-ready' }));
+                  } catch (e) {}
+                }
               });
             });
           });
