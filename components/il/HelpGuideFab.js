@@ -135,12 +135,12 @@ const styles = StyleSheet.create({
   },
   disc: {
     position: 'absolute',
-    left: 3,
-    bottom: 3,
-    width: STRETCH_FAB - 6,
-    height: STRETCH_FAB - 6,
-    borderRadius: (STRETCH_FAB - 6) / 2,
-    backgroundColor: G.pink,
+    left: 4,
+    bottom: 4,
+    width: STRETCH_FAB - 8,
+    height: STRETCH_FAB - 8,
+    borderRadius: (STRETCH_FAB - 8) / 2,
+    backgroundColor: '#FFFFFF',
   },
   figure: {
     width: FIGURE,

@@ -51,7 +51,9 @@ export default function StretchBarFab({
   accessibilityState,
   plays = 2,
   paused = false,
-  barColor = G.dark,
+  // Red with a white ring: it has to read on the cream page, on the teal hero and next to the
+  // teal tab bar. Teal on teal (and a pale disc on cream) all but disappeared.
+  barColor = G.cta,
   zIndex = 20,
 }) {
   const { width: screenW } = useWindowDimensions();
@@ -136,7 +138,7 @@ export default function StretchBarFab({
                 {title}
               </ILText>
               {sub ? (
-                <ILText role="bodySm" color="#CFE0E5" numberOfLines={1} style={[af, { fontSize: 11.5, lineHeight: 15 }]}>
+                <ILText role="bodySm" color="#FFE3E4" numberOfLines={1} style={[af, { fontSize: 11.5, lineHeight: 15 }]}>
                   {sub}
                 </ILText>
               ) : null}
@@ -170,13 +172,13 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     borderRadius: STRETCH_FAB / 2,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
-    shadowColor: '#113744',
-    shadowOpacity: 0.3,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    shadowColor: '#000000',
+    shadowOpacity: 0.28,
     shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 10,
   },
   words: {
     position: 'absolute',
@@ -203,6 +205,6 @@ const styles = StyleSheet.create({
     // Taller than the button: whatever the leader draws above the circle stays visible.
     alignItems: 'center',
     justifyContent: 'flex-end',
-    elevation: 9,
+    elevation: 11,
   },
 });
