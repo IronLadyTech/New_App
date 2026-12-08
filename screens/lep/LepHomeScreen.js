@@ -74,6 +74,7 @@ import { useLepPracticeStreak } from '../../hooks/useLepPracticeStreak';
 import { useLepRitualsUnlocked } from '../../hooks/useLepRitualsUnlocked';
 import { filterLepPracticeItems, filterLepPrework, LEP_RITUALS_PRACTICE_ID } from '../../utils/lepRitualsUnlock';
 import ILGuideWhisperLep from '../../components/il/ILGuideWhisperLep';
+import HelpGuideFab from '../../components/il/HelpGuideFab';
 import { IL_GUIDE_SURFACES } from '../../constants/ilGuide';
 import { todayIsoIST } from '../../utils/lepDailyPractice';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
@@ -123,8 +124,19 @@ export default function LepHomeScreen() {
   const { batch } = useLearnerCmsBatch('lep');
   const forced = profile?.labRegStatus || null;
   // Enrolled: alumni cohort → dedicated Alumni home; else pre-launch / in-cohort enrolled home.
-  if (!forced && isLepEnrolled(profile)) return <EnrolledRoute cmsBatch={batch} />;
-  return <RegisteredHome cmsBatch={batch} preview={forced} />;
+  const home =
+    !forced && isLepEnrolled(profile) ? (
+      <EnrolledRoute cmsBatch={batch} />
+    ) : (
+      <RegisteredHome cmsBatch={batch} preview={forced} />
+    );
+  // "Need help?" floats over every LEP home (registered, enrolled, alumni), above the tab bar.
+  return (
+    <View style={{ flex: 1 }}>
+      {home}
+      <HelpGuideFab />
+    </View>
+  );
 }
 
 function RegisteredShell({ children, scrollY, headerGone, onScrollY }) {

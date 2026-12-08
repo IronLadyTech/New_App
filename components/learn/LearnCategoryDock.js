@@ -14,6 +14,7 @@ import Pressable from '../il/Press';
 import ILText from '../il/ILText';
 import { G, af } from '../../constants/guestTheme';
 import { LIQUID_TAB_PILL_STACK } from '../il/LiquidTabBar';
+import StretchBarFab, { STRETCH_FAB } from '../il/StretchBarFab';
 
 const GAP_ABOVE_TAB = 10;
 const BEAD_HEADROOM = 12;
@@ -229,21 +230,27 @@ export default function LearnCategoryDock({ items, value, onChange }) {
             </View>
           ) : null}
 
-          <Reanimated.View style={fabStyle}>
-            <Pressable
-              onPress={toggleExplore}
-              accessibilityRole="button"
-              accessibilityLabel={open ? 'Close Explore navigation' : 'Open Explore navigation'}
-              accessibilityState={{ expanded: open }}
-              style={styles.fabShadow}
-            >
-              <GlassShell style={styles.fab} intensity={80}>
-                <MaterialIcons name={open ? 'close' : 'explore'} size={26} color="#F5F2E8" />
-              </GlassShell>
-            </Pressable>
-          </Reanimated.View>
         </View>
       </View>
+
+      {/* The round compass said nothing about what it opens. A couple of times per visit it
+          stretches into a bar that names it, then folds back; a tap opens the sections. */}
+      <StretchBarFab
+        title="Explore more"
+        sub="Stories, events and more"
+        chip="Open"
+        bottom={dockBottom}
+        zIndex={31}
+        paused={open}
+        onPress={toggleExplore}
+        accessibilityLabel={open ? 'Close Explore navigation' : 'Open Explore navigation'}
+        accessibilityState={{ expanded: open }}
+        leader={
+          <Reanimated.View style={[styles.compass, fabStyle]}>
+            <MaterialIcons name={open ? 'close' : 'explore'} size={26} color="#F5F2E8" />
+          </Reanimated.View>
+        }
+      />
     </>
   );
 }
@@ -271,7 +278,7 @@ const styles = StyleSheet.create({
   bubbleColumn: {
     position: 'absolute',
     right: 0,
-    bottom: FAB + 12,
+    bottom: STRETCH_FAB + 12,
     alignItems: 'flex-end',
     gap: 8,
   },
@@ -323,6 +330,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 18,
     maxWidth: 140,
+  },
+  compass: {
+    width: STRETCH_FAB,
+    height: STRETCH_FAB,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   fabShadow: {
     borderRadius: FAB / 2,
