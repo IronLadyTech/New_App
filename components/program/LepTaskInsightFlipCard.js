@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import Animated, {
   interpolate,
   runOnJS,
@@ -14,7 +14,6 @@ import { WhiteCard } from '../../screens/lep/LepBits';
 
 const FLIP_MS = 480;
 const MIN_SLOT_H = 120;
-const MAX_SLOT_H = 520;
 
 function CoinFace({ eyebrow, children, backgroundColor, hint }) {
   return (
@@ -22,14 +21,7 @@ function CoinFace({ eyebrow, children, backgroundColor, hint }) {
       <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
         {eyebrow}
       </ILText>
-      <ScrollView
-        style={{ marginTop: 10, flexGrow: 0 }}
-        contentContainerStyle={{ paddingBottom: 4 }}
-        showsVerticalScrollIndicator={false}
-        nestedScrollEnabled
-      >
-        {children}
-      </ScrollView>
+      <View style={{ marginTop: 10 }}>{children}</View>
       {hint ? (
         <ILText role="bodySm" color={G.meta} style={{ marginTop: 10, fontSize: 11 }}>
           {hint}
@@ -48,7 +40,7 @@ export default function LepTaskInsightFlipCard({ front, back, backgroundColor = 
   const [frontH, setFrontH] = useState(MIN_SLOT_H);
   const [backH, setBackH] = useState(MIN_SLOT_H);
 
-  const slotH = Math.min(MAX_SLOT_H, Math.max(MIN_SLOT_H, face === 'front' ? frontH : backH));
+  const slotH = Math.max(MIN_SLOT_H, frontH, backH) + 8;
 
   const measureFront = useCallback((event) => {
     setFrontH(Math.ceil(event.nativeEvent.layout.height) + 6);
@@ -117,6 +109,7 @@ export default function LepTaskInsightFlipCard({ front, back, backgroundColor = 
         accessibilityRole="button"
         accessibilityLabel={`${front.eyebrow}. ${back.eyebrow}`}
         accessibilityHint="Tap to flip the card"
+        accessibilityState={{ expanded: face === 'back' }}
         style={styles.press}
       >
         <View style={[styles.slot, { height: slotH }]}>
@@ -144,10 +137,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
+    top: 0,
     opacity: 0,
     zIndex: -1,
-    height: 0,
-    overflow: 'hidden',
   },
   press: {
     width: '100%',

@@ -13,6 +13,6 @@ export async function injectPdfBase64IntoWebView(webView, base64) {
     webView.injectJavaScript(`window.__pdfB64+=${JSON.stringify(slice)};true;`);
     await delay(24);
   }
-  await delay(120);
+  await delay(200);
   webView.injectJavaScript(`window.__renderPdfFromB64&&window.__renderPdfFromB64();true;`);
 }

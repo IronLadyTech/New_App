@@ -19,6 +19,10 @@ export const LEP_TASK_PURPOSE = {
     why: 'Technical glitches on Day 1 waste your time and energy.',
     gain: 'Your login and session links sorted, so nothing blocks you on Saturday.',
   },
+  'lep-orientation-schedule': {
+    why: 'Live attendance matters for your certificate.',
+    gain: 'Every session date protected in your own calendar.',
+  },
   'lep-day1-promises': {
     why: 'Commitment from hour one changes how you show up.',
     gain: 'A signed agreement with yourself and your cohort.',

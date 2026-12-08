@@ -67,7 +67,7 @@ export default function NsdcRegistrationFlipCard({ why, gain, steps }) {
   const [frontH, setFrontH] = useState(220);
   const [backH, setBackH] = useState(280);
 
-  const slotH = face === 'front' ? frontH : backH;
+  const slotH = Math.max(frontH, backH) + 8;
 
   const measureFront = useCallback((e) => {
     setFrontH(Math.ceil(e.nativeEvent.layout.height));
@@ -151,6 +151,7 @@ export default function NsdcRegistrationFlipCard({ why, gain, steps }) {
         accessibilityRole="button"
         accessibilityLabel="NSDC registration overview and steps"
         accessibilityHint="Tap to flip between overview and registration steps"
+        accessibilityState={{ expanded: face === 'back' }}
         style={styles.press}
       >
         <View style={[styles.slot, { height: slotH }]}>
@@ -176,8 +177,7 @@ const styles = StyleSheet.create({
     zIndex: -1,
     left: 0,
     right: 0,
-    height: 0,
-    overflow: 'hidden',
+    top: 0,
   },
   press: {
     width: '100%',

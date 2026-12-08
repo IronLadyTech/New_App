@@ -24,19 +24,42 @@ async function writePdfBytesToCache(dest, buffer) {
   return b64;
 }
 
+function pdfLog(stage, detail) {
+  console.log(`[pdf] ${stage}${detail ? ` ${detail}` : ''}`);
+}
+
+// The app's fetch goes through Expo NativeRequest.start, which rejects on this phone:
+// the URL argument cannot be cast to java.net.URL. XMLHttpRequest uses the other network stack.
+function readUrlBytes(url) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', String(url));
+    xhr.responseType = 'arraybuffer';
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300 && xhr.response) resolve(xhr.response);
+      else reject(new Error(`HTTP ${xhr.status || 0}`));
+    };
+    xhr.onerror = () => reject(new Error('network'));
+    xhr.send();
+  });
+}
+
 async function downloadPdfToCache(url, dest) {
+  pdfLog('download started', url);
   try {
     const result = await FileSystem.downloadAsync(url, dest);
     if (result.status === 200 && (await headIsPdfFile(dest))) {
+      const info = await FileSystem.getInfoAsync(dest);
+      pdfLog('download completed', `status=${result.status} bytes=${info.size ?? '?'} path=${result.uri || dest}`);
       return result.uri || dest;
     }
+    pdfLog('download rejected', `status=${result?.status} header-not-pdf`);
     await FileSystem.deleteAsync(dest, { idempotent: true });
-  } catch {
+  } catch (error) {
+    pdfLog('download error', error?.message || 'downloadAsync failed');
   }
 
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const buffer = await res.arrayBuffer();
+  const buffer = await readUrlBytes(url);
   await writePdfBytesToCache(dest, buffer);
   return dest;
 }
@@ -62,11 +85,14 @@ export async function fetchTaskPdfBase64(url) {
   if (prefetching.has(url)) await prefetching.get(url);
 
   const info = await FileSystem.getInfoAsync(dest);
+  pdfLog('local file', `exists=${info.exists} bytes=${info.size ?? 0} path=${info.uri || dest}`);
   if (info.exists) {
     try {
       if (await headIsPdfFile(dest)) {
+        pdfLog('pdf header', 'valid %PDF');
         return FileSystem.readAsStringAsync(dest, { encoding: FileSystem.EncodingType.Base64 });
       }
+      pdfLog('pdf header', 'invalid — redownload');
       await FileSystem.deleteAsync(dest, { idempotent: true });
     } catch {
       await FileSystem.deleteAsync(dest, { idempotent: true });
@@ -74,7 +100,48 @@ export async function fetchTaskPdfBase64(url) {
   }
 
   await downloadPdfToCache(url, dest);
+  const saved = await FileSystem.getInfoAsync(dest);
+  if (!saved.exists || !(await headIsPdfFile(dest))) {
+    pdfLog('pdf header', 'invalid after download');
+    throw new Error('not_pdf');
+  }
+  pdfLog('pdf header', `valid %PDF bytes=${saved.size ?? '?'}`);
   return FileSystem.readAsStringAsync(dest, { encoding: FileSystem.EncodingType.Base64 });
+}
+
+/** Download and validate a PDF without reading the whole file into JavaScript. */
+export async function ensureTaskPdfCached(url) {
+  if (!FileSystem.cacheDirectory) throw new Error('no_cache');
+  const dest = cachePathFor(url);
+  if (prefetching.has(url)) await prefetching.get(url);
+
+  let info = await FileSystem.getInfoAsync(dest);
+  pdfLog('local file', `exists=${info.exists} bytes=${info.size ?? 0} path=${info.uri || dest}`);
+  if (info.exists) {
+    if (!(await headIsPdfFile(dest))) {
+      pdfLog('pdf header', 'invalid — redownload');
+      await FileSystem.deleteAsync(dest, { idempotent: true });
+      info = { exists: false };
+    }
+  }
+  if (!info.exists) {
+    await downloadPdfToCache(url, dest);
+    info = await FileSystem.getInfoAsync(dest);
+  }
+  if (!info.exists || !(await headIsPdfFile(dest)) || !info.size) {
+    pdfLog('pdf header', 'invalid after download');
+    throw new Error('not_pdf');
+  }
+  pdfLog('pdf header', `valid %PDF bytes=${info.size}`);
+  return { path: dest, size: info.size };
+}
+
+export function readPdfChunkBase64(path, position, length) {
+  return FileSystem.readAsStringAsync(path, {
+    encoding: FileSystem.EncodingType.Base64,
+    position,
+    length,
+  });
 }
 
 /** Cached file:// URI for WebView native PDF rendering (Android). */
@@ -89,12 +156,8 @@ export async function fetchTaskPdfFileUri(url) {
 
 /** Web and fallback path without FileSystem. */
 export async function fetchTaskPdfBase64ViaFetch(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const ct = String(res.headers.get('content-type') || '').toLowerCase();
-  const buffer = await res.arrayBuffer();
+  const buffer = await readUrlBytes(url);
   const b64 = arrayBufferToBase64(buffer);
-  if (!ct.includes('pdf') && !b64.startsWith('JVBERi')) throw new Error('not_pdf');
   if (!b64.startsWith('JVBERi')) throw new Error('not_pdf');
   return b64;
 }

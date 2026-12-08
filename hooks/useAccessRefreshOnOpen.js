@@ -21,8 +21,7 @@ export function useAccessRefreshOnOpen(uid) {
       last.current = Date.now();
       refreshMyAccess().catch(() => {});
     };
-    // Sign-in already refreshes; the first pull is on the next return to the app.
-    last.current = Date.now();
+    pull();
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') pull();
     });

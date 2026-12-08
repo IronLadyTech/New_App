@@ -1422,11 +1422,6 @@ function EventsEnrolled({ onCal, onTriad, onTicket }) {
               Add to calendar
             </ILText>
           </Pressable>
-          <Pressable onPress={onCal} style={{ marginTop: 10, alignItems: 'center' }}>
-            <ILText role="label" color="rgba(255,255,255,0.75)" style={{ fontSize: 12 }}>
-              Open batch schedule →
-            </ILText>
-          </Pressable>
         </View>
       ) : null}
 

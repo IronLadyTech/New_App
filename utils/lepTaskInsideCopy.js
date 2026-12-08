@@ -105,6 +105,13 @@ export function lepTaskInsideSteps(task) {
       'Tick the checklist and tap Submit checklist.',
     ];
   }
+  if (id === 'lep-orientation-schedule') {
+    return [
+      'Open your batch Program Schedule PDF under Batch materials and read it in the app.',
+      'Add every live session to your own calendar.',
+      'Tick the checklist and tap Submit checklist.',
+    ];
+  }
   if (id === 'lep-resume-linkedin') {
     return [
       'Watch the LinkedIn session by Ms Divya on this screen.',

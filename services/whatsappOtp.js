@@ -13,6 +13,9 @@ import { USE_WHATSAPP_OTP } from '../constants/phoneOtp';
 export const WHATSAPP_OTP_ENABLED = USE_WHATSAPP_OTP && !!IL_GUIDE_API_URL;
 
 async function post(path, body) {
+  if (!IL_GUIDE_API_URL) {
+    throw new Error('WhatsApp login is not set up on this build yet.');
+  }
   const headers = { 'Content-Type': 'application/json' };
   if (IL_GUIDE_API_KEY) headers['X-API-Key'] = IL_GUIDE_API_KEY;
   let res;

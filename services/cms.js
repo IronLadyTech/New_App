@@ -22,6 +22,7 @@ import { httpsCallable } from 'firebase/functions';
 import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
 import { auth, db, functions, storage } from './firebase';
 import { CMS, CMS_QA_BATCH_ID } from '../constants/cms';
+import { cmsRowEligibleForTaskMaterial } from '../utils/taskMaterialFilters';
 import {
   cmsBatchNameFromGroup,
   formatZohoLepBatchLabel,
@@ -170,6 +171,7 @@ export async function fetchPublishedCmsForTask(programId, taskId, learnerBatchId
   return snap.docs
     .map((d) => ({ id: d.id, ...d.data() }))
     .filter((row) => {
+      if (!cmsRowEligibleForTaskMaterial(row)) return false;
       if (row.batchId && row.batchId !== learnerBatchId) return false;
       const ids = linkedTaskIdsFromRow(row).map((x) => x.toLowerCase());
       return ids.some((id) => wantKeys.has(id));

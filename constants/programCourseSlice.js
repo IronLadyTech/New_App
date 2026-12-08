@@ -100,6 +100,17 @@ export const COURSE_TASKS = {
       checklistItems: ["I have read Program Access Essentials and completed what it asks"],
     },
     {
+      id: "lep-orientation-schedule",
+      phase: "orientation",
+      order: 102,
+      title: "Program Schedule",
+      type: TASK_TYPES.CHECKLIST,
+      kind: "Checklist",
+      description: "Read your batch schedule and block every live session in your own calendar.",
+      week: "Start",
+      checklistItems: ["I have blocked out all session dates in my own calendar"],
+    },
+    {
       id: "lep-day1-promises",
       phase: "day-1",
       order: 200,

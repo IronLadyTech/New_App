@@ -9,6 +9,7 @@ import { G, af } from '../../constants/guestTheme';
 import { GuestBackBar } from '../../screens/guest/GuestBits';
 import { arrayBufferToBase64 } from '../../utils/arrayBufferToBase64';
 import { buildPdfViewerHtml } from '../../utils/buildPdfViewerHtml';
+import { getPdfJsAssetUris } from '../../utils/pdfJsAssets';
 import { isPdfDocument } from '../../utils/taskDocumentUri';
 
 /**
@@ -20,6 +21,7 @@ export default function InlinePdfPreview({ url, label = 'Read worksheet', pages 
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [html, setHtml] = useState(null);
+  const [webBaseUrl, setWebBaseUrl] = useState('https://lmsironlady.web.app/');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [loaded, setLoaded] = useState(false);
@@ -40,11 +42,13 @@ export default function InlinePdfPreview({ url, label = 'Read worksheet', pages 
       }
 
       try {
+        const pdfAssets = await getPdfJsAssetUris();
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const base64 = arrayBufferToBase64(await res.arrayBuffer());
         if (!cancelled) {
-          setHtml(buildPdfViewerHtml(base64, pages, label));
+          setWebBaseUrl(pdfAssets.baseUrl || 'https://lmsironlady.web.app/');
+          setHtml(buildPdfViewerHtml(base64, pages, label, pdfAssets));
           setLoaded(true);
           setLoading(false);
         }
@@ -128,11 +132,13 @@ export default function InlinePdfPreview({ url, label = 'Read worksheet', pages 
           ) : null}
           {html ? (
             <WebView
-              source={{ html, baseUrl: 'https://lmsironlady.web.app/' }}
+              source={{ html, baseUrl: webBaseUrl }}
               style={{ flex: 1, backgroundColor: '#F7F6E4' }}
               originWhitelist={['*']}
               javaScriptEnabled
               domStorageEnabled
+              allowFileAccess
+              allowUniversalAccessFromFileURLs
             />
           ) : null}
         </View>

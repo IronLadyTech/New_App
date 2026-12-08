@@ -20,12 +20,32 @@ function escapeHtmlAttr(value) {
 }
 
 function pdfHead(pdfAssets) {
-  const src = escapeHtmlAttr(pdfAssets?.script);
-  return `<script src="${src}"></script>`;
+  const src = escapeHtmlAttr(pdfAssets?.script || pdfAssets?.scriptUri || '');
+  const worker = escapeHtmlAttr(pdfAssets?.worker || pdfAssets?.workerUri || '');
+  if (!src) return '';
+  // The worker script must load in the page. A separate Worker hangs in Android
+  // WebView (blob / null origin), so getDocument never finishes and the page stays blank.
+  const workerTag = worker ? `<script src="${worker}"></script>` : '';
+  return `<script src="${src}"></script>${workerTag}`;
 }
 
 function pdfWorkerInit(pdfAssets) {
-  return `pdfjsLib.GlobalWorkerOptions.workerSrc = '${escapeJsString(pdfAssets?.worker)}';`;
+  const worker = pdfAssets?.worker || pdfAssets?.workerUri || '';
+  return `pdfjsLib.GlobalWorkerOptions.workerSrc = '${escapeJsString(worker)}';`;
+}
+
+function waitPdfJsBoot(onReady, onTimeout) {
+  return `
+  var __pdfJsAttempts = 0;
+  (function waitPdfJs() {
+    if (typeof pdfjsLib !== 'undefined') {
+      ${onReady}
+    } else if (++__pdfJsAttempts > 250) {
+      ${onTimeout}
+    } else {
+      setTimeout(waitPdfJs, 40);
+    }
+  })();`;
 }
 
 /**
@@ -65,9 +85,12 @@ ${pdfHead(pdfAssets)}
       window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-ready' }));
     } catch (e) {}
   }
-  function notifyError() {
+  function notifyError(message) {
     try {
-      window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-error' }));
+      window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({
+        type: 'pdf-error',
+        message: String(message || 'viewer')
+      }));
     } catch (e) {}
   }
 
@@ -99,6 +122,9 @@ ${pdfHead(pdfAssets)}
 
   function startLoad() {
     ${workerInit}
+    setTimeout(function() {
+      if (!notified) notifyError('render timed out');
+    }, 25000);
     pdfjsLib.getDocument({ url: pdfUrl, withCredentials: false, disableAutoFetch: false }).promise.then(function(pdf) {
       var nums = filterPages && filterPages.length
         ? filterPages.filter(function(n) { return n >= 1 && n <= pdf.numPages; })
@@ -109,22 +135,16 @@ ${pdfHead(pdfAssets)}
         chain = chain.then(function() { return renderPage(pdf, num, root); });
       });
       return chain;
-    }).catch(function() {
+    }).catch(function(err) {
       document.getElementById('status').style.display = 'none';
-      var err = document.getElementById('err');
-      err.style.display = 'block';
-      err.textContent = 'This document could not be displayed. Check your connection and try again.';
-      notifyError();
+      var errBox = document.getElementById('err');
+      errBox.style.display = 'block';
+      errBox.textContent = 'This document could not be displayed. Check your connection and try again.';
+      notifyError(err && (err.message || err));
     });
   }
 
-  (function waitPdfJs() {
-    if (typeof pdfjsLib !== 'undefined') {
-      startLoad();
-    } else {
-      setTimeout(waitPdfJs, 40);
-    }
-  })();
+  ${waitPdfJsBoot('startLoad();', "notifyError('pdfjs missing');")}
 </script>
 </body>
 </html>`;
@@ -160,11 +180,14 @@ ${pdfHead(pdfAssets)}
 
   function run() {
     ${workerInit}
+    try {
+      window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-log', stage: 'pdfjs init' }));
+    } catch (e) {}
     var raw = atob('${safeB64}');
     var bytes = new Uint8Array(raw.length);
     for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
 
-    pdfjsLib.getDocument({ data: bytes }).promise.then(function(pdf) {
+    pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise.then(function(pdf) {
       document.getElementById('status').style.display = 'none';
       var nums = filterPages && filterPages.length
         ? filterPages.filter(function(n) { return n >= 1 && n <= pdf.numPages; })
@@ -202,27 +225,33 @@ ${pdfHead(pdfAssets)}
         });
       });
       return chain;
-    }).catch(function() {
+    }).catch(function(err) {
       document.getElementById('status').style.display = 'none';
-      var err = document.getElementById('err');
-      err.style.display = 'block';
-      err.textContent = 'This document could not be displayed. Check your connection and try again.';
+      var errBox = document.getElementById('err');
+      errBox.style.display = 'block';
+      errBox.textContent = 'This document could not be displayed. Check your connection and try again.';
       try {
-        window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-error' }));
+        window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({
+          type: 'pdf-error',
+          message: String(err && (err.message || err) || 'render failed')
+        }));
       } catch (e2) {}
     });
   }
 
-  (function waitPdfJs() {
-    if (typeof pdfjsLib !== 'undefined') run();
-    else setTimeout(waitPdfJs, 40);
-  })();
+  ${waitPdfJsBoot(
+    'run();',
+    "try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-error' })); } catch (e2) {}"
+  )}
 </script>
 </body>
 </html>`;
 }
 
-/** Large PDFs: RN injects base64 in chunks after shell-ready (avoids oversized HTML strings). */
+/**
+ * Phone reader shell. The PDF stays on disk. React Native reads it in small slices and
+ * the page acknowledges each one, so a large file never crosses into the WebView as one string.
+ */
 export function buildPdfViewerHtmlShell(pages, label = 'Document', pdfAssets) {
   const pagesJson = JSON.stringify(pages?.length ? pages : null);
   const safeLabel = escapeJsString(label);
@@ -247,33 +276,57 @@ ${pdfHead(pdfAssets)}
 <div id="err"></div>
 <div id="pages"></div>
 <script>
-  function notifyShellReady() {
-    try {
-      window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-shell-ready' }));
-    } catch (e) {}
-  }
-  (function waitPdfJs() {
-    if (typeof pdfjsLib !== 'undefined') {
-      ${workerInit}
-      notifyShellReady();
-    } else {
-      setTimeout(waitPdfJs, 40);
-    }
-  })();
   var label = '${safeLabel}';
   var filterPages = ${pagesJson};
-  window.__pdfB64 = '';
-
-  window.__renderPdfFromB64 = function() {
+  window.__pdfParts = [];
+  function post(msg) {
+    try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch (e) {}
+  }
+  window.__pdfAppend = function(index, b64) {
+    try {
+      if (!window.__pdfParts[index]) {
+        var raw = atob(b64);
+        var chunk = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) chunk[i] = raw.charCodeAt(i);
+        window.__pdfParts[index] = chunk;
+      }
+      post({ type: 'pdf-chunk-ack', n: index + 1, bytes: window.__pdfParts[index].length });
+    } catch (e) {
+      post({ type: 'pdf-error', message: String(e && e.message || e) });
+    }
+  };
+  window.__pdfRender = function() {
     if (typeof pdfjsLib === 'undefined') {
-      setTimeout(function() { window.__renderPdfFromB64 && window.__renderPdfFromB64(); }, 40);
+      window.__pdfWait = (window.__pdfWait || 0) + 1;
+      if (window.__pdfWait > 150) {
+        post({ type: 'pdf-error', message: 'pdfjs missing' });
+        return;
+      }
+      setTimeout(function() { window.__pdfRender && window.__pdfRender(); }, 40);
       return;
     }
     try {
-      var raw = atob(window.__pdfB64 || '');
-      var bytes = new Uint8Array(raw.length);
-      for (var i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      return pdfjsLib.getDocument({ data: bytes }).promise.then(function(pdf) {
+      post({ type: 'pdf-log', stage: 'pdfjs ready mainWorker=' + (window.pdfjsWorker && window.pdfjsWorker.WorkerMessageHandler ? 'yes' : 'no') });
+      var total = 0;
+      var count = window.__pdfParts.length;
+      for (var i = 0; i < count; i++) {
+        if (!window.__pdfParts[i]) throw new Error('missing pdf chunk');
+        total += window.__pdfParts[i].length;
+      }
+      var bytes = new Uint8Array(total);
+      var offset = 0;
+      for (var j = 0; j < window.__pdfParts.length; j++) {
+        bytes.set(window.__pdfParts[j], offset);
+        offset += window.__pdfParts[j].length;
+      }
+      window.__pdfParts = [];
+      post({ type: 'pdf-log', stage: 'pdfjs render bytes=' + bytes.length });
+      ${workerInit}
+      var renderTimer = setTimeout(function() {
+        post({ type: 'pdf-error', message: 'render timed out' });
+      }, 20000);
+      pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise.then(function(pdf) {
+        clearTimeout(renderTimer);
         document.getElementById('status').style.display = 'none';
         var nums = filterPages && filterPages.length
           ? filterPages.filter(function(n) { return n >= 1 && n <= pdf.numPages; })
@@ -307,19 +360,16 @@ ${pdfHead(pdfAssets)}
           });
         });
         return chain;
-      }).catch(function() {
+      }).catch(function(err) {
+        clearTimeout(renderTimer);
         document.getElementById('status').style.display = 'none';
-        var err = document.getElementById('err');
-        err.style.display = 'block';
-        err.textContent = 'This document could not be displayed. Check your connection and try again.';
-        try {
-          window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-error' }));
-        } catch (e2) {}
+        var errBox = document.getElementById('err');
+        errBox.style.display = 'block';
+        errBox.textContent = 'This document could not be displayed. Check your connection and try again.';
+        post({ type: 'pdf-error', message: String(err && (err.message || err) || 'render failed') });
       });
     } catch (e) {
-      try {
-        window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-error' }));
-      } catch (e2) {}
+      post({ type: 'pdf-error', message: String(e && e.message || e) });
     }
   };
 </script>

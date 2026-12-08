@@ -44,7 +44,12 @@ import { useLepNav } from '../lep/useLepNav';
 import { useLearnerCmsBatch } from '../../hooks/useLearnerCmsBatch';
 import { useLepRitualsUnlocked } from '../../hooks/useLepRitualsUnlocked';
 import { isLepRitualsCourseTask } from '../../utils/lepRitualsUnlock';
-import { isInAppDocument } from '../../utils/taskDocumentUri';
+import {
+  isInAppDocument,
+  documentPathKey,
+  pdfBasenameDedupeKey,
+} from '../../utils/taskDocumentUri';
+import { materialTitleKey, mergeCmsIntoTask } from '../../utils/mergeTaskMaterials';
 import { warmPdfUrl } from '../../utils/pdfWarm';
 import { getTaskReadingAck, setTaskReadingAck } from '../../utils/taskReadingAck';
 import { remoteUrlIsPdf } from '../../utils/fetchTaskPdfBase64';
@@ -259,6 +264,8 @@ function openTaskDocument(navigation, item, ack = {}) {
     label: item.title,
     pages: item.pages,
     allowDownload: item.allowDownload === true,
+    cmsType: item.cmsType,
+    mimeType: item.mimeType,
     ...(ack.ackProgramId ? ack : {}),
   };
   navigateTaskDocument(navigation, params);
@@ -266,6 +273,7 @@ function openTaskDocument(navigation, item, ack = {}) {
 
 function TaskFiles({
   task,
+  taskId,
   skipReadingDocument = false,
   ackProgramId,
   ackTaskId,
@@ -273,33 +281,32 @@ function TaskFiles({
   sectionHint,
 }) {
   const navigation = useNavigation();
+  const nav = useLepNav();
   const items = [];
-  const seen = new Set();
-  const docUrlKey = (raw) => {
-    try {
-      const u = new URL(String(raw).trim());
-      return `${u.origin}${decodeURIComponent(u.pathname)}`.replace(/\/$/, '').toLowerCase();
-    } catch {
-      return String(raw || '')
-        .trim()
-        .split(/[#?]/)[0]
-        .toLowerCase();
-    }
-  };
+  const seenPaths = new Set();
+  const seenPdfNames = new Set();
+  const seenTitles = new Set();
   const add = (item, fallback) => {
     if (!item?.url) return;
-    const key = docUrlKey(item.url);
-    if (seen.has(key)) return;
-    seen.add(key);
+    const pathKey = documentPathKey(item.url);
+    const pdfKey = pdfBasenameDedupeKey(item.url);
+    const titleKey = materialTitleKey(item.label || item.title);
+    if (seenPaths.has(pathKey)) return;
+    if (pdfKey && seenPdfNames.has(pdfKey)) return;
+    if (titleKey && seenTitles.has(titleKey)) return;
+    seenPaths.add(pathKey);
+    if (pdfKey) seenPdfNames.add(pdfKey);
+    if (titleKey) seenTitles.add(titleKey);
     const kind = fileKind(item.url, item.cmsType);
       const cmsType = item.cmsType || item.type;
-      const inApp = isInAppDocument(item.url, { cmsType });
+      const inApp = isInAppDocument(item.url, { cmsType, mimeType: item.mimeType });
       items.push({
       url: item.url,
       title: item.label || item.title,
       pages: item.pages,
       allowDownload: item.allowDownload,
       cmsType,
+      mimeType: item.mimeType,
       icon: item.icon || kind.icon,
       sub:
         item.sub ||
@@ -344,17 +351,26 @@ function TaskFiles({
           {sectionHint}
         </ILText>
       ) : null}
-      {items.map((item) => (
+      {items.map((item, index) => (
         <PickCard
-          key={item.url}
+          key={`${documentPathKey(item.url)}-${index}`}
           icon={item.icon}
           title={item.title}
           sub={item.sub}
-          onPress={() =>
-            isInAppDocument(item.url, { cmsType: item.cmsType })
-              ? openTaskDocument(navigation, item, ack)
-              : openTaskFile(item.url, navigation, item.title)
-          }
+          onPress={() => {
+            if (isInAppDocument(item.url, { cmsType: item.cmsType, mimeType: item.mimeType })) {
+              openTaskDocument(navigation, item, ack);
+              return;
+            }
+            if (taskId === 'lep-orientation-schedule') {
+              nav.goSchedule?.();
+              return;
+            }
+            openTaskFile(item.url, navigation, item.title, {
+              cmsType: item.cmsType,
+              mimeType: item.mimeType,
+            });
+          }}
         />
       ))}
     </View>
@@ -692,6 +708,7 @@ export default function CourseTaskScreen({ route, navigation }) {
             label: r.title || 'Open file',
             url: r.url,
             cmsType: r.type,
+            mimeType: r.mimeType,
           }));
         setCmsLinks(links);
       })
@@ -709,27 +726,24 @@ export default function CourseTaskScreen({ route, navigation }) {
     };
   }, [programId, taskId, cmsBatchId]);
 
-  const taskForFiles = useMemo(() => {
-    if (!task) return task;
-    const stripDay2AssignmentPdf = (link) => {
-      const hay = `${link?.label || ''} ${link?.url || ''}`.toLowerCase();
-      return !hay.includes('day-2-assignment') && !hay.includes('assignments: day 2');
-    };
-    const cms = taskId === 'lep-day2-assignment' ? cmsLinks.filter(stripDay2AssignmentPdf) : cmsLinks;
-    const merged =
-      taskId === 'lep-day2-assignment'
-        ? (({ readingDocument: _drop, ...rest }) => rest)(task)
-        : task;
-    if (!cms.length) return merged;
-    return { ...merged, resourceLinks: [...(merged.resourceLinks || []), ...cms] };
-  }, [task, cmsLinks, taskId]);
+  const taskForFiles = useMemo(
+    () => mergeCmsIntoTask(task, cmsLinks, taskId),
+    [task, cmsLinks, taskId]
+  );
 
   useEffect(() => {
     const doc = taskForFiles?.readingDocument?.url;
     if (doc && isInAppDocument(doc)) warmPdfUrl(doc);
     (taskForFiles?.resourceLinks || []).forEach((link) => {
-      if (link?.url && isInAppDocument(link.url, { cmsType: link.cmsType || link.type }))
+      if (
+        link?.url &&
+        isInAppDocument(link.url, {
+          cmsType: link.cmsType || link.type,
+          mimeType: link.mimeType,
+        })
+      ) {
         warmPdfUrl(link.url);
+      }
     });
   }, [taskForFiles]);
 
@@ -1492,7 +1506,8 @@ export default function CourseTaskScreen({ route, navigation }) {
 
         <TaskFiles
           task={taskForFiles}
-          skipReadingDocument={isErrcTask || isPromisesTask}
+          taskId={taskId}
+          skipReadingDocument={isPromisesTask}
           sectionTitle={taskId === 'lep-prep-nsdc' ? 'NSDC registration portal' : undefined}
           sectionHint={
             taskId === 'lep-prep-nsdc'

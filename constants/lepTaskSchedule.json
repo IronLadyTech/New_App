@@ -78,6 +78,16 @@
       "after": "All set. Nothing will stand between you and Day 1."
     },
     {
+      "id": "lep-orientation-schedule",
+      "phase": "orientation",
+      "order": 102,
+      "title": "Program Schedule",
+      "dueSession": "S1",
+      "opens": "Your batch dates are in Batch materials — block them now.",
+      "due": "Due today: read the schedule and protect every session date.",
+      "after": "Your calendar matches the cohort. You're ready for Day 1."
+    },
+    {
       "id": "lep-day1-promises",
       "phase": "day-1",
       "order": 200,

@@ -293,11 +293,14 @@ const ZOHO_LEAD_FIELDS = {
     courseFee: [
       'LEP_Pitched_Amount',
       'LEP Pitched Amount',
+      'LEP_Pitch_Amount',
+      'LEP Pitch Amount',
       'LEP_Course_Fee',
       'LEP Course Fee',
       'LEP_Total_Fee',
       'LEP Total Fee',
       'Pitched_Amount',
+      'Pitch_Amount',
       'Course_Fee',
     ],
   },
@@ -688,14 +691,44 @@ export function zohoRegistrationTxn(profile, programId) {
   return names ? usableLeadText(readLeadField(profile, names)) || null : null;
 }
 
+function parseInrAmount(value) {
+  if (value == null || value === '') return null;
+  const n = Number(String(value).replace(/[^0-9.]/g, ''));
+  if (!Number.isFinite(n) || n < 0) return null;
+  // Allow ₹0 only for explicit zero; pitched / fees are positive.
+  return n > 0 ? n : null;
+}
+
 /** Pitched / total course fee from Zoho (e.g. LEP Pitched Amount), not the registration receipt. */
 export function zohoCourseFee(profile, programId) {
-  const spec = ZOHO_LEAD_FIELDS[normalizeProgramId(programId)];
-  if (!spec?.courseFee) return null;
-  const raw = readLeadField(profile, spec.courseFee);
-  if (!raw) return null;
-  const amount = Number(String(raw).replace(/[^0-9.]/g, ''));
-  return Number.isFinite(amount) && amount > 0 ? amount : null;
+  const pid = normalizeProgramId(programId);
+  const spec = pid ? ZOHO_LEAD_FIELDS[pid] : null;
+  let amount = null;
+  if (spec?.courseFee) {
+    const raw = readLeadField(profile, spec.courseFee);
+    amount = parseInrAmount(raw);
+  }
+  const access = pid ? profile?.programAccess?.[pid] || {} : {};
+  if (amount == null) {
+    amount =
+      parseInrAmount(access.pitchedAmount) ??
+      parseInrAmount(access.pitchedFee) ??
+      parseInrAmount(access.zohoPitchedAmount) ??
+      null;
+  }
+  return amount;
+}
+
+/**
+ * Course fee for payment UI — Zoho pitched amount wins over stale programAccess.courseFee
+ * (sync often leaves ₹2,999 while CRM has test pitch ₹1).
+ */
+export function resolveCourseFee(profile, programId) {
+  const pid = normalizeProgramId(programId);
+  const access = pid ? profile?.programAccess?.[pid] || {} : {};
+  const fromZoho = zohoCourseFee(profile, pid);
+  if (fromZoho != null) return fromZoho;
+  return parseInrAmount(access.courseFee) ?? parseInrAmount(access.totalFee);
 }
 
 /** Zoho Leads registration amount, e.g. LEP Payment Amount 2999. */

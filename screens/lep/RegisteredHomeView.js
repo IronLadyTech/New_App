@@ -339,7 +339,7 @@ export default function RegisteredHomeView({
           borderBottomLeftRadius: 24,
           borderBottomRightRadius: 24,
           paddingTop: topPad + 28,
-          paddingBottom: 24,
+          paddingBottom: 36,
         }}
       >
         <PhaseSlider
@@ -1008,8 +1008,9 @@ function PhaseSlider({ firstName, phases, lockerStep, onPhaseCta }) {
         count={count}
         slide={slide}
         index={index}
-        minHeight={44}
+        minHeight={58}
         layoutKey={lockerStep}
+        steady
         render={(i) => {
           const p = phases[i];
           if (!p) return null;
@@ -1055,9 +1056,8 @@ function PhaseSlider({ firstName, phases, lockerStep, onPhaseCta }) {
  * Height = the tallest layer; only the phase in front takes taps.
  */
 function CrossFadeStack({ count, slide, index, minHeight, layoutKey, render, steady = false }) {
-  // Each layer reports its own height; the card is exactly as tall as the slide on show and
-  // glides between heights as the slides change (UI thread) — no empty band under a short
-  // slide like Pre-work because a taller one (Orientation, with its dates) exists.
+  // Heights come from a copy that is not inside the clipped box. Measuring the visible
+  // layer reported the clipped height, so a taller slide (date tiles + button) was cut in half.
   const heights = useSharedValue([]);
   const onLayerHeight = (i, h) => {
     const next = heights.value.slice();
@@ -1071,7 +1071,7 @@ function CrossFadeStack({ count, slide, index, minHeight, layoutKey, render, ste
     if (steady) {
       let tallest = minHeight;
       for (let k = 0; k < count; k += 1) if ((hs[k] || 0) > tallest) tallest = hs[k];
-      return { height: tallest };
+      return { height: tallest + 8 };
     }
     const s = Math.max(0, Math.min(count - 1, slide.value));
     const lo = Math.floor(s);
@@ -1079,26 +1079,38 @@ function CrossFadeStack({ count, slide, index, minHeight, layoutKey, render, ste
     const t = s - lo;
     const hLo = hs[lo] || minHeight;
     const hHi = hs[hi] || hLo;
-    return { height: hLo + (hHi - hLo) * t };
+    return { height: hLo + (hHi - hLo) * t + 8 };
   });
   return (
-    <Reanimated.View style={[{ overflow: 'hidden' }, boxStyle]}>
-      {Array.from({ length: count }, (_, i) => (
-        <FadeLayer
-          key={i}
-          i={i}
-          slide={slide}
-          active={i === index}
-          onHeight={(h) => onLayerHeight(i, h)}
-        >
-          {render(i)}
-        </FadeLayer>
-      ))}
-    </Reanimated.View>
+    <View>
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, zIndex: -1 }}
+      >
+        {Array.from({ length: count }, (_, i) => (
+          <View
+            key={`measure-${layoutKey}-${i}`}
+            collapsable={false}
+            onLayout={(e) => onLayerHeight(i, Math.ceil(e.nativeEvent.layout.height))}
+          >
+            {render(i)}
+          </View>
+        ))}
+      </View>
+      <Reanimated.View style={[{ overflow: 'hidden' }, boxStyle]}>
+        {Array.from({ length: count }, (_, i) => (
+          <FadeLayer key={i} i={i} slide={slide} active={i === index}>
+            {render(i)}
+          </FadeLayer>
+        ))}
+      </Reanimated.View>
+    </View>
   );
 }
 
-function FadeLayer({ i, slide, active, onHeight, children }) {
+function FadeLayer({ i, slide, active, children }) {
   const style = useAnimatedStyle(() => ({
     opacity: Math.max(0, Math.min(1, 1 - Math.abs(slide.value - i) * 1.6)),
   }));
@@ -1107,9 +1119,7 @@ function FadeLayer({ i, slide, active, onHeight, children }) {
       pointerEvents={active ? 'auto' : 'none'}
       style={[{ position: 'absolute', left: 0, right: 0, top: 0 }, style]}
     >
-      <View collapsable={false} onLayout={(e) => onHeight(Math.ceil(e.nativeEvent.layout.height))}>
-        {children}
-      </View>
+      <View collapsable={false}>{children}</View>
     </Reanimated.View>
   );
 }

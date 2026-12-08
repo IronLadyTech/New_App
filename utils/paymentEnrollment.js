@@ -7,6 +7,7 @@ import {
   getEnrolledPrograms,
   learnerProgramDates,
   programPaymentStatus,
+  resolveCourseFee,
   zohoCourseFee,
   zohoPaymentDetail,
   zohoRegistrationAmount,
@@ -169,27 +170,59 @@ function parseInr(value) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+/**
+ * Zoho pitched amount that is smaller than the registration receipt (Test_User: pitch ₹1,
+ * registration ₹2,999 completed). That quote is the programme balance still to collect.
+ * Returns null for a normal pitch that is the full course fee.
+ */
+function pitchedBalanceQuote(profile, programId) {
+  const pitched = zohoCourseFee(profile, programId);
+  const access = accessRow(profile, programId);
+  if (access.razorpayPaymentId) return null;
+  const reg =
+    parseInr(access.registrationFee) ??
+    parseInr(access.registrationAmount) ??
+    zohoRegistrationAmount(profile, programId);
+  if (pitched == null || reg == null || pitched >= reg) return null;
+  return pitched;
+}
+
 /** Registration fee actually received — not the same as CRM "registered" / partial tier. */
 export function registrationFeePaid(profile, programId = 'lep') {
   const pid = programId || 'lep';
   const access = accessRow(profile, pid);
   const zoho = zohoPaymentDetail(profile, pid);
-  const regFee =
+  const pitched = resolveCourseFee(profile, pid);
+  const quote = pitchedBalanceQuote(profile, pid);
+  let regFee =
     parseInr(access.registrationFee) ??
     parseInr(access.registrationAmount) ??
     zohoRegistrationAmount(profile, pid);
+  if (quote == null && pitched != null && (regFee == null || regFee > pitched)) regFee = pitched;
 
   const feePaid = parseInr(access.feePaid) ?? 0;
   if (regFee != null && feePaid >= regFee) return true;
+  if (pitched != null && feePaid >= pitched) return true;
 
   const txn = zohoRegistrationTxn(profile, pid) || access.txnLast4 || access.transactionLast4;
   const zohoAmount = parseInr(zoho.amount);
   const status = String(zoho.status || '').toLowerCase();
+  const statusPaid = /paid|success|complete|completed/i.test(status);
 
-  if (txn && zohoAmount != null && /paid|success|complete|completed/i.test(status)) {
+  // Zoho can mark registration completed without a transaction id (Test_User).
+  if (statusPaid && (zohoAmount != null || regFee != null)) return true;
+
+  if (txn && zohoAmount != null && statusPaid) {
+    const cap = regFee ?? pitched;
+    if (cap != null && zohoAmount > cap) return false;
+    if (feePaid > 0) return regFee == null || feePaid >= regFee;
+    if (pitched != null) return false;
     return true;
   }
-  if ((access.registrationPaidAt || access.paidAt) && txn) return true;
+  if ((access.registrationPaidAt || access.paidAt) && txn) {
+    if (pitched != null && feePaid <= 0) return false;
+    return true;
+  }
   return false;
 }
 
@@ -207,7 +240,8 @@ export function buildPaymentEnrollmentView(
   const access = accessRow(profile, pid);
   const payStatus = programPaymentStatus(profile, pid);
 
-  const courseFee = parseInr(access.courseFee) ?? zohoCourseFee(profile, pid);
+  const courseFee = resolveCourseFee(profile, pid);
+  const quote = pitchedBalanceQuote(profile, pid);
   const feePaid = parseInr(access.feePaid) ?? 0;
   const recordedBalance =
     access.programBalance ?? access.balanceDue ?? access.balanceAmount ?? null;
@@ -218,8 +252,8 @@ export function buildPaymentEnrollmentView(
     parseInr(profile?.registrationFee) ??
     zohoRegistrationAmount(profile, pid);
 
-  // Pitched total (e.g. test ₹1) must not show the default ₹2,999 registration row.
-  if (courseFee != null) {
+  // A pitch below the registration receipt is the balance, not a replacement receipt.
+  if (quote == null && courseFee != null) {
     if (registrationFee == null || registrationFee > courseFee) {
       registrationFee = courseFee;
     }
@@ -230,9 +264,10 @@ export function buildPaymentEnrollmentView(
   const regPaid = registrationFeePaid(profile, pid);
   const fullyPaidInApp = programmeBalancePaid(profile, pid);
   const balanceCleared =
-    payStatus === PAYMENT_STATUS.PAID ||
-    fullyPaidInApp ||
-    (courseFee != null && feePaid >= courseFee);
+    quote == null &&
+    (payStatus === PAYMENT_STATUS.PAID ||
+      fullyPaidInApp ||
+      (courseFee != null && feePaid >= courseFee));
 
   const totalDue = courseFee != null ? Math.max(0, courseFee - feePaid) : null;
   let programBalance = parseInr(recordedBalance);
@@ -245,7 +280,9 @@ export function buildPaymentEnrollmentView(
     programBalance = null;
   }
 
-  if (courseFee != null && !balanceCleared) {
+  if (quote != null && !balanceCleared) {
+    programBalance = quote;
+  } else if (courseFee != null && !balanceCleared) {
     if (!regPaid) {
       programBalance = null;
     } else if (totalDue != null && totalDue > 0) {

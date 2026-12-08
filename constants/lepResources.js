@@ -17,6 +17,13 @@ export const LEP_RESOURCES = {
   'lep-via-survey': {
     resourceLinks: [{ label: 'VIA Character Survey', url: 'https://www.viacharacter.org' }],
   },
+  'lep-prep-codesef-sheet': {
+    readingDocument: {
+      label: 'What CoDeSeF is',
+      url: lepDoc('codesef-guidelines-template.pdf'),
+      pages: [1],
+    },
+  },
   'lep-prep-nsdc': {
     resourceLinks: [
       {
@@ -33,20 +40,24 @@ export const LEP_RESOURCES = {
       url: lepDoc('promises-and-agreements.pdf'),
     },
   },
+  'lep-day1-beliefs': {
+    readingDocument: {
+      label: 'A-Game Beliefs Questionnaire',
+      url: lepDoc('a-game-beliefs-questionnaire.pdf'),
+    },
+  },
   'lep-day1-agame-table': {
     readingDocument: { label: 'A-Game Table Template', url: lepDoc('a-game-table.pdf') },
   },
-  'lep-day1-errc': {},
+  'lep-day1-errc': {
+    readingDocument: { label: 'ERRC Table Template', url: lepDoc('errc-template.pdf') },
+  },
   'lep-day1-crucible': {
     readingDocument: { label: 'Crucibles of Leadership', url: lepDoc('crucibles-of-leadership.pdf') },
   },
   'lep-day2-assignment': {},
-  'lep-day1-assignment': {
-    readingDocument: {
-      label: 'Affirmations — Sense of Internal Confidence',
-      url: lepDoc('standard-affirmations.pdf'),
-    },
-  },
+  // Day 1 assignment PDF is per-batch CMS (FILE_UPLOAD task) — not a global template.
+  'lep-day1-assignment': {},
   'lep-day2-codesef': {
     readingDocument: {
       label: 'What CoDeSeF is',
