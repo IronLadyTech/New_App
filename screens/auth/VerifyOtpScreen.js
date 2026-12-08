@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { peekPhoneAuth } from '../../services/phoneAuthSession';
 import { signInWithAccessToken } from '../../services/auth';
 import { claimPhoneAccess, resolvePhoneAccess } from '../../services/functions';
+import { idTokenForCustomToken } from '../../services/otpProof';
 import {
   sendWhatsAppOtp,
   signInWithOtpToken,
@@ -175,7 +176,24 @@ export default function VerifyOtpScreen({ navigation, route }) {
             await signInWithAccessToken(fresh.token);
           }
         } else {
-          await signInWithOtpToken(tokenRef.current);
+          // The server holds the account token back until the number is proven. The OTP server's
+          // token is that proof: trade it for her real account without signing in as the
+          // phone-only one first (that showed a paid learner as "Registered").
+          let claimed = null;
+          try {
+            claimed = await claimPhoneAccess(await idTokenForCustomToken(tokenRef.current));
+          } catch {
+            claimed = null;
+          }
+          if (claimed?.guest) {
+            navigation.replace('GuestStart', {
+              tier: claimed.tier || 'explore',
+              phone: peekPhoneAuth().phone,
+            });
+            return;
+          }
+          if (claimed?.ok && claimed.token) await signInWithAccessToken(claimed.token);
+          else await signInWithOtpToken(tokenRef.current);
         }
       } catch (e) {
         setContinueError(e.message || 'Sign-in failed. Request a new code.');
