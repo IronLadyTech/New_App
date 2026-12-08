@@ -255,6 +255,20 @@ function ScheduleRow({ item, nav, alumniArchive = false, recordings = {}, naviga
   );
 }
 
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "December 2026", or "Nov – Dec 2026" / "Dec 2026 – Jan 2027" when the week crosses a month. */
+export function weekMonthLabel(weekDays = []) {
+  const isos = weekDays.map((d) => String(d?.iso || '')).filter((iso) => /^\d{4}-\d{2}-\d{2}/.test(iso));
+  if (!isos.length) return '';
+  const part = (iso) => ({ y: iso.slice(0, 4), m: Number(iso.slice(5, 7)) - 1 });
+  const a = part(isos[0]);
+  const b = part(isos[isos.length - 1]);
+  if (a.y === b.y && a.m === b.m) return `${MONTH_NAMES[a.m]} ${a.y}`;
+  const short = (x) => MONTH_NAMES[x.m].slice(0, 3);
+  return a.y === b.y ? `${short(a)} – ${short(b)} ${b.y}` : `${short(a)} ${a.y} – ${short(b)} ${b.y}`;
+}
+
 export function LepScheduleScreen() {
   const nav = useLepNav();
   const navigation = useNavigation();
@@ -351,6 +365,17 @@ export function LepScheduleScreen() {
 
   return (
     <Shell title={alumniArchive ? 'Batch calendar' : 'Schedule'} sub={sub}>
+      {/* The week strip shows only weekday and date: without this she could not tell which month
+          (or year, for an earlier cohort) she had moved to. */}
+      <ILText
+        role="title"
+        color={G.ink}
+        accessibilityRole="header"
+        accessibilityLiveRegion="polite"
+        style={{ fontFamily: IL_FONTS.display, fontSize: 18, marginTop: 14, textAlign: 'center' }}
+      >
+        {weekMonthLabel(weekDays)}
+      </ILText>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
         <Pressable
           onPress={() => shiftWeek(-1)}
