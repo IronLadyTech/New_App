@@ -6,7 +6,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { peekPhoneAuth } from '../../services/phoneAuthSession';
 import { signInWithAccessToken } from '../../services/auth';
-import { claimPhoneAccess } from '../../services/functions';
+import { claimPhoneAccess, resolvePhoneAccess } from '../../services/functions';
 import {
   sendWhatsAppOtp,
   signInWithOtpToken,
@@ -150,8 +150,33 @@ export default function VerifyOtpScreen({ navigation, route }) {
     }
 
     if (liveWhatsApp) {
+      // The WhatsApp code only proves the number. The OTP server's own token opens whichever
+      // Firebase account holds the phone number, and for a learner with a leftover phone-only
+      // account that is the empty one ("Registered" though she has paid). A learner always
+      // opens the account resolvePhoneAccess prepared from Zoho.
       try {
-        await signInWithOtpToken(tokenRef.current);
+        if (!tokenRef.current) throw new Error('Verify the code first.');
+        if (access.token) {
+          try {
+            await signInWithAccessToken(access.token);
+          } catch {
+            // That token lasts an hour: ask for a fresh one for the same number.
+            const fresh = await resolvePhoneAccess(peekPhoneAuth().phone);
+            if (fresh?.guest) {
+              navigation.replace('GuestStart', {
+                tier: fresh.tier || 'explore',
+                phone: peekPhoneAuth().phone,
+              });
+              return;
+            }
+            if (!fresh?.ok || !fresh.token) {
+              throw new Error(fresh?.reason || 'Could not open your program. Request a new code.');
+            }
+            await signInWithAccessToken(fresh.token);
+          }
+        } else {
+          await signInWithOtpToken(tokenRef.current);
+        }
       } catch (e) {
         setContinueError(e.message || 'Sign-in failed. Request a new code.');
       }
