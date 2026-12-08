@@ -896,6 +896,7 @@ function PhaseSlider({ firstName, phases, lockerStep, onPhaseCta }) {
   if (!phase) return null;
 
   const registeredDone = Boolean(phases[0]?.done || lockerStep > 0);
+  const datedPhase = phases.find((p) => p?.dated && p.orientation) || null;
 
   return (
     <View style={{ paddingHorizontal: 20, gap: 8 }}>
@@ -1004,11 +1005,21 @@ function PhaseSlider({ firstName, phases, lockerStep, onPhaseCta }) {
         </View>
       </View>
 
+      {/* Her dates stay put on every slide. Inside the sliding stack only one slide carried
+          them, and the stack is as tall as its tallest slide, so the others showed an empty
+          band under the button. */}
+      {datedPhase ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <DateTile label="ORIENTATION" value={datedPhase.orientation} />
+          <DateTile label="SAT – SUN" value={datedPhase.day1When || ''} />
+        </View>
+      ) : null}
+
       <CrossFadeStack
         count={count}
         slide={slide}
         index={index}
-        minHeight={58}
+        minHeight={50}
         layoutKey={lockerStep}
         steady
         render={(i) => {
@@ -1017,12 +1028,6 @@ function PhaseSlider({ firstName, phases, lockerStep, onPhaseCta }) {
           const press = p.unlocked && !p.ctaBlocked;
           return (
             <View style={{ gap: 8 }}>
-              {p.dated && p.orientation ? (
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <DateTile label="ORIENTATION" value={p.orientation} />
-                  <DateTile label="SAT – SUN" value={p.day1When || ''} />
-                </View>
-              ) : null}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={p.cta}
