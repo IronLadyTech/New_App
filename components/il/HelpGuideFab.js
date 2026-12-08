@@ -43,6 +43,8 @@ export default function HelpGuideFab() {
         title="Need help?"
         sub="Course or fee support"
         chip="Call us"
+        // Once per visit to Home is enough; after that she rests as the round button.
+        plays={1}
         leader={<GuideFigure />}
         bottom={bottom}
         paused={open}
