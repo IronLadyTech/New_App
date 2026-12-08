@@ -169,7 +169,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bar: {
-    ...StyleSheet.absoluteFillObject,
+    // Spelled out: StyleSheet.absoluteFillObject no longer exists in this React Native, and
+    // spreading undefined left this view with no size at all.
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
     borderRadius: STRETCH_FAB / 2,
     overflow: 'hidden',
     borderWidth: 2,

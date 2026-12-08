@@ -257,7 +257,13 @@ export default function LearnCategoryDock({ items, value, onChange }) {
 
 const styles = StyleSheet.create({
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    // Spelled out: StyleSheet.absoluteFillObject no longer exists in this React Native, and
+    // spreading undefined left this view with no size at all.
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
     zIndex: 25,
     backgroundColor: 'rgba(17,55,68,0.45)',
   },
