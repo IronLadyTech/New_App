@@ -1,10 +1,11 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { GlassBackBar } from '../il/GlassHeader';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../il/ILText';
-import Pressable from '../il/Press';
 import { G, af } from '../../constants/guestTheme';
 import { OutlineCta, RedCta } from '../../screens/lep/LepBits';
 import {
@@ -19,7 +20,6 @@ import { writeBrandVideoDraft } from '../../utils/brandVideoSessionStorage';
 
 const SURFACE_DIM = '#FAF9F2';
 const CONTENT_PAD = 16;
-const SESSION_KICKER = 'Session 1 — Core Brand Video Script';
 const BORDER = DELTA_STITCH_BORDER;
 
 function LiveScriptPreview({ form, duration }) {
@@ -144,7 +144,7 @@ export default function BrandVideoScriptPracticeForm({
   const nextLabel = useMemo(() => {
     if (lastStep) return syncing ? 'Submitting…' : 'Submit video script';
     const n = steps[stepIndex + 1];
-    return n?.review ? 'Next: Review & Submit' : `Next: ${n?.title || 'Continue'}`;
+    return n?.review ? 'Next: Review & submit' : `Next: ${n?.title || 'Continue'}`;
   }, [lastStep, stepIndex, steps, syncing]);
 
   const scriptPreview = useMemo(
@@ -152,80 +152,17 @@ export default function BrandVideoScriptPracticeForm({
     [onReview, form]
   );
 
-  const progressFooter = (
-    <View style={{ flexDirection: 'row', gap: 4, marginTop: 10 }}>
-      {steps.map((_, i) => (
-        <View
-          key={steps[i].step}
-          style={{
-            flex: 1,
-            height: 4,
-            borderRadius: 999,
-            backgroundColor: i <= stepIndex ? G.cta : 'rgba(255,255,255,0.25)',
-          }}
-        />
-      ))}
-    </View>
-  );
-
   return (
     <View style={{ flex: 1, backgroundColor: SURFACE_DIM }}>
-      <View
-        style={{
-          backgroundColor: G.dark,
-          paddingTop: insets.top + 8,
-          paddingHorizontal: CONTENT_PAD,
-          paddingBottom: 12,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-          {onBack ? (
-            <Pressable
-              onPress={onBack}
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: 'rgba(255,255,255,0.15)',
-              }}
-            >
-              <MaterialIcons name="arrow-back" size={20} color="#FFFFFF" />
-            </Pressable>
-          ) : null}
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
-              {SESSION_KICKER}
-            </ILText>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-              <ILText
-                role="displaySm"
-                color="#FFFFFF"
-                style={{ fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 28, flex: 1 }}
-              >
-                {BRAND_VIDEO_TASK_HEADLINE}
-              </ILText>
-              <View
-                style={{
-                  paddingHorizontal: 8,
-                  paddingVertical: 4,
-                  borderRadius: 999,
-                  backgroundColor: 'rgba(255,255,255,0.12)',
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.2)',
-                }}
-              >
-                <ILText role="label" color="#FFFFFF" style={{ fontSize: 11 }}>
-                  {stepIndex + 1} / {steps.length}
-                </ILText>
-              </View>
-            </View>
-          </View>
-        </View>
-        {progressFooter}
+      {/* Same glass back bar as the other 100BM practice screens. Which part she is on is in
+          the bar and in "About this task" below. */}
+      <StatusBar style="dark" />
+      <View style={{ paddingTop: Math.max(insets.top, 8), marginBottom: 4 }}>
+        <GlassBackBar
+          title={BRAND_VIDEO_TASK_HEADLINE}
+          sub={`Session 1 · Part ${stepIndex + 1} of ${steps.length}`}
+          onBack={onBack}
+        />
       </View>
 
       <ScrollView
@@ -353,7 +290,7 @@ export default function BrandVideoScriptPracticeForm({
           backgroundColor: G.white,
         }}
       >
-        <OutlineCta label="Save Draft" onPress={saveDraft} style={{ alignSelf: 'center' }} />
+        <OutlineCta label="Save draft" onPress={saveDraft} style={{ alignSelf: 'center' }} />
         {!lastStep ? (
           <RedCta
             label={nextLabel}

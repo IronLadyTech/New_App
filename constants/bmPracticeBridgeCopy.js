@@ -17,8 +17,8 @@ export const CORE_STORY_BRIDGE_COPY = {
 export const MILESTONE_TABLE_BRIDGE_COPY = {
   sessionKicker: 'Session 1 · Prep 2',
   practiceKicker: '100 Board Members · Prep 2',
-  practiceTitle: 'Milestone Table Practice',
-  sessionRecordingTitle: 'Milestone Table Masterclass',
+  practiceTitle: 'Milestone Table Practice Session',
+  sessionRecordingTitle: 'Milestone Table Session',
   sessionHint:
     'Watch the session recording first, or skip the video and complete your milestone table right away.',
   step1Title: 'Watch Session 1 Recording (Optional)',

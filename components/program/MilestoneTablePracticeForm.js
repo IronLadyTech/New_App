@@ -19,6 +19,8 @@ import {
 } from '../../constants/deltaTableTemplate';
 import { OutlineCta, RedCta } from '../../screens/lep/LepBits';
 import CoreStorySessionBridge from './CoreStorySessionBridge';
+import { StatusBar } from 'expo-status-bar';
+import { GlassBackBar } from '../il/GlassHeader';
 import {
   clearMilestoneSkipped,
   clearMilestoneStarted,
@@ -33,43 +35,6 @@ const SURFACE_DIM = '#FAF9F2';
 const CONTENT_PAD = 16;
 const SESSION_REC_TITLE = MILESTONE_TABLE_BRIDGE_COPY.sessionRecordingTitle;
 
-function PracticeStickyHeader({ topInset, onBack, onSkip, footer, kicker, title }) {
-  return (
-    <View style={{ backgroundColor: G.dark, paddingTop: topInset + 8, paddingHorizontal: CONTENT_PAD, paddingBottom: 14, marginBottom: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0, gap: 10 }}>
-          {onBack ? (
-            <Pressable
-              onPress={onBack}
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.15)' }}
-            >
-              <MaterialIcons name="arrow-back" size={20} color="#FFFFFF" />
-            </Pressable>
-          ) : null}
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <ILText role="eyebrow" color={IL_BRAND_ACCENT} style={{ fontSize: 11 }}>
-              {kicker}
-            </ILText>
-            <ILText role="displaySm" color="#FFFFFF" style={{ fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}>
-              {title}
-            </ILText>
-          </View>
-        </View>
-        {onSkip ? (
-          <Pressable onPress={onSkip} style={{ paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.15)' }}>
-            <ILText role="label" color="#FFFFFF" style={{ fontSize: 12 }}>
-              Skip
-            </ILText>
-          </Pressable>
-        ) : null}
-      </View>
-      {footer}
-    </View>
-  );
-}
-
 function SessionRecordingCard({ videoPoster, hint, onWatch, onSkipVideo }) {
   return (
     <View style={{ backgroundColor: G.dark, borderRadius: 12, padding: CONTENT_PAD, marginBottom: 12 }}>
@@ -83,7 +48,7 @@ function SessionRecordingCard({ videoPoster, hint, onWatch, onSkipVideo }) {
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <ILText role="label" color={IL_BRAND_ACCENT} style={{ fontSize: 11 }}>
-              Session Recording · Optional
+              Session Recording
             </ILText>
             <ILText role="label" color="#FFFFFF" style={{ fontFamily: IL_FONTS.semibold, fontSize: 14, marginTop: 2 }}>
               {SESSION_REC_TITLE}
@@ -232,22 +197,6 @@ export default function MilestoneTablePracticeForm({
   const showSkippedBar = videoSkipped && !videoWatched;
   const showSessionCard = !videoSkipped && !videoWatched;
 
-  const progressFooter = (
-    <View style={{ flexDirection: 'row', gap: 4, marginTop: 10 }}>
-      {DELTA_TIMELINES.map((_, i) => (
-        <View
-          key={DELTA_TIMELINES[i]}
-          style={{
-            flex: 1,
-            height: 6,
-            borderRadius: 999,
-            backgroundColor: i <= activeIndex ? G.cta : 'rgba(255,255,255,0.25)',
-          }}
-        />
-      ))}
-    </View>
-  );
-
   if (bridgeOpen) {
     return (
       <CoreStorySessionBridge
@@ -272,14 +221,16 @@ export default function MilestoneTablePracticeForm({
 
   return (
     <View style={{ marginTop: 0, backgroundColor: SURFACE_DIM }}>
-      <PracticeStickyHeader
-        topInset={insets.top}
-        onBack={onBack}
-        onSkip={onBack}
-        kicker={MILESTONE_TABLE_BRIDGE_COPY.practiceKicker}
-        title={MILESTONE_TABLE_BRIDGE_COPY.practiceTitle}
-        footer={progressFooter}
-      />
+      {/* Same glass back bar as Core Story and every other task. Progress is the timeline tabs
+          below; the old dark band repeated it, and its "Skip" only went back. */}
+      <StatusBar style="dark" />
+      <View style={{ paddingTop: Math.max(insets.top, 8), marginBottom: 4 }}>
+        <GlassBackBar
+          title={MILESTONE_TABLE_BRIDGE_COPY.practiceTitle}
+          sub={MILESTONE_TABLE_BRIDGE_COPY.practiceKicker}
+          onBack={onBack}
+        />
+      </View>
 
       <View style={{ paddingHorizontal: CONTENT_PAD, paddingBottom: 24 }}>
         {showWatchedBar ? (
@@ -442,17 +393,17 @@ export default function MilestoneTablePracticeForm({
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, alignItems: 'stretch' }}>
-          <OutlineCta label="Save Draft" onPress={saveDraft} style={{ alignSelf: 'center' }} />
+          <OutlineCta label="Save draft" onPress={saveDraft} style={{ alignSelf: 'center' }} />
           {!lastTimeline ? (
             <RedCta
-              label="Save & Next Timeline"
+              label="Save & next timeline"
               icon="arrow-forward"
               onPress={() => setActiveIndex((i) => Math.min(DELTA_TIMELINES.length - 1, i + 1))}
               style={{ flex: 1 }}
             />
           ) : (
             <RedCta
-              label={syncing ? 'Saving…' : 'Submit Milestone Table'}
+              label={syncing ? 'Saving…' : 'Submit milestone table'}
               icon="check"
               onPress={onSubmit}
               disabled={syncing}
