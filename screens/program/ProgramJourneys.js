@@ -28,6 +28,7 @@ import {
   SoftCard,
 } from './ProgramKit';
 import { useProgramPhaseFlow } from '../../hooks/useProgramPhaseFlow';
+import CourseCurriculum from '../lep/CourseCurriculum';
 import { phaseLockLabel } from '../../utils/phaseUnlock';
 
 const MBW_YEAR = [
@@ -235,39 +236,12 @@ function CoursePhaseList({ programId, enrolled, onLocked }) {
 
 function BmJourney({ stage, routes }) {
   const registered = stage === 'registered';
-  const phaseId = currentPhaseId(PROGRAMS.BM100, !registered);
+  const bmFlow = useProgramPhaseFlow(PROGRAMS.BM100);
   return (
     <>
-      {registered ? (
-        <ProgressPanel
-          kicker="Registered · pre-program"
-          right="1 of 6 open"
-          title="Onboarding"
-          percent={5}
-          foot="Part payment received · Onboarding is open now · Phases 1–4 unlock on enrollment"
-        />
-      ) : (
-        <ProgressPanel
-          kicker="Your progress"
-          right="40%"
-          title="Phase 2 of 4"
-          percent={40}
-          foot="Pitch & strategy · Weekly Q&A Thu 7:00 PM IST"
-        />
-      )}
-
-      <ThisPhaseBlock programId={PROGRAMS.BM100} phaseId={phaseId} style={{ marginTop: 22 }} />
-
-      <SectionLabel
-        eyebrow="6 months"
-        title="Your phases"
-        sub={
-          registered
-            ? 'Onboarding is open now · the rest unlock on enrollment'
-            : 'Weekly online cohort work, each phase with pre, live and post activities'
-        }
-      />
-      <CoursePhaseList programId={PROGRAMS.BM100} enrolled={!registered} onLocked={routes.openPayment} />
+      {/* Same as LEP: real progress, then the phases; tap one and its tasks open right here
+          (they used to open a separate phase screen, under a made-up "Phase 2 of 4 · 40%"). */}
+      <CourseCurriculum programId={PROGRAMS.BM100} enrolled={!registered} lepFlow={bmFlow} />
 
       {registered ? (
         <>
