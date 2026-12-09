@@ -13,6 +13,10 @@ export function taskScrollKeyboardProps() {
     keyboardShouldPersistTaps: 'handled',
     keyboardDismissMode: 'on-drag',
     automaticallyAdjustKeyboardInsets: Platform.OS === 'android',
+    // A task that fits on the screen must not move when she drags it: no rubber-band on
+    // iPhone, no stretch on Android. A long task still scrolls normally.
+    alwaysBounceVertical: false,
+    overScrollMode: 'never',
   };
 }
 
@@ -21,6 +25,8 @@ export function taskScrollBottomPad(insets, keyboardPad, tabPad) {
     tabPad +
     Math.max(insets?.bottom ?? 0, 8) +
     keyboardPad +
-    (Platform.OS === 'android' ? 48 : 24)
+    // Just enough air under the last button once it clears the tab bar. It was 48 on Android,
+    // so even a short task scrolled into an empty band below "Edit and resubmit".
+    16
   );
 }
