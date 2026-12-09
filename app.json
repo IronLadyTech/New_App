@@ -74,6 +74,15 @@
       ],
       "expo-font",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Iron Lady to use the camera to record your task video with your script on screen.",
+          "microphonePermission": "Allow Iron Lady to use the microphone for your task video.",
+          "recordAudioAndroid": true,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Allow Iron Lady to use a photo for your profile or a video for your task.",

@@ -10,17 +10,46 @@ import { resolveTaskVideoUrl } from '../../utils/resolveVideoUrl';
 import CoreStorySessionBridge from './CoreStorySessionBridge';
 import { BRAND_VIDEO_RECORD_BRIDGE_COPY } from '../../constants/bmPracticeBridgeCopy';
 import { SessionRecordingCard } from './MilestoneTablePracticeForm';
+import { requireOptionalNativeModule } from 'expo';
+
+/**
+ * The in-app camera exists only in app builds that include expo-camera (1.3.0+). Older installs
+ * get the same JS through updates: there the module is missing, so Record falls back to the
+ * phone's camera app and the recorder file is never loaded (Metro runs a module on first require).
+ */
+const HAS_IN_APP_CAMERA = (() => {
+  try {
+    return Boolean(requireOptionalNativeModule('ExpoCamera'));
+  } catch {
+    return false;
+  }
+})();
+const BrandVideoCameraRecorder = HAS_IN_APP_CAMERA ? require('./BrandVideoCameraRecorder').default : null;
 
 const WHITE_MUTED = 'rgba(255,255,255,0.72)';
 
 /**
- * Brand Creation Video, from the Stitch "Session Record & Teleprompter" screen (design b: no
- * in-app camera). A dark recording card holds the task name, a stage with the red record button
- * (the phone's camera opens) and "Upload video from phone". The teleprompter goes under it.
+ * Brand Creation Video, from the Stitch "Session Record & Teleprompter" screen. A dark recording
+ * card holds the task name, a stage with the red record button and "Upload video from phone".
+ * Record opens the camera inside this box with her script over the picture
+ * (BrandVideoCameraRecorder); the phone's own camera app stays as a fallback link.
  *
  * onRecord is null where there is no camera (web), so only Upload shows.
  */
-export default function BrandVideoRecordPanel({ kicker, title, hint, onRecord, onUpload }) {
+export default function BrandVideoRecordPanel({
+  kicker,
+  title,
+  hint,
+  onRecord,
+  onUpload,
+  // In-app camera with her script over the picture (record inside this box).
+  programId,
+  getTaskSubmission,
+  onRecorded,
+}) {
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [boxWidth, setBoxWidth] = useState(0);
+  const inApp = Boolean(HAS_IN_APP_CAMERA && onRecord && onRecorded);
   return (
     <View style={{ marginTop: 12, borderRadius: 20, backgroundColor: G.dark, padding: 16, overflow: 'hidden' }}>
       <ILText role="eyebrow" color={WHITE_MUTED} style={[af, { fontSize: 11 }]}>
@@ -34,72 +63,98 @@ export default function BrandVideoRecordPanel({ kicker, title, hint, onRecord, o
         {title}
       </ILText>
 
-      <View
-        style={{
-          marginTop: 14,
-          borderRadius: 16,
-          backgroundColor: 'rgba(255,255,255,0.07)',
-          borderWidth: 1,
-          borderColor: 'rgba(255,255,255,0.12)',
-          paddingVertical: 22,
-          paddingHorizontal: 16,
-          alignItems: 'center',
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
-          <MaterialIcons name="videocam" size={14} color={WHITE_MUTED} />
-          <ILText role="label" color={WHITE_MUTED} style={{ fontSize: 12 }}>
-            Front camera · 2 to 3 min
-          </ILText>
+      {cameraOpen ? (
+        <View style={{ marginTop: 14 }} onLayout={(e) => setBoxWidth(e.nativeEvent.layout.width)}>
+          <BrandVideoCameraRecorder
+            programId={programId}
+            getTaskSubmission={getTaskSubmission}
+            boxWidth={boxWidth || undefined}
+            onClose={() => setCameraOpen(false)}
+            onRecorded={(picked) => {
+              setCameraOpen(false);
+              onRecorded(picked);
+            }}
+          />
         </View>
+      ) : (
+        <View
+          style={{
+            marginTop: 14,
+            borderRadius: 16,
+            backgroundColor: 'rgba(255,255,255,0.07)',
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.12)',
+            paddingVertical: 22,
+            paddingHorizontal: 16,
+            alignItems: 'center',
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
+            <MaterialIcons name="videocam" size={14} color={WHITE_MUTED} />
+            <ILText role="label" color={WHITE_MUTED} style={{ fontSize: 12 }}>
+              Front camera · 2 to 3 min
+            </ILText>
+          </View>
 
-        {onRecord ? (
-          <Pressable
-            onPress={onRecord}
-            accessibilityRole="button"
-            accessibilityLabel="Record video. Opens your phone's camera"
-            style={{ marginTop: 16, alignItems: 'center' }}
-          >
-            <View
-              style={{
-                width: 76,
-                height: 76,
-                borderRadius: 38,
-                borderWidth: 3,
-                borderColor: '#FFFFFF',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
+          {onRecord ? (
+            <Pressable
+              onPress={inApp ? () => setCameraOpen(true) : onRecord}
+              accessibilityRole="button"
+              accessibilityLabel="Record video here, with your script on screen"
+              style={{ marginTop: 16, alignItems: 'center' }}
             >
               <View
                 style={{
-                  width: 60,
-                  height: 60,
-                  borderRadius: 30,
-                  backgroundColor: G.cta,
+                  width: 76,
+                  height: 76,
+                  borderRadius: 38,
+                  borderWidth: 3,
+                  borderColor: '#FFFFFF',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <MaterialIcons name="fiber-manual-record" size={26} color="#FFFFFF" />
+                <View
+                  style={{
+                    width: 60,
+                    height: 60,
+                    borderRadius: 30,
+                    backgroundColor: G.cta,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <MaterialIcons name="fiber-manual-record" size={26} color="#FFFFFF" />
+                </View>
               </View>
-            </View>
-            <ILText role="label" color="#FFFFFF" style={{ marginTop: 10, fontSize: 15 }}>
-              Record video
-            </ILText>
-          </Pressable>
-        ) : (
-          <MaterialIcons name="video-library" size={40} color={WHITE_MUTED} style={{ marginTop: 14 }} />
-        )}
+              <ILText role="label" color="#FFFFFF" style={{ marginTop: 10, fontSize: 15 }}>
+                Record video
+              </ILText>
+            </Pressable>
+          ) : (
+            <MaterialIcons name="video-library" size={40} color={WHITE_MUTED} style={{ marginTop: 14 }} />
+          )}
 
-        <ILText
-          role="bodySm"
-          color={WHITE_MUTED}
-          style={{ marginTop: 10, fontSize: 13, lineHeight: 19, textAlign: 'center' }}
+          <ILText
+            role="bodySm"
+            color={WHITE_MUTED}
+            style={{ marginTop: 10, fontSize: 13, lineHeight: 19, textAlign: 'center' }}
+          >
+            {hint}
+          </ILText>
+        </View>
+      )}
+      {inApp && !cameraOpen ? (
+        <Pressable
+          onPress={onRecord}
+          accessibilityRole="button"
+          style={{ marginTop: 6, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
         >
-          {hint}
-        </ILText>
-      </View>
+          <ILText role="label" color={WHITE_MUTED} style={{ fontSize: 13 }}>
+            Or use the phone's camera app (no script on screen)
+          </ILText>
+        </Pressable>
+      ) : null}
 
       <Pressable
         onPress={onUpload}

@@ -1013,10 +1013,12 @@ export default function CourseTaskScreen({ route, navigation }) {
     return job;
   };
 
-  const pickFile = async (source) => {
+  /** `ready`: a clip already recorded in the app (Brand Creation Video), so no picker opens. */
+  const pickFile = async (source, ready = null) => {
     try {
-      const chosen =
-        source === 'file'
+      const chosen = ready
+        ? [ready]
+        : source === 'file'
           ? isMultiFileUploadTask(task)
             ? await pickTaskDocuments(
                 task?.id === 'lep-day8-preparation' ? { types: DECK_DOCUMENT_TYPES } : undefined
@@ -1536,13 +1538,13 @@ export default function CourseTaskScreen({ route, navigation }) {
           </ILText>
         ) : null}
 
+        {/* Brand Creation / Imperfect Brand Video: the session box below already holds this video. */}
         {videoUri &&
         type !== TASK_TYPES.WATCH_ONLY &&
-        {/* Brand Creation / Imperfect Brand Video: the session box below already holds this video. */}
         !isBmStitchPracticeTask &&
+        !isBrandVideoRecordTask &&
         taskId !== 'lep-resume-linkedin' &&
         taskId !== 'lep-resume-template-study' ? (
-        !isBrandVideoRecordTask &&
           <View style={{ marginTop: 18 }}>
             <ILText role="label" color={G.ink} style={{ marginBottom: 8 }}>
               {lepTaskWatchLabel(taskId)}
@@ -1698,6 +1700,9 @@ export default function CourseTaskScreen({ route, navigation }) {
                   hint="Your phone's camera opens. Imperfect is fine."
                   onRecord={Platform.OS !== 'web' ? () => pickFile('camera') : null}
                   onUpload={() => pickFile('library')}
+                  programId={programId}
+                  getTaskSubmission={getTaskSubmission}
+                  onRecorded={Platform.OS !== 'web' ? (picked) => pickFile('camera', picked) : null}
                 />
                 <BrandVideoTeleprompter
                   programId={programId}

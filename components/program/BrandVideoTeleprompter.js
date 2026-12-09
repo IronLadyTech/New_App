@@ -18,7 +18,7 @@ import { shareBrandScript } from '../../utils/shareBrandScript';
 
 /** The task where she writes the script, and the core stories it can fall back on. */
 export const BRAND_SCRIPT_TASK_ID = 'bm100-wk1';
-const CORE_STORY_TASK_ID = 'bm100-wk1-4';
+export const CORE_STORY_TASK_ID = 'bm100-wk1-4';
 /** Video tasks that show the teleprompter. */
 export const TELEPROMPTER_TASK_IDS = new Set(['bm100-onb-brand-video', 'bm100-wk2']);
 
@@ -28,7 +28,7 @@ const BASE_PX_PER_SEC = 26;
 const BOX_HEIGHT = 220;
 
 /** Answers saved by the app ({ form }) or the web LMS ({ templateData: { fields } }). */
-function savedFields(sub) {
+export function savedFields(sub) {
   return sub?.form || sub?.templateData?.fields || sub?.fields || {};
 }
 

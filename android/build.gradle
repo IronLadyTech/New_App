@@ -19,6 +19,8 @@ allprojects {
     google()
     mavenCentral()
     maven { url 'https://www.jitpack.io' }
+    // expo-camera bundles its own cameraview library here (docs: bare projects add this).
+    maven { url "$rootDir/../node_modules/expo-camera/android/maven" }
   }
 }
 
