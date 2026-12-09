@@ -277,7 +277,7 @@ export default function BrandVideoScriptPracticeForm({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               {showWatchedBar ? <MaterialIcons name="check-circle" size={20} color="#10b981" /> : null}
               <ILText role="label" color={G.dark} style={{ fontSize: 13 }}>
-                {showWatchedBar ? 'Session 1 Recording · Watched' : 'Session Recording skipped'}
+                {showWatchedBar ? 'Core Brand Video Session · Watched' : 'Session Recording skipped'}
               </ILText>
             </View>
             <ILText role="label" color={G.cta} style={{ fontSize: 12 }}>

@@ -31,26 +31,26 @@ export const MILESTONE_TABLE_BRIDGE_COPY = {
 };
 
 export const BRAND_VIDEO_BRIDGE_COPY = {
-  sessionKicker: 'Session 1',
-  practiceKicker: '100 Board Members · Session 1',
+  sessionKicker: '100 Board Members · Core Brand Video Script',
+  practiceKicker: '100 Board Members',
   practiceTitle: 'Core Brand Video Script',
   sessionRecordingTitle: 'Core Brand Video Session',
   sessionHint:
     'Watch the session recording first, or skip the video and write your script right away.',
-  step1Title: 'Watch Session 1 Recording (Optional)',
+  step1Title: 'Watch Core Brand Video Session (Optional)',
   step1Body: 'See how the introduction, key stories and future vision fit together, or go straight to the script.',
   step2Title: 'Complete Core Brand Video Script',
   step2Body: 'Write your introduction, three key stories and future vision, then submit.',
-  connectedKicker: 'Connected Task · Form · Session 1',
+  connectedKicker: 'Connected Task · Form',
   connectedName: 'Core Brand Video Script',
   connectedMeta: '4 parts · ~15 min',
 };
 
 /** Brand Creation Video: the session screen opened from its recording box. */
 export const BRAND_VIDEO_RECORD_BRIDGE_COPY = {
-  sessionKicker: 'Session 1 · Brand Creation Video',
+  sessionKicker: '100 Board Members · Brand Creation Video',
   sessionRecordingTitle: 'Core Brand Video Session',
-  step1Title: 'Watch Session 1 Recording (Optional)',
+  step1Title: 'Watch Core Brand Video Session (Optional)',
   step1Body: 'See how the introduction, key stories and future vision become a 2 to 3 minute video.',
   step2Title: 'Record Your Brand Video',
   step2Body: 'Read your script on the teleprompter, then record with the camera or upload a video.',

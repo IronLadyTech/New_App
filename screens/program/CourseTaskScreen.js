@@ -1962,6 +1962,9 @@ export default function CourseTaskScreen({ route, navigation }) {
                   </View>
                 )
               ) : null}
+              {isBrandVideoRecordTask ? (
+                <TaskNavButtons prev={prev} next={next} onPrev={goPrev} onNext={goNext} marginTop={12} />
+              ) : null}
               {done && isErrcTask ? (
                 <TaskNavButtons
                   prev={prev}
