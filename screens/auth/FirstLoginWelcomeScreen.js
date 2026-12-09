@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StatusBar as RNStatusBar, TextInput, View } from 'react-native';
 import Pressable from '../../components/il/Press';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -126,6 +126,20 @@ function WelcomeFieldRow({ fieldKey, value, active, onPress }) {
   );
 }
 
+/**
+ * The last check of her saved details, kept outside the screen: the sign-in gate can mount
+ * this screen again each time her profile refreshes, and every mount checked again (spinner,
+ * refresh, remount...), so "Checking your saved details…" flickered without end.
+ */
+const lastDetailsCheck = { uid: '', at: 0 };
+const DETAILS_CHECK_GAP_MS = 60 * 1000;
+
+/** Space for the status bar even when the safe-area inset reads 0 here (Android). */
+function topInset(insets) {
+  const bar = Platform.OS === 'android' ? RNStatusBar.currentHeight || 24 : 0;
+  return Math.max(insets.top, bar, 12);
+}
+
 export default function FirstLoginWelcomeScreen({
   navigation,
   route,
@@ -223,6 +237,10 @@ export default function FirstLoginWelcomeScreen({
 
   const syncFromZoho = useCallback(async () => {
     if (!user?.uid || user.uid === 'preview' || isPreview || editingRef.current) return;
+    const now = Date.now();
+    if (lastDetailsCheck.uid === user.uid && now - lastDetailsCheck.at < DETAILS_CHECK_GAP_MS) return;
+    lastDetailsCheck.uid = user.uid;
+    lastDetailsCheck.at = now;
     setSyncing(true);
     try {
       const fresh = await fetchUserProfile(user.uid).catch(() => null);
@@ -324,7 +342,7 @@ export default function FirstLoginWelcomeScreen({
         contentContainerStyle={{
           flexGrow: 1,
           paddingHorizontal: 28,
-          paddingTop: Math.max(insets.top, 12) + 10,
+          paddingTop: topInset(insets) + 10,
           paddingBottom: Math.max(insets.bottom, 16) + 12,
           alignItems: 'center',
         }}
@@ -685,7 +703,7 @@ export default function FirstLoginWelcomeScreen({
         >
           <View
             style={{
-              paddingTop: Math.max(insets.top, 12) + 8,
+              paddingTop: topInset(insets) + 8,
               paddingHorizontal: 20,
               paddingBottom: 12,
               flexDirection: 'row',
