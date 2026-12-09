@@ -53,6 +53,10 @@ import { materialTitleKey, mergeCmsIntoTask } from '../../utils/mergeTaskMateria
 import { warmPdfUrl } from '../../utils/pdfWarm';
 import { getTaskReadingAck, setTaskReadingAck } from '../../utils/taskReadingAck';
 import { remoteUrlIsPdf } from '../../utils/fetchTaskPdfBase64';
+import BrandVideoTeleprompter, {
+  BRAND_SCRIPT_TASK_ID,
+  TELEPROMPTER_TASK_IDS,
+} from '../../components/program/BrandVideoTeleprompter';
 import EditableTemplateForm, {
   isGenericTemplateComplete,
 } from '../../components/program/EditableTemplateForm';
@@ -1667,6 +1671,13 @@ export default function CourseTaskScreen({ route, navigation }) {
 
         {type === TASK_TYPES.VIDEO_RECORD ? (
           <View style={{ marginTop: 8 }}>
+            {TELEPROMPTER_TASK_IDS.has(taskId) ? (
+              <BrandVideoTeleprompter
+                programId={programId}
+                getTaskSubmission={getTaskSubmission}
+                onOpenScriptTask={() => nav.goCourseTask(programId, BRAND_SCRIPT_TASK_ID)}
+              />
+            ) : null}
             {Platform.OS !== 'web' ? (
               <PickCard
                 icon="videocam"
