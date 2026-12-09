@@ -72,10 +72,4 @@ export function coreStoryDisplayTitle(n, fields = {}) {
   return h || CORE_STORY_HINT_TITLES[n] || '';
 }
 
-/** "For example: a leadership turnaround" — a suggestion, never shown as if it were her title. */
-export function coreStoryHint(n) {
-  const t = CORE_STORY_HINT_TITLES[n];
-  return t ? `For example: ${t.charAt(0).toLowerCase()}${t.slice(1)}` : '';
-}
-
 export const CORE_STORY_TEMPLATE_ID = 'core-brand-story';

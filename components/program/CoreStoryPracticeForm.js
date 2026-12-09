@@ -5,15 +5,17 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../il/ILText';
 import Pressable from '../il/Press';
-import { G } from '../../constants/guestTheme';
+import { G, af } from '../../constants/guestTheme';
+import { StatusBar } from 'expo-status-bar';
+import { GlassBackBar } from '../il/GlassHeader';
 import { OutlineCta, RedCta } from '../../screens/lep/LepBits';
 import CoreStorySessionBridge from './CoreStorySessionBridge';
 import {
   CORE_STORY_ARC_FIELDS,
   CORE_STORY_GROUPS,
   CORE_STORY_GUIDANCE,
+  coreStoryDisplayTitle,
   coreStoryFieldKey,
-  coreStoryHint,
   isCoreStoryRowComplete,
 } from '../../constants/coreStoryPracticeTemplate';
 import {
@@ -30,121 +32,95 @@ const SURFACE_DIM = '#FAF9F2';
 const CONTENT_PAD = 16;
 const SESSION_REC_TITLE = 'Core Story Masterclass';
 
-function CoreStoryStickyHeader({ topInset, onBack, onSkip, footer, children }) {
+function SessionRecordingCard({ videoPoster, onWatch, onSkipVideo }) {
   return (
-    <View
-      style={{
-        backgroundColor: G.dark,
-        paddingTop: topInset + 8,
-        paddingHorizontal: CONTENT_PAD,
-        paddingBottom: 14,
-        marginBottom: 12,
-      }}
-    >
+    <View style={{ backgroundColor: G.dark, borderRadius: 12, padding: CONTENT_PAD, marginBottom: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0, gap: 10 }}>
-          {onBack ? (
-            <Pressable
-              onPress={onBack}
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              style={({ pressed }) => ({
-                width: 36,
-                height: 36,
-                borderRadius: 18,
+        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 10 }}>
+          <View
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 8,
+              overflow: 'hidden',
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.2)',
+              backgroundColor: 'rgba(0,0,0,0.35)',
+            }}
+          >
+            {videoPoster ? (
+              <Image source={videoPoster} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            ) : null}
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: 0,
+                bottom: 0,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: pressed ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.15)',
-              })}
+                backgroundColor: videoPoster ? 'rgba(17,55,68,0.4)' : 'transparent',
+              }}
             >
-              <MaterialIcons name="arrow-back" size={20} color="#FFFFFF" />
-            </Pressable>
-          ) : null}
-          <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
-        </View>
-        {onSkip ? (
-          <Pressable
-            onPress={onSkip}
-            style={({ pressed }) => ({
-              paddingHorizontal: 14,
-              paddingVertical: 6,
-              borderRadius: 999,
-              backgroundColor: pressed ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.15)',
-            })}
-          >
-            <ILText role="label" color="#FFFFFF" style={{ fontSize: 12 }}>
-              Skip
+              <MaterialIcons name="play-circle-filled" size={28} color="#FFFFFF" />
+            </View>
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <ILText role="label" color={IL_BRAND_ACCENT} style={{ fontSize: 11 }}>
+              Session Recording · Optional
             </ILText>
-          </Pressable>
-        ) : null}
+            <ILText role="label" color="#FFFFFF" style={{ fontFamily: IL_FONTS.semibold, fontSize: 14, marginTop: 2 }}>
+              {SESSION_REC_TITLE}
+            </ILText>
+          </View>
+        </View>
+        <View
+          style={{
+            paddingHorizontal: 8,
+            paddingVertical: 4,
+            borderRadius: 999,
+            backgroundColor: 'rgba(255,255,255,0.15)',
+          }}
+        >
+          <ILText role="label" color="#FFFFFF" style={{ fontSize: 10 }}>
+            Optional
+          </ILText>
+        </View>
       </View>
-      {footer}
+      <ILText role="bodySm" color={IL_BRAND_ACCENT} style={{ fontSize: 12, lineHeight: 17, marginTop: 8 }}>
+        Watch the session recording first, or skip the video and complete your 3 stories right away.
+      </ILText>
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+        <RedCta label="Watch Session" icon="play-arrow" onPress={onWatch} style={{ flex: 1, paddingVertical: 10 }} />
+        <DarkGhostCta label="Skip Video" icon="skip-next" onPress={onSkipVideo} />
+      </View>
     </View>
   );
 }
 
-/**
- * The recording is optional, so it is one quiet row, not a second dark block competing with
- * the header: tap to watch, or "Not now" to hide it. "Optional" is said once.
- */
-function SessionRecordingCard({ videoPoster, onWatch, onSkipVideo }) {
+function DarkGhostCta({ label, onPress, icon, style }) {
   return (
-    <View
-      style={{
-        flexDirection: 'row',
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flex: 1,
+        borderRadius: 999,
+        paddingVertical: 10,
+        paddingHorizontal: 12,
         alignItems: 'center',
-        gap: 12,
-        backgroundColor: G.white,
-        borderRadius: 14,
-        borderWidth: 1,
-        borderColor: G.line,
-        padding: 12,
-        marginBottom: 20,
-      }}
+        justifyContent: 'center',
+        flexDirection: 'row',
+        gap: 6,
+        backgroundColor: pressed ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.15)',
+        ...style,
+      })}
     >
-      <Pressable
-        onPress={onWatch}
-        accessibilityRole="button"
-        accessibilityLabel={`Watch ${SESSION_REC_TITLE}`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minHeight: 44 }}
-      >
-        <View
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 10,
-            overflow: 'hidden',
-            backgroundColor: G.dark,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {videoPoster ? (
-            <Image source={videoPoster} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
-          ) : null}
-          <MaterialIcons name="play-arrow" size={26} color="#FFFFFF" />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <ILText role="label" color={G.ink} numberOfLines={1} style={{ fontFamily: IL_FONTS.semibold, fontSize: 15 }}>
-            {SESSION_REC_TITLE}
-          </ILText>
-          <ILText role="bodySm" color={G.meta} numberOfLines={2} style={{ fontSize: 13, lineHeight: 18, marginTop: 2 }}>
-            Optional. Watch it before you write, if you like.
-          </ILText>
-        </View>
-      </Pressable>
-      <Pressable
-        onPress={onSkipVideo}
-        accessibilityRole="button"
-        accessibilityLabel="Hide the recording"
-        hitSlop={8}
-        style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}
-      >
-        <ILText role="label" color={G.meta} style={{ fontSize: 13 }}>
-          Not now
-        </ILText>
-      </Pressable>
-    </View>
+      {icon ? <MaterialIcons name={icon} size={16} color="#FFFFFF" /> : null}
+      <ILText role="label" color="#FFFFFF" style={{ fontSize: 12 }}>
+        {label}
+      </ILText>
+    </Pressable>
   );
 }
 
@@ -274,16 +250,12 @@ export default function CoreStoryPracticeForm({
 
   return (
     <View style={{ marginTop: 0, backgroundColor: SURFACE_DIM }}>
-      {/* One progress indicator: the story tabs below. The header's "Skip" only went back,
-          and its bars repeated the tabs and the "1 of 3" badge. */}
-      <CoreStoryStickyHeader topInset={insets.top} onBack={onBack}>
-        <ILText role="eyebrow" color={IL_BRAND_ACCENT} style={{ fontSize: 11 }}>
-          100 Board Members · Prep 1
-        </ILText>
-        <ILText role="displaySm" color="#FFFFFF" style={{ fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}>
-          Core Story Practice
-        </ILText>
-      </CoreStoryStickyHeader>
+      {/* The same glass back bar as every other task screen (title + programme line). The old
+          dark band had a "Skip" that only went back, and progress bars that repeated the tabs. */}
+      <StatusBar style="dark" />
+      <View style={{ paddingTop: Math.max(insets.top, 8), marginBottom: 4 }}>
+        <GlassBackBar title="Core Story Practice Session" sub="100 Board Members · Prep 1" onBack={onBack} />
+      </View>
 
       <View style={{ paddingHorizontal: CONTENT_PAD }}>
 
@@ -402,14 +374,35 @@ export default function CoreStoryPracticeForm({
       </View>
 
       <View style={{ borderRadius: 16, borderWidth: 1, borderColor: G.line, backgroundColor: G.white, padding: 16 }}>
-        <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}>
-          {String(form[coreStoryFieldKey(activeStory, 'Title')] || '').trim() || `Story ${activeStory}`}
-        </ILText>
-        <ILText role="bodySm" color={G.meta} style={{ fontSize: 13, lineHeight: 18, marginTop: 2 }}>
-          {String(form[coreStoryFieldKey(activeStory, 'Title')] || '').trim()
-            ? `Story ${activeStory} of 3`
-            : coreStoryHint(activeStory)}
-        </ILText>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            marginBottom: 8,
+            paddingBottom: 8,
+            borderBottomWidth: 1,
+            borderBottomColor: G.line,
+          }}
+        >
+          <ILText role="label" color={G.dark} style={{ fontFamily: IL_FONTS.display, fontSize: 18, lineHeight: 24, flex: 1 }}>
+            Story {activeStory} · {coreStoryDisplayTitle(activeStory, form)}
+          </ILText>
+          <View
+            style={{
+              paddingHorizontal: 8,
+              paddingVertical: 4,
+              borderRadius: 999,
+              backgroundColor: '#F7F6E4',
+              borderWidth: 1,
+              borderColor: G.line,
+            }}
+          >
+            <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
+              {activeStory} of 3
+            </ILText>
+          </View>
+        </View>
 
         {CORE_STORY_GROUPS.map((group, gi) => {
           const specs = CORE_STORY_ARC_FIELDS.filter((f) => f.group === group.id);
@@ -417,7 +410,11 @@ export default function CoreStoryPracticeForm({
           return (
             <View
               key={group.id}
-              style={{ marginTop: 18, paddingTop: 16, borderTopWidth: 1, borderTopColor: G.line }}
+              style={
+                gi === 0
+                  ? { marginTop: 8 }
+                  : { marginTop: 18, paddingTop: 16, borderTopWidth: 1, borderTopColor: G.line }
+              }
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View
