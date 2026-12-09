@@ -810,8 +810,9 @@ export default function CourseTaskScreen({ route, navigation }) {
   /** Brand Creation Video: the Stitch record screen (title sits in the dark recording card). */
   const isBrandVideoRecordTask = TELEPROMPTER_TASK_IDS.has(taskId) && task?.type === TASK_TYPES.VIDEO_RECORD;
   const videoPoster = getVideoPoster({ taskId, uri: videoUri });
+  // Promises and Agreements: no "What you'll have / How to complete" card — the form's own steps say it.
   const lepInside =
-    programId === PROGRAMS.LEP && task
+    programId === PROGRAMS.LEP && task && !isPromisesTask
       ? {
           category: lepTaskCategoryLabel(task),
           steps: lepTaskInsideSteps(task),
