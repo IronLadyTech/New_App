@@ -30,7 +30,7 @@ import {
 const IL_BRAND_ACCENT = '#F7F6E4';
 const SURFACE_DIM = '#FAF9F2';
 const CONTENT_PAD = 16;
-const SESSION_REC_TITLE = 'Core Story Masterclass';
+const SESSION_REC_TITLE = 'Core Story Session';
 
 function SessionRecordingCard({ videoPoster, onWatch, onSkipVideo }) {
   return (

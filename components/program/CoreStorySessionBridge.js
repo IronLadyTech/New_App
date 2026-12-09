@@ -4,75 +4,16 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../il/ILText';
-import Pressable from '../il/Press';
 import { G } from '../../constants/guestTheme';
 import { OutlineCta, RedCta } from '../../screens/lep/LepBits';
 import PracticeVideo from './PracticeVideo';
+import { StatusBar } from 'expo-status-bar';
+import { GlassBackBar } from '../il/GlassHeader';
 import { CORE_STORY_BRIDGE_COPY } from '../../constants/bmPracticeBridgeCopy';
 
 const IL_BRAND_ACCENT = '#F7F6E4';
 const SURFACE_DIM = '#FAF9F2';
 const CONTENT_PAD = 16;
-
-function BridgeHeader({ topInset, onBack, onSkipVideo, sessionKicker }) {
-  return (
-    <View
-      style={{
-        backgroundColor: G.dark,
-        paddingTop: topInset + 8,
-        paddingHorizontal: CONTENT_PAD,
-        paddingBottom: 14,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 8,
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0, gap: 10 }}>
-        {onBack ? (
-          <Pressable
-            onPress={onBack}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 18,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: 'rgba(255,255,255,0.15)',
-            }}
-          >
-            <MaterialIcons name="arrow-back" size={20} color="#FFFFFF" />
-          </Pressable>
-        ) : null}
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <ILText role="eyebrow" color={IL_BRAND_ACCENT} style={{ fontSize: 11 }}>
-            {sessionKicker}
-          </ILText>
-          <ILText role="displaySm" color="#FFFFFF" style={{ fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}>
-            Session & Task
-          </ILText>
-        </View>
-      </View>
-      {onSkipVideo ? (
-        <Pressable
-          onPress={onSkipVideo}
-          style={{
-            paddingHorizontal: 14,
-            paddingVertical: 6,
-            borderRadius: 999,
-            backgroundColor: 'rgba(255,255,255,0.15)',
-          }}
-        >
-          <ILText role="label" color="#FFFFFF" style={{ fontSize: 12 }}>
-            Skip Video
-          </ILText>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
 
 function StepRow({ num, accent, title, body, border }) {
   return (
@@ -136,12 +77,12 @@ export default function CoreStorySessionBridge({
 
   return (
     <View style={{ backgroundColor: SURFACE_DIM }}>
-      <BridgeHeader
-        topInset={insets.top}
-        onBack={onBack}
-        onSkipVideo={onContinueSkipped}
-        sessionKicker={copy.sessionKicker}
-      />
+      {/* Same glass back bar as the practice screen and every other task. "Skip video" is the
+          button at the bottom; the header had a second one. */}
+      <StatusBar style="dark" />
+      <View style={{ paddingTop: Math.max(insets.top, 8), marginBottom: 4 }}>
+        <GlassBackBar title={copy.sessionRecordingTitle} sub={copy.sessionKicker} onBack={onBack} />
+      </View>
 
       <View style={{ backgroundColor: G.dark }}>
         {hasVideo ? (

@@ -1,16 +1,16 @@
 export const CORE_STORY_BRIDGE_COPY = {
   sessionKicker: 'Session 1 · Prep 1',
   practiceKicker: '100 Board Members · Prep 1',
-  practiceTitle: 'Core story Practice',
-  sessionRecordingTitle: 'Core Story Masterclass',
+  practiceTitle: 'Core Story Practice Session',
+  sessionRecordingTitle: 'Core Story Session',
   sessionHint:
     'Watch the session recording first, or skip the video and complete your 3 stories right away.',
   step1Title: 'Watch Session 1 Recording (Optional)',
   step1Body: 'Learn the 7-part boardroom arc—or skip straight to the task if you already know it.',
-  step2Title: 'Complete Core story Practice Session',
+  step2Title: 'Complete Core Story Practice Session',
   step2Body: 'Write your 3 core stories (Story 1, Story 2, Story 3) and submit for Prep 1.',
   connectedKicker: 'Connected Task · Form · Prep 1',
-  connectedName: 'Core story Practice Session',
+  connectedName: 'Core Story Practice Session',
   connectedMeta: '3 stories · ~10 min',
 };
 
