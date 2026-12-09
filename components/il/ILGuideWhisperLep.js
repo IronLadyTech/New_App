@@ -110,6 +110,12 @@ function resolveWhisperOpenTarget(guideContext, { message = '', apiTaskId = null
   if (matchedDue?.taskId) {
     return { kind: 'task', id: matchedDue.taskId, label: 'Open next task →' };
   }
+  // "pick up <her next journey task> next": open that task. Without this the button fell
+  // through to the first open practice, so the card named one task and opened another.
+  const nextTask = guideContext?.journeyNextTask;
+  if (nextTask?.id && mentions(nextTask.title)) {
+    return { kind: 'task', id: nextTask.id, label: 'Open this task →' };
+  }
   if (matchedDue?.sessionCode) {
     return { kind: 'schedule', label: 'Open schedule →' };
   }
