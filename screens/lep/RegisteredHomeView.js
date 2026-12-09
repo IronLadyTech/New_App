@@ -232,7 +232,7 @@ export function JourneyRail({ rail, onOpen }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`You are in ${rail.current?.title || 'your program'}. Open My Program.`}
+      accessibilityLabel={`You are in ${rail.current?.title || 'your program'}. See its tasks in My Program.`}
       onPress={onOpen}
       style={{ marginTop: 18 }}
     >
@@ -262,6 +262,18 @@ export function JourneyRail({ rail, onOpen }) {
           </ILText>
         ))}
       </View>
+      {/* What the highlighted step is, and that tapping opens it: "Pre-work" alone did not say
+          which tasks it means. */}
+      {rail.current?.title ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, minHeight: 24 }}>
+          <ILText role="bodySm" color="#DCE6EA" numberOfLines={1} style={{ flexShrink: 1, fontSize: 12 }}>
+            {`Now: ${rail.current.title}`}
+          </ILText>
+          <ILText role="label" color="#FFFFFF" style={{ marginLeft: 8, fontSize: 12 }}>
+            See tasks ›
+          </ILText>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
