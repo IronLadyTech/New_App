@@ -1798,7 +1798,9 @@ export default function CourseTaskScreen({ route, navigation }) {
           />
         ) : null}
 
-        <View style={{ marginTop: 22 }}>
+        {/* 100BM practice screens draw edge to edge (no page padding), so this block brings its own:
+            the review card and Previous / Next task sit inside the margins, as on LEP tasks. */}
+        <View style={{ marginTop: 22, paddingHorizontal: isBmStitchPracticeTask ? 16 : 0 }}>
           {showReviewBanner ? (
             <TaskReviewStatusBanner
               review={displayReview || 'submitted'}
