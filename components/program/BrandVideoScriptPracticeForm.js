@@ -103,6 +103,7 @@ export default function BrandVideoScriptPracticeForm({
   onInputFocus,
   syncing = false,
   onBack,
+  footer = null,
 }) {
   const insets = useSafeAreaInsets();
   const [stepIndex, setStepIndex] = useState(0);
@@ -275,6 +276,8 @@ export default function BrandVideoScriptPracticeForm({
             Draft saved · {new Date(draftSavedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
           </ILText>
         ) : null}
+        {/* Previous / Next task, as on every other task screen. */}
+        {footer ? <View style={{ marginTop: 18 }}>{footer}</View> : null}
       </ScrollView>
 
       <View

@@ -45,6 +45,7 @@ export default function EditableTemplateForm({
   onFormSubmit,
   syncing = false,
   onBack,
+  footer = null,
 }) {
   if (templateId === CORE_STORY_TEMPLATE_ID) {
     return (
@@ -76,6 +77,7 @@ export default function EditableTemplateForm({
         onInputFocus={onInputFocus}
         syncing={syncing}
         onBack={onBack}
+        footer={footer}
       />
     );
   }

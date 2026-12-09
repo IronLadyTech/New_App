@@ -1345,6 +1345,7 @@ export default function CourseTaskScreen({ route, navigation }) {
             syncing={syncing}
             onFormSubmit={attemptSubmit}
             onBack={() => navigation.goBack()}
+            footer={<TaskNavButtons prev={prev} next={next} onPrev={goPrev} onNext={goNext} />}
           />
         </KeyboardAvoidingView>
       </Page>
@@ -1910,6 +1911,11 @@ export default function CourseTaskScreen({ route, navigation }) {
 
           {!done || editing ? (
             <>
+              {/* 100BM practice screens submit from inside the form; Previous / Next task sit under it
+                  even before submitting, so she can move on (or back) without the old header "Skip". */}
+              {isBmStitchPracticeTask ? (
+                <TaskNavButtons prev={prev} next={next} onPrev={goPrev} onNext={goNext} marginTop={4} />
+              ) : null}
               {!canAddAnotherFile ? (
                 isUploadTask && picked ? (
                   <UploadProgressButton
