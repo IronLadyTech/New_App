@@ -1538,9 +1538,11 @@ export default function CourseTaskScreen({ route, navigation }) {
 
         {videoUri &&
         type !== TASK_TYPES.WATCH_ONLY &&
+        {/* Brand Creation / Imperfect Brand Video: the session box below already holds this video. */}
         !isBmStitchPracticeTask &&
         taskId !== 'lep-resume-linkedin' &&
         taskId !== 'lep-resume-template-study' ? (
+        !isBrandVideoRecordTask &&
           <View style={{ marginTop: 18 }}>
             <ILText role="label" color={G.ink} style={{ marginBottom: 8 }}>
               {lepTaskWatchLabel(taskId)}

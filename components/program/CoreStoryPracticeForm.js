@@ -74,18 +74,6 @@ function SessionRecordingCard({ videoPoster, onWatch, onSkipVideo }) {
             </ILText>
           </View>
         </View>
-        <View
-          style={{
-            paddingHorizontal: 8,
-            paddingVertical: 4,
-            borderRadius: 999,
-            backgroundColor: 'rgba(255,255,255,0.15)',
-          }}
-        >
-          <ILText role="label" color="#FFFFFF" style={{ fontSize: 10 }}>
-            Optional
-          </ILText>
-        </View>
       </View>
       <ILText role="bodySm" color={IL_BRAND_ACCENT} style={{ fontSize: 12, lineHeight: 17, marginTop: 8 }}>
         Watch the session recording first, or skip the video and complete your 3 stories right away.
