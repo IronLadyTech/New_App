@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import Reanimated, {
@@ -39,6 +40,8 @@ const EASE = Easing.bezier(0.3, 0.8, 0.3, 1);
  *
  * @param {number} plays how many times it plays each time the screen comes into view
  * @param {boolean} paused true while something else is open over it (a menu, a sheet)
+ * @param {string} playOnceKey when set, it plays only the first time ever on this phone (saved
+ *   under this key); after that it rests as the round button until tapped
  */
 export default function StretchBarFab({
   title,
@@ -50,6 +53,7 @@ export default function StretchBarFab({
   accessibilityLabel,
   accessibilityState,
   plays = 2,
+  playOnceKey = null,
   paused = false,
   // Red with a white ring: it has to read on the cream page, on the teal hero and next to the
   // teal tab bar. Teal on teal (and a pale disc on cream) all but disappeared.
@@ -63,6 +67,17 @@ export default function StretchBarFab({
   const open = useSharedValue(0);
   const wipe = useSharedValue(0);
   const timer = useRef(null);
+  // null = still reading whether it already played on this phone.
+  const [playedBefore, setPlayedBefore] = useState(playOnceKey ? null : false);
+  useEffect(() => {
+    if (!playOnceKey) return;
+    AsyncStorage.getItem(playOnceKey)
+      .then((v) => setPlayedBefore(v === '1'))
+      .catch(() => setPlayedBefore(true));
+  }, [playOnceKey]);
+  const playsNow = playedBefore === false ? plays : 0;
+  // Played once already in this visit to the app (the key is saved): not again on refocus.
+  const playedOnce = useRef(false);
 
   useEffect(() => {
     const stop = () => {
@@ -73,11 +88,15 @@ export default function StretchBarFab({
       open.value = withTiming(0, { duration: 180 });
       wipe.value = 0;
     };
-    if (!focused || paused || reduceMotion || plays < 1) {
+    if (!focused || paused || reduceMotion || playsNow < 1 || (playOnceKey && playedOnce.current)) {
       stop();
       return undefined;
     }
-    let left = plays;
+    let left = playsNow;
+    if (playOnceKey) {
+      playedOnce.current = true;
+      AsyncStorage.setItem(playOnceKey, '1').catch(() => {});
+    }
     const playOnce = () => {
       left -= 1;
       wipe.value = 0;
@@ -105,7 +124,7 @@ export default function StretchBarFab({
     if (left > 0) timer.current = setInterval(playOnce, PLAY_MS);
     return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focused, paused, reduceMotion, plays]);
+  }, [focused, paused, reduceMotion, playsNow]);
 
   const boxStyle = useAnimatedStyle(() => ({
     width: STRETCH_FAB + (fullW - STRETCH_FAB) * open.value,
