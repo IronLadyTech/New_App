@@ -12,7 +12,6 @@ import { OutlineCta, RedCta } from '../../screens/lep/LepBits';
 import CoreStorySessionBridge from './CoreStorySessionBridge';
 import {
   CORE_STORY_ARC_FIELDS,
-  CORE_STORY_GROUPS,
   CORE_STORY_GUIDANCE,
   coreStoryDisplayTitle,
   coreStoryFieldKey,
@@ -68,7 +67,7 @@ function SessionRecordingCard({ videoPoster, onWatch, onSkipVideo }) {
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <ILText role="label" color={IL_BRAND_ACCENT} style={{ fontSize: 11 }}>
-              Session Recording · Optional
+              Session Recording
             </ILText>
             <ILText role="label" color="#FFFFFF" style={{ fontFamily: IL_FONTS.semibold, fontSize: 14, marginTop: 2 }}>
               {SESSION_REC_TITLE}
@@ -404,55 +403,27 @@ export default function CoreStoryPracticeForm({
           </View>
         </View>
 
-        {CORE_STORY_GROUPS.map((group, gi) => {
-          const specs = CORE_STORY_ARC_FIELDS.filter((f) => f.group === group.id);
-          const inRow = group.id === 'setup';
-          return (
-            <View
-              key={group.id}
-              style={
-                gi === 0
-                  ? { marginTop: 8 }
-                  : { marginTop: 18, paddingTop: 16, borderTopWidth: 1, borderTopColor: G.line }
-              }
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <View
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 12,
-                    backgroundColor: G.dark,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <ILText role="label" color="#FFFFFF" style={{ fontSize: 12 }}>
-                    {gi + 1}
-                  </ILText>
-                </View>
-                <ILText role="label" color={G.ink} style={{ fontFamily: IL_FONTS.bold, fontSize: 15 }}>
-                  {group.title}
-                </ILText>
-              </View>
-              <ILText role="bodySm" color={G.meta} style={{ fontSize: 13, lineHeight: 18, marginTop: 4, marginLeft: 34 }}>
-                {group.help}
-              </ILText>
-              <View style={inRow ? { flexDirection: 'row', gap: 10 } : null}>
-                {specs.map((spec) => (
-                  <View key={spec.suffix} style={inRow ? { flex: 1 } : null}>
-                    <StoryInput
-                      spec={spec}
-                      value={form[coreStoryFieldKey(activeStory, spec.suffix)]}
-                      onChange={(v) => setField(activeStory, spec.suffix, v)}
-                      onFocus={onInputFocus}
-                    />
-                  </View>
-                ))}
-              </View>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {CORE_STORY_ARC_FIELDS.filter((f) => f.group === 'setup').map((spec) => (
+            <View key={spec.suffix} style={{ flex: 1 }}>
+              <StoryInput
+                spec={spec}
+                value={form[coreStoryFieldKey(activeStory, spec.suffix)]}
+                onChange={(v) => setField(activeStory, spec.suffix, v)}
+                onFocus={onInputFocus}
+              />
             </View>
-          );
-        })}
+          ))}
+        </View>
+        {CORE_STORY_ARC_FIELDS.filter((f) => f.group !== 'setup').map((spec) => (
+          <StoryInput
+            key={spec.suffix}
+            spec={spec}
+            value={form[coreStoryFieldKey(activeStory, spec.suffix)]}
+            onChange={(v) => setField(activeStory, spec.suffix, v)}
+            onFocus={onInputFocus}
+          />
+        ))}
       </View>
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, alignItems: 'stretch' }}>

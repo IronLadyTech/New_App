@@ -9,12 +9,6 @@ export const CORE_STORY_HINT_TITLES = {
 export const CORE_STORY_GUIDANCE =
   'Write three stories from your career. Each one follows the same seven steps, from the problem you faced to the proof that it worked.';
 
-/** The seven steps, shown in three blocks so the form reads as a story, not a list of boxes. */
-export const CORE_STORY_GROUPS = [
-  { id: 'setup', title: 'The setup', help: 'Name the story and when it happened.' },
-  { id: 'story', title: 'The story', help: 'What was wrong, how you came in, and what you did.' },
-  { id: 'proof', title: 'The proof', help: 'What changed, and how others know it.' },
-];
 
 export const CORE_STORY_ARC_FIELDS = [
   { suffix: 'Title', group: 'setup', label: 'Heading', singleLine: true, placeholder: 'A short title' },
