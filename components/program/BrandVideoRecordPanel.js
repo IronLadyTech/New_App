@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
@@ -7,7 +7,8 @@ import { G, af } from '../../constants/guestTheme';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { getVideoPoster } from '../../constants/preworkThumbs';
 import { resolveTaskVideoUrl } from '../../utils/resolveVideoUrl';
-import PracticeVideo from './PracticeVideo';
+import CoreStorySessionBridge from './CoreStorySessionBridge';
+import { BRAND_VIDEO_RECORD_BRIDGE_COPY } from '../../constants/bmPracticeBridgeCopy';
 import { SessionRecordingCard } from './MilestoneTablePracticeForm';
 
 const WHITE_MUTED = 'rgba(255,255,255,0.72)';
@@ -133,7 +134,7 @@ export default function BrandVideoRecordPanel({ kicker, title, hint, onRecord, o
 export function BrandVideoSessionBox({ task, fallbackTask, programId }) {
   const [uri, setUri] = useState('');
   const [sourceId, setSourceId] = useState('');
-  const [mode, setMode] = useState('card'); // card | watching | skipped
+  const [mode, setMode] = useState('card'); // card | watching | skipped | done
 
   useEffect(() => {
     let alive = true;
@@ -157,32 +158,43 @@ export function BrandVideoSessionBox({ task, fallbackTask, programId }) {
   if (!uri) return null;
   const poster = getVideoPoster({ taskId: sourceId, uri });
 
-  if (mode === 'skipped') {
-    return (
-      <Pressable
-        onPress={() => setMode('watching')}
-        accessibilityRole="button"
-        style={{ marginTop: 8, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}
-      >
-        <MaterialIcons name="play-circle-outline" size={20} color={G.dark} />
-        <ILText role="label" color={G.dark} style={{ fontSize: 14 }}>
-          Session video skipped · Watch anytime
-        </ILText>
-      </Pressable>
-    );
-  }
+  // Watch Session opens the session screen, as on Core Story: glass header, the video,
+  // the two steps and "Done watching" / "Skip video".
+  const sessionScreen = (
+    <Modal
+      visible={mode === 'watching'}
+      animationType="slide"
+      statusBarTranslucent
+      onRequestClose={() => setMode('card')}
+    >
+      <ScrollView style={{ flex: 1, backgroundColor: '#FAF9F2' }} showsVerticalScrollIndicator={false}>
+        <CoreStorySessionBridge
+          taskId={sourceId}
+          videoUri={uri}
+          videoPoster={poster}
+          copy={BRAND_VIDEO_RECORD_BRIDGE_COPY}
+          trackKeyPrefix="brand-video-bridge"
+          onBack={() => setMode('card')}
+          onContinueWatched={() => setMode('done')}
+          onContinueSkipped={() => setMode('skipped')}
+        />
+      </ScrollView>
+    </Modal>
+  );
 
-  if (mode === 'watching') {
+  if (mode === 'skipped' || mode === 'done') {
+    const watched = mode === 'done';
     return (
-      <View style={{ marginTop: 8 }}>
-        <PracticeVideo uri={uri} poster={poster} trackKey={`${programId}:${sourceId}`} autoPlay />
+      <View>
+        {sessionScreen}
         <Pressable
-          onPress={() => setMode('skipped')}
+          onPress={() => setMode('watching')}
           accessibilityRole="button"
-          style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+          style={{ marginTop: 8, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}
         >
-          <ILText role="label" color={G.meta} style={{ fontSize: 13 }}>
-            Hide video
+          <MaterialIcons name={watched ? 'check-circle' : 'play-circle-outline'} size={20} color={G.dark} />
+          <ILText role="label" color={G.dark} style={{ fontSize: 14 }}>
+            {watched ? 'Session watched · Rewatch' : 'Session video skipped · Watch anytime'}
           </ILText>
         </Pressable>
       </View>
@@ -191,6 +203,7 @@ export function BrandVideoSessionBox({ task, fallbackTask, programId }) {
 
   return (
     <View style={{ marginTop: 8 }}>
+      {sessionScreen}
       <SessionRecordingCard
         title="Core Brand Video Session"
         videoPoster={poster}

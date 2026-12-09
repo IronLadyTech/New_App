@@ -45,3 +45,16 @@ export const BRAND_VIDEO_BRIDGE_COPY = {
   connectedName: 'Core Brand Video Script',
   connectedMeta: '4 parts · ~15 min',
 };
+
+/** Brand Creation Video: the session screen opened from its recording box. */
+export const BRAND_VIDEO_RECORD_BRIDGE_COPY = {
+  sessionKicker: 'Session 1 · Brand Creation Video',
+  sessionRecordingTitle: 'Core Brand Video Session',
+  step1Title: 'Watch Session 1 Recording (Optional)',
+  step1Body: 'See how the introduction, key stories and future vision become a 2 to 3 minute video.',
+  step2Title: 'Record Your Brand Video',
+  step2Body: 'Read your script on the teleprompter, then record with the camera or upload a video.',
+  connectedKicker: 'Connected Task · Video · Prep 3',
+  connectedName: 'Brand Creation Video',
+  connectedMeta: '2 to 3 min · record or upload',
+};
