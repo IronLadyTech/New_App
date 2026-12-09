@@ -57,7 +57,7 @@ import BrandVideoTeleprompter, {
   BRAND_SCRIPT_TASK_ID,
   TELEPROMPTER_TASK_IDS,
 } from '../../components/program/BrandVideoTeleprompter';
-import BrandVideoRecordPanel, { BrandVideoSessionBox } from '../../components/program/BrandVideoRecordPanel';
+import BrandVideoRecordPanel, { BrandVideoAboutBox, BrandVideoSessionBox } from '../../components/program/BrandVideoRecordPanel';
 import EditableTemplateForm, {
   isGenericTemplateComplete,
 } from '../../components/program/EditableTemplateForm';
@@ -1689,10 +1689,11 @@ export default function CourseTaskScreen({ route, navigation }) {
                   fallbackTask={courseTask(programId, BRAND_SCRIPT_TASK_ID)}
                   programId={programId}
                 />
+                <BrandVideoAboutBox description={task.description} />
                 <BrandVideoRecordPanel
                   kicker={[task.kind, task.week].filter(Boolean).join(' · ')}
                   title={task.title}
-                  hint={task.description}
+                  hint="Your phone's camera opens. Imperfect is fine."
                   onRecord={Platform.OS !== 'web' ? () => pickFile('camera') : null}
                   onUpload={() => pickFile('library')}
                 />

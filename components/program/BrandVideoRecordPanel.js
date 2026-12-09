@@ -22,7 +22,7 @@ const WHITE_MUTED = 'rgba(255,255,255,0.72)';
  */
 export default function BrandVideoRecordPanel({ kicker, title, hint, onRecord, onUpload }) {
   return (
-    <View style={{ marginTop: 8, borderRadius: 20, backgroundColor: G.dark, padding: 16, overflow: 'hidden' }}>
+    <View style={{ marginTop: 12, borderRadius: 20, backgroundColor: G.dark, padding: 16, overflow: 'hidden' }}>
       <ILText role="eyebrow" color={WHITE_MUTED} style={[af, { fontSize: 11 }]}>
         {kicker}
       </ILText>
@@ -211,6 +211,54 @@ export function BrandVideoSessionBox({ task, fallbackTask, programId }) {
         onWatch={() => setMode('watching')}
         onSkipVideo={() => setMode('skipped')}
       />
+    </View>
+  );
+}
+
+/**
+ * "About this task": what the video is and the three steps, in the same cream box as the
+ * Core Brand Video Script task.
+ */
+export function BrandVideoAboutBox({ description }) {
+  const steps = [
+    'Read your script on the teleprompter below, once or twice, out loud.',
+    'Tap Record video, or upload a video you have already made.',
+    'Tap Submit video at the bottom.',
+  ];
+  return (
+    <View
+      style={{
+        marginTop: 12,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: '#E4E1C8',
+        backgroundColor: '#F7F6E4',
+        padding: 14,
+      }}
+    >
+      <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
+        About this task · 2 to 3 min video
+      </ILText>
+      <ILText role="title" color={G.dark} style={{ marginTop: 6, fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}>
+        Record your brand video
+      </ILText>
+      {description ? (
+        <ILText role="bodySm" color={G.dark} style={{ fontSize: 14, lineHeight: 20, marginTop: 6 }}>
+          {description}
+        </ILText>
+      ) : null}
+      {steps.map((t, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: i ? 8 : 12 }}>
+          <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: G.dark, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+            <ILText role="label" color="#FFFFFF" style={{ fontSize: 12 }}>
+              {i + 1}
+            </ILText>
+          </View>
+          <ILText role="bodySm" color={G.ink} style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>
+            {t}
+          </ILText>
+        </View>
+      ))}
     </View>
   );
 }
