@@ -366,7 +366,7 @@ export const COURSE_TASKS = {
       title: "Resume Template and Samples",
       type: TASK_TYPES.FILE_UPLOAD,
       kind: "Assignment",
-      description: "Watch the session video and study the sample resume template, then write your resume in the Iron Lady format and upload it here.",
+      description: "Watch the session video, then write your resume and upload it here.",
       week: "Week 2",
     },
     {

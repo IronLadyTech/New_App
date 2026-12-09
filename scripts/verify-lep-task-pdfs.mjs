@@ -36,7 +36,6 @@ const MATERIALS = {
   'lep-day2-assignment': [{ label: '(batch CMS PDF only)', cmsOnly: true }],
   'lep-day4-roadmap-sample': [{ label: 'League roadmap sample', url: `${LEP_HOST}/league-roadmap-sample.pdf` }],
   'lep-day4-roadmap': [{ label: 'League roadmap sample', url: `${LEP_HOST}/league-roadmap-sample.pdf` }],
-  'lep-resume-template-study': [{ label: 'Resume template', url: `${LEP_HOST}/resume-template.pdf` }],
   'lep-day5-instructions': [{ label: 'Shameless Pitch Instructions', url: `${LEP_HOST}/shameless-pitch-instructions.pdf` }],
   'lep-day6-guiding-stars': [
     { label: 'Guiding Stars Poster', url: 'https://lmsironlady-app.web.app/templates/lep/guiding-stars.pdf' },

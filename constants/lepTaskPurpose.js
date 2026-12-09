@@ -121,7 +121,7 @@ export const LEP_TASK_PURPOSE = {
   },
   'lep-resume-template-study': {
     why: 'Format and impact matter as much as content.',
-    gain: 'Your resume in the Iron Lady format, uploaded and ready to send anywhere.',
+    gain: 'Your resume, uploaded and ready to send anywhere.',
   },
   'lep-resume-bootcamp': {
     why: 'Job transitions need a sharper toolkit.',

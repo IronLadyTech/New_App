@@ -93,13 +93,7 @@ export const LEP_RESOURCES = {
       url: lepDoc('league-roadmap-sample.pdf'),
     },
   },
-  'lep-resume-template-study': {
-    readingDocument: {
-      label: 'Sample Resume Template',
-      url: lepDoc('resume-template.pdf'),
-      allowDownload: true,
-    },
-  },
+  'lep-resume-template-study': {},
   'lep-resume-linkedin': {},
   'lep-day5-instructions': {
     readingDocument: {

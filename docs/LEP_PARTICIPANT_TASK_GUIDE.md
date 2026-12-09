@@ -167,7 +167,7 @@ Typical due messaging: complete before **Tuesday Completion & Review** after the
 | Task | Type | What you do |
 |------|------|-------------|
 | Build your LinkedIn Profile | **External link** | Update headline/summary; paste profile URL in app |
-| Resume Template and Samples | **Read / download** | Study Iron Lady resume format |
+| Resume Template and Samples | **Watch + upload** | Watch the session, write and upload your resume |
 | Jobseekers Bootcamp | **Watch / resource** | Extra career support (if in your batch) |
 | Prepare your Resume | **Upload** | Resume file using template |
 | Shameless Pitch — Preparation | **Read (PDF)** | Instructions before you record |
