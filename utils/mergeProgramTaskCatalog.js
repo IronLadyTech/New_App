@@ -7,8 +7,21 @@ const RETIRED_TASK_IDS = new Set(['lep-photo-nsdc']);
  * stale admin type (e.g. "checklist") would leave a task that can never be submitted.
  * The admin's title, dates, order and links still apply.
  */
+/** Documents taken out of the program; hidden even if a Firestore task still links them. */
+const RETIRED_DOC_RE = /resume[- ]template/i;
+
+export function isRetiredDocLink(l) {
+  return RETIRED_DOC_RE.test(`${l?.url || ''} ${l?.label || ''}`);
+}
+
+function dropRetiredLinks(links) {
+  if (!Array.isArray(links)) return links;
+  return links.filter((l) => !isRetiredDocLink(l));
+}
+
 function mergeOne(staticTask, remoteTask) {
   const merged = { ...(staticTask || {}), ...remoteTask, id: remoteTask.id };
+  if (merged.resourceLinks) merged.resourceLinks = dropRetiredLinks(merged.resourceLinks);
   if (staticTask?.templateId && remoteTask.type && remoteTask.type !== staticTask.type) {
     merged.type = staticTask.type;
     merged.templateId = staticTask.templateId;

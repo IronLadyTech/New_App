@@ -6,6 +6,7 @@ import {
   urlLooksLikePdf,
 } from './taskDocumentUri';
 import { isBatchCalendarMaterial, shouldDropCmsMaterialLink } from './taskMaterialFilters';
+import { isRetiredDocLink } from './mergeProgramTaskCatalog';
 
 export function normalizeCmsMaterialLink(row) {
   if (!row?.url) return null;
@@ -153,7 +154,7 @@ export function mergeCmsIntoTask(task, rawCmsLinks, taskId) {
     merged.readingDocument?.url,
     ...(merged.resourceLinks || []).map((l) => l?.url),
   ].filter(Boolean);
-  const cms = dropDuplicateMaterialLinks(cmsLinks, existingUrls);
+  const cms = dropDuplicateMaterialLinks(cmsLinks, existingUrls).filter((l) => !isRetiredDocLink(l));
   if (!cms.length) return merged;
   return { ...merged, resourceLinks: [...(merged.resourceLinks || []), ...cms] };
 }
