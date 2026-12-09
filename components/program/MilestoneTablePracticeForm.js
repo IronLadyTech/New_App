@@ -35,7 +35,8 @@ const SURFACE_DIM = '#FAF9F2';
 const CONTENT_PAD = 16;
 const SESSION_REC_TITLE = MILESTONE_TABLE_BRIDGE_COPY.sessionRecordingTitle;
 
-function SessionRecordingCard({ videoPoster, hint, onWatch, onSkipVideo }) {
+/** Shared with the Core Brand Video Script screen. */
+export function SessionRecordingCard({ videoPoster, hint, onWatch, onSkipVideo, title = SESSION_REC_TITLE }) {
   return (
     <View style={{ backgroundColor: G.dark, borderRadius: 12, padding: CONTENT_PAD, marginBottom: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -51,7 +52,7 @@ function SessionRecordingCard({ videoPoster, hint, onWatch, onSkipVideo }) {
               Session Recording
             </ILText>
             <ILText role="label" color="#FFFFFF" style={{ fontFamily: IL_FONTS.semibold, fontSize: 14, marginTop: 2 }}>
-              {SESSION_REC_TITLE}
+              {title}
             </ILText>
           </View>
         </View>

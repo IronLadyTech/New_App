@@ -1346,6 +1346,13 @@ export default function CourseTaskScreen({ route, navigation }) {
             onFormSubmit={attemptSubmit}
             onBack={() => navigation.goBack()}
             footer={<TaskNavButtons prev={prev} next={next} onPrev={goPrev} onNext={goNext} />}
+            videoUri={videoUri}
+            videoPoster={videoPoster}
+            watchMax={watchMax}
+            watchUntracked={watchUntracked}
+            onWatchStart={() => setWatchStarted(true)}
+            onWatchProgress={(f) => setWatchMax((m) => Math.max(m || 0, f))}
+            onMarkWatched={() => setWatchMax(1)}
           />
         </KeyboardAvoidingView>
       </Page>

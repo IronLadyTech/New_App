@@ -29,3 +29,19 @@ export const MILESTONE_TABLE_BRIDGE_COPY = {
   connectedName: 'Milestone Table Practice Session',
   connectedMeta: '4 timelines · ~15 min',
 };
+
+export const BRAND_VIDEO_BRIDGE_COPY = {
+  sessionKicker: 'Session 1',
+  practiceKicker: '100 Board Members · Session 1',
+  practiceTitle: 'Core Brand Video Script',
+  sessionRecordingTitle: 'Core Brand Video Session',
+  sessionHint:
+    'Watch the session recording first, or skip the video and write your script right away.',
+  step1Title: 'Watch Session 1 Recording (Optional)',
+  step1Body: 'See how the introduction, key stories and future vision fit together, or go straight to the script.',
+  step2Title: 'Complete Core Brand Video Script',
+  step2Body: 'Write your introduction, three key stories and future vision, then submit.',
+  connectedKicker: 'Connected Task · Form · Session 1',
+  connectedName: 'Core Brand Video Script',
+  connectedMeta: '4 parts · ~15 min',
+};

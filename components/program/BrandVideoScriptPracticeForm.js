@@ -1,7 +1,18 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GlassBackBar } from '../il/GlassHeader';
+import Pressable from '../il/Press';
+import CoreStorySessionBridge from './CoreStorySessionBridge';
+import { SessionRecordingCard } from './MilestoneTablePracticeForm';
+import { BRAND_VIDEO_BRIDGE_COPY } from '../../constants/bmPracticeBridgeCopy';
+import {
+  clearMilestoneSkipped,
+  clearMilestoneStarted,
+  readMilestoneSkipped,
+  writeMilestoneSkipped,
+  writeMilestoneStarted,
+} from '../../utils/milestoneSessionStorage';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
@@ -95,6 +106,9 @@ function ScriptField({ field, value, onChange, onFocus }) {
   );
 }
 
+/** Short names so four tabs fit on a phone. */
+const PART_TAB_LABELS = ['Intro', 'Stories', 'Vision', 'Review'];
+
 export default function BrandVideoScriptPracticeForm({
   taskId,
   form,
@@ -104,10 +118,47 @@ export default function BrandVideoScriptPracticeForm({
   syncing = false,
   onBack,
   footer = null,
+  videoUri = '',
+  videoPoster = null,
+  watchMax = 0,
+  watchUntracked = false,
+  onWatchStart,
+  onWatchProgress,
+  onMarkWatched,
 }) {
   const insets = useSafeAreaInsets();
   const [stepIndex, setStepIndex] = useState(0);
   const [draftSavedAt, setDraftSavedAt] = useState(null);
+  const [bridgeOpen, setBridgeOpen] = useState(false);
+  const [videoSkipped, setVideoSkipped] = useState(false);
+
+  // The Session 1 recording, the same way Core Story and Milestone Table show theirs.
+  const hasVideo = Boolean(String(videoUri || '').trim());
+  const videoWatched = watchMax >= 0.9 || watchUntracked;
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const skipped = await readMilestoneSkipped(taskId);
+      if (!alive) return;
+      if (!hasVideo) await writeMilestoneStarted(taskId);
+      setVideoSkipped(skipped);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [taskId, hasVideo]);
+  const enterPractice = useCallback(
+    async ({ skipped, markWatched } = {}) => {
+      if (markWatched && onMarkWatched) onMarkWatched();
+      if (skipped) {
+        await writeMilestoneSkipped(taskId);
+        setVideoSkipped(true);
+      }
+      await writeMilestoneStarted(taskId);
+      setBridgeOpen(false);
+    },
+    [onMarkWatched, taskId]
+  );
 
   const steps = BRAND_VIDEO_SCRIPT_WIZARD;
   const activeStep = steps[stepIndex];
@@ -153,6 +204,29 @@ export default function BrandVideoScriptPracticeForm({
     [onReview, form]
   );
 
+  if (bridgeOpen) {
+    return (
+      <ScrollView style={{ flex: 1, backgroundColor: SURFACE_DIM }}>
+        <CoreStorySessionBridge
+          taskId={taskId}
+          videoUri={videoUri}
+          videoPoster={videoPoster}
+          copy={BRAND_VIDEO_BRIDGE_COPY}
+          trackKeyPrefix="brand-script-bridge"
+          onBack={() => setBridgeOpen(false)}
+          onWatchStart={onWatchStart}
+          onWatchProgress={onWatchProgress}
+          onContinueWatched={() => enterPractice({ markWatched: true })}
+          onContinueSkipped={() => enterPractice({ skipped: true })}
+        />
+      </ScrollView>
+    );
+  }
+
+  const showWatchedBar = hasVideo && videoWatched && !videoSkipped;
+  const showSkippedBar = hasVideo && videoSkipped && !videoWatched;
+  const showSessionCard = hasVideo && !videoSkipped && !videoWatched;
+
   return (
     <View style={{ flex: 1, backgroundColor: SURFACE_DIM }}>
       {/* Same glass back bar as the other 100BM practice screens. Which part she is on is in
@@ -173,6 +247,80 @@ export default function BrandVideoScriptPracticeForm({
         contentContainerStyle={{ paddingHorizontal: CONTENT_PAD, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 8) + 16 }}
         showsVerticalScrollIndicator={false}
       >
+        {showSessionCard ? (
+          <SessionRecordingCard
+            title={BRAND_VIDEO_BRIDGE_COPY.sessionRecordingTitle}
+            videoPoster={videoPoster}
+            hint={BRAND_VIDEO_BRIDGE_COPY.sessionHint}
+            onWatch={() => setBridgeOpen(true)}
+            onSkipVideo={async () => {
+              await writeMilestoneSkipped(taskId);
+              setVideoSkipped(true);
+            }}
+          />
+        ) : null}
+        {showWatchedBar || showSkippedBar ? (
+          <Pressable
+            onPress={async () => {
+              if (showSkippedBar) {
+                await clearMilestoneSkipped(taskId);
+                await clearMilestoneStarted(taskId);
+                setVideoSkipped(false);
+              }
+              setBridgeOpen(true);
+            }}
+            accessibilityRole="button"
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: BORDER, backgroundColor: '#F7F6E4', marginBottom: 12 }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              {showWatchedBar ? <MaterialIcons name="check-circle" size={20} color="#10b981" /> : null}
+              <ILText role="label" color={G.dark} style={{ fontSize: 13 }}>
+                {showWatchedBar ? 'Session 1 Recording · Watched' : 'Session Recording skipped'}
+              </ILText>
+            </View>
+            <ILText role="label" color={G.cta} style={{ fontSize: 12 }}>
+              {showWatchedBar ? 'Rewatch' : 'Watch anytime'}
+            </ILText>
+          </Pressable>
+        ) : null}
+
+        {/* Every part is one tap away, so she can go back to Part 1 at any time. */}
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: 4,
+            padding: 4,
+            borderRadius: 12,
+            backgroundColor: '#EAE8DC',
+            borderWidth: 1,
+            borderColor: BORDER,
+            marginBottom: 12,
+          }}
+        >
+          {steps.map((st, i) => (
+            <Pressable
+              key={st.step}
+              onPress={() => setStepIndex(i)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: stepIndex === i }}
+              accessibilityLabel={`Part ${i + 1}: ${st.title}`}
+              style={{
+                flex: 1,
+                minHeight: 44,
+                borderRadius: 10,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: 2,
+                backgroundColor: stepIndex === i ? G.dark : 'transparent',
+              }}
+            >
+              <ILText role="label" color={stepIndex === i ? '#FFFFFF' : G.dark} numberOfLines={1} style={{ fontSize: 12 }}>
+                {PART_TAB_LABELS[i] || `Part ${i + 1}`}
+              </ILText>
+            </Pressable>
+          ))}
+        </View>
+
         <View
           style={{
             borderRadius: 12,

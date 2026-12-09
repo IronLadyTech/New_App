@@ -78,6 +78,13 @@ export default function EditableTemplateForm({
         syncing={syncing}
         onBack={onBack}
         footer={footer}
+        videoUri={videoUri}
+        videoPoster={videoPoster}
+        watchMax={watchMax}
+        watchUntracked={watchUntracked}
+        onWatchStart={onWatchStart}
+        onWatchProgress={onWatchProgress}
+        onMarkWatched={onMarkWatched}
       />
     );
   }
