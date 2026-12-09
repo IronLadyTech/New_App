@@ -283,7 +283,10 @@ export default function MilestoneTablePracticeForm({
           />
         ) : null}
 
-        <ILText role="bodySm" color={G.meta} style={{ fontSize: 13, lineHeight: 18, marginBottom: 10 }}>
+        <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.display, fontSize: 21, lineHeight: 27 }}>
+          Your milestone table
+        </ILText>
+        <ILText role="bodySm" color={G.meta} style={{ fontSize: 14, lineHeight: 20, marginTop: 4, marginBottom: 14 }}>
           {MILESTONE_TABLE_GUIDANCE}
         </ILText>
 
