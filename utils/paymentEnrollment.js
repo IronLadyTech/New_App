@@ -1,4 +1,4 @@
-import { PAYMENT_STATUS, REGISTRATION_FEE, getProgramEntry } from '../constants/programs';
+import { BM100_FEES, PAYMENT_STATUS, REGISTRATION_FEE, getProgramEntry } from '../constants/programs';
 import { resolveCmsBatchSessions } from './cmsBatchSessions';
 import { lepFirstName, lepFullName } from './lepState';
 import { buildLepBatchSessions } from './lepBatchSchedule';
@@ -8,6 +8,7 @@ import {
   learnerProgramDates,
   programPaymentStatus,
   resolveCourseFee,
+  bm100CourseFee,
   zohoCourseFee,
   zohoPaymentDetail,
   zohoRegistrationAmount,
@@ -240,9 +241,17 @@ export function buildPaymentEnrollmentView(
   const access = accessRow(profile, pid);
   const payStatus = programPaymentStatus(profile, pid);
 
-  const courseFee = resolveCourseFee(profile, pid);
+  const recordedCourseFee = resolveCourseFee(profile, pid);
+  // 100BM: Zoho has no course fee field yet, so the standard price stands in
+  // (₹10,000 + ₹44,500 fresh from LEP, ₹10,000 + ₹57,500 direct). A balance the team saved
+  // (a discount, say) still wins: it is what the server charges.
+  const bmStandardFee =
+    recordedCourseFee == null &&
+    pid === '100bm' &&
+    parseInr(access.programBalance ?? access.balanceDue ?? access.balanceAmount) == null;
+  const courseFee = bmStandardFee ? bm100CourseFee(profile) : recordedCourseFee;
   const quote = pitchedBalanceQuote(profile, pid);
-  const feePaid = parseInr(access.feePaid) ?? 0;
+  const recordedFeePaid = parseInr(access.feePaid) ?? 0;
   const recordedBalance =
     access.programBalance ?? access.balanceDue ?? access.balanceAmount ?? null;
 
@@ -251,6 +260,7 @@ export function buildPaymentEnrollmentView(
     parseInr(access.registrationAmount) ??
     parseInr(profile?.registrationFee) ??
     zohoRegistrationAmount(profile, pid);
+  if (bmStandardFee && registrationFee == null) registrationFee = BM100_FEES.registration;
 
   // A pitch below the registration receipt is the balance, not a replacement receipt.
   if (quote == null && courseFee != null) {
@@ -262,6 +272,10 @@ export function buildPaymentEnrollmentView(
   }
 
   const regPaid = registrationFeePaid(profile, pid);
+  // With the standard 100BM price, a paid registration counts as ₹10,000 paid even when the
+  // amount itself was not synced, so the balance shows ₹44,500 / ₹57,500, not the whole fee.
+  const feePaid =
+    bmStandardFee && regPaid ? Math.max(recordedFeePaid, registrationFee) : recordedFeePaid;
   const fullyPaidInApp = programmeBalancePaid(profile, pid);
   const balanceCleared =
     quote == null &&

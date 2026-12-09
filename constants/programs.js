@@ -64,6 +64,16 @@ export const REGISTRATION_FEE = {
   mbw: 8999,
 };
 
+/**
+ * 100 Board Members fee (INR): registration + programme balance. The balance is lower for a
+ * learner coming fresh from LEP. Used until Zoho has a 100BM course fee for her.
+ */
+export const BM100_FEES = {
+  registration: 10000,
+  balanceFreshLep: 44500, // total 54,500
+  balanceDirect: 57500, // total 67,500
+};
+
 export const PAYMENT_STATUS = {
   UNPAID: 'unpaid',
   REGISTER: 'register',

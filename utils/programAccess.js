@@ -1,6 +1,7 @@
 import {
   PROGRAM_JOURNEY,
   PAYMENT_STATUS,
+  BM100_FEES,
   getProgramEntry,
 } from '../constants/programs';
 
@@ -729,6 +730,20 @@ export function resolveCourseFee(profile, programId) {
   const fromZoho = zohoCourseFee(profile, pid);
   if (fromZoho != null) return fromZoho;
   return parseInrAmount(access.courseFee) ?? parseInrAmount(access.totalFee);
+}
+
+/** True when she has paid for LEP: she joins 100BM at the fresh-LEP price. */
+export function isFreshLepLearner(profile) {
+  const lep = profile?.programAccess?.lep;
+  return normalizePaymentStatus(lep?.paymentStatus) === PAYMENT_STATUS.PAID;
+}
+
+/** 100BM total: ₹10,000 + ₹44,500 (fresh LEP) or ₹10,000 + ₹57,500 (direct). */
+export function bm100CourseFee(profile) {
+  return (
+    BM100_FEES.registration +
+    (isFreshLepLearner(profile) ? BM100_FEES.balanceFreshLep : BM100_FEES.balanceDirect)
+  );
 }
 
 /** Zoho Leads registration amount, e.g. LEP Payment Amount 2999. */
