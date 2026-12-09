@@ -57,6 +57,7 @@ import BrandVideoTeleprompter, {
   BRAND_SCRIPT_TASK_ID,
   TELEPROMPTER_TASK_IDS,
 } from '../../components/program/BrandVideoTeleprompter';
+import BrandVideoRecordPanel, { BrandVideoSessionBox } from '../../components/program/BrandVideoRecordPanel';
 import EditableTemplateForm, {
   isGenericTemplateComplete,
 } from '../../components/program/EditableTemplateForm';
@@ -805,6 +806,8 @@ export default function CourseTaskScreen({ route, navigation }) {
   const isMilestoneTableTask = task?.templateId === 'delta';
   const isBrandVideoScriptTask = task?.templateId === 'brand-video-script';
   const isBmStitchPracticeTask = isCoreStoryTask || isMilestoneTableTask || isBrandVideoScriptTask;
+  /** Brand Creation Video: the Stitch record screen (title sits in the dark recording card). */
+  const isBrandVideoRecordTask = TELEPROMPTER_TASK_IDS.has(taskId) && task?.type === TASK_TYPES.VIDEO_RECORD;
   const videoPoster = getVideoPoster({ taskId, uri: videoUri });
   const lepInside =
     programId === PROGRAMS.LEP && task
@@ -1394,7 +1397,7 @@ export default function CourseTaskScreen({ route, navigation }) {
             paddingBottom: taskScrollBottomPad(insets, keyboardPad, LIQUID_TAB_PAD),
           }}
         >
-        {!isBmStitchPracticeTask ? (
+        {!isBmStitchPracticeTask && !isBrandVideoRecordTask ? (
           <>
             <ILText role="eyebrow" color={G.cta} style={[af, { marginTop: 8, fontSize: 10 }]}>
               {alumniPractice ? 'Alumni monthly practice' : task.kind}
@@ -1410,7 +1413,7 @@ export default function CourseTaskScreen({ route, navigation }) {
         ) : null}
         {alumniPractice ? <AlumniPracticeNote key={task.id} /> : null}
 
-        {(!(lepInside?.steps?.length) || task.formUrl) && task.description && !isBmStitchPracticeTask ? (
+        {(!(lepInside?.steps?.length) || task.formUrl) && task.description && !isBmStitchPracticeTask && !isBrandVideoRecordTask ? (
           <ILText role="body" color={G.body} style={{ marginTop: 10, fontSize: 15, lineHeight: 22 }}>
             {alumniPractice
               ? 'Use the same steps you did in LEP — update your answers for where you are now.'
@@ -1679,14 +1682,28 @@ export default function CourseTaskScreen({ route, navigation }) {
 
         {type === TASK_TYPES.VIDEO_RECORD ? (
           <View style={{ marginTop: 8 }}>
-            {TELEPROMPTER_TASK_IDS.has(taskId) ? (
-              <BrandVideoTeleprompter
-                programId={programId}
-                getTaskSubmission={getTaskSubmission}
-                onOpenScriptTask={() => nav.goCourseTask(programId, BRAND_SCRIPT_TASK_ID)}
-              />
+            {isBrandVideoRecordTask ? (
+              <>
+                <BrandVideoSessionBox
+                  task={task}
+                  fallbackTask={courseTask(programId, BRAND_SCRIPT_TASK_ID)}
+                  programId={programId}
+                />
+                <BrandVideoRecordPanel
+                  kicker={[task.kind, task.week].filter(Boolean).join(' · ')}
+                  title={task.title}
+                  hint={task.description}
+                  onRecord={Platform.OS !== 'web' ? () => pickFile('camera') : null}
+                  onUpload={() => pickFile('library')}
+                />
+                <BrandVideoTeleprompter
+                  programId={programId}
+                  getTaskSubmission={getTaskSubmission}
+                  onOpenScriptTask={() => nav.goCourseTask(programId, BRAND_SCRIPT_TASK_ID)}
+                />
+              </>
             ) : null}
-            {Platform.OS !== 'web' ? (
+            {Platform.OS !== 'web' && !isBrandVideoRecordTask ? (
               <PickCard
                 icon="videocam"
                 title="Record video"
@@ -1694,12 +1711,14 @@ export default function CourseTaskScreen({ route, navigation }) {
                 onPress={() => pickFile('camera')}
               />
             ) : null}
-            <PickCard
-              icon="video-library"
-              title="Choose from library"
-              sub="Pick a video already on this phone · up to 200 MB"
-              onPress={() => pickFile('library')}
-            />
+            {!isBrandVideoRecordTask ? (
+              <PickCard
+                icon="video-library"
+                title="Choose from library"
+                sub="Pick a video already on this phone · up to 200 MB"
+                onPress={() => pickFile('library')}
+              />
+            ) : null}
                         <SubmittedFilesList
               submission={getTaskSubmission(programId, taskId)}
               navigation={navigation}
