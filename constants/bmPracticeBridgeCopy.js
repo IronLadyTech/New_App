@@ -1,11 +1,11 @@
 export const CORE_STORY_BRIDGE_COPY = {
-  sessionKicker: 'Session 1 · Prep 1',
+  sessionKicker: '100 Board Members · Prep 1',
   practiceKicker: '100 Board Members · Prep 1',
   practiceTitle: 'Core Story Practice Session',
   sessionRecordingTitle: 'Core Story Session',
   sessionHint:
     'Watch the session recording first, or skip the video and complete your 3 stories right away.',
-  step1Title: 'Watch Session 1 Recording (Optional)',
+  step1Title: 'Watch Core Story Session (Optional)',
   step1Body: 'Learn the 7-part boardroom arc—or skip straight to the task if you already know it.',
   step2Title: 'Complete Core Story Practice Session',
   step2Body: 'Write your 3 core stories (Story 1, Story 2, Story 3) and submit for Prep 1.',
@@ -15,13 +15,13 @@ export const CORE_STORY_BRIDGE_COPY = {
 };
 
 export const MILESTONE_TABLE_BRIDGE_COPY = {
-  sessionKicker: 'Session 1 · Prep 2',
+  sessionKicker: '100 Board Members · Prep 2',
   practiceKicker: '100 Board Members · Prep 2',
   practiceTitle: 'Milestone Table Practice Session',
   sessionRecordingTitle: 'Milestone Table Session',
   sessionHint:
     'Watch the session recording first, or skip the video and complete your milestone table right away.',
-  step1Title: 'Watch Session 1 Recording (Optional)',
+  step1Title: 'Watch Milestone Table Session (Optional)',
   step1Body: 'See how BHAG, Focus Areas, and Kaizen fit each timeline—or go straight to the table.',
   step2Title: 'Complete Milestone Table Practice Session',
   step2Body: 'Fill every block for 3 months, 6 months, 9 months, and 1 year, then submit for Prep 2.',

@@ -276,7 +276,7 @@ export default function CoreStoryPracticeForm({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <MaterialIcons name="check-circle" size={20} color="#10b981" />
             <ILText role="label" color={G.dark} style={{ fontSize: 13 }}>
-              Session 1 Recording · Watched
+              Core Story Session · Watched
             </ILText>
           </View>
           <ILText role="label" color={G.cta} style={{ fontSize: 12 }}>
