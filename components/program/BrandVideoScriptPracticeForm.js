@@ -28,6 +28,8 @@ import {
 } from '../../constants/brandVideoScriptTemplate';
 import { DELTA_STITCH_BORDER } from '../../constants/deltaTableTemplate';
 import { writeBrandVideoDraft } from '../../utils/brandVideoSessionStorage';
+import { shareBrandScript } from '../../utils/shareBrandScript';
+import { teleprompterParts } from './BrandVideoTeleprompter';
 
 const SURFACE_DIM = '#FAF9F2';
 const CONTENT_PAD = 16;
@@ -416,6 +418,13 @@ export default function BrandVideoScriptPracticeForm({
                 {line.text}
               </ILText>
             ))}
+            <OutlineCta
+              label="Download script"
+              icon="file-download"
+              onPress={() => shareBrandScript(teleprompterParts(form || {}), String(form?.introName || '').trim())}
+              disabled={!scriptPreview?.hasContent}
+              style={{ marginTop: 14, minHeight: 44 }}
+            />
           </View>
         )}
 

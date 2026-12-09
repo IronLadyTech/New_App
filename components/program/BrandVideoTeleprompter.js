@@ -14,6 +14,7 @@ import ILText from '../il/ILText';
 import { G, af } from '../../constants/guestTheme';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { buildBrandVideoScriptPreview } from '../../constants/brandVideoScriptTemplate';
+import { shareBrandScript } from '../../utils/shareBrandScript';
 
 /** The task where she writes the script, and the core stories it can fall back on. */
 export const BRAND_SCRIPT_TASK_ID = 'bm100-wk1';
@@ -154,6 +155,18 @@ export default function BrandVideoTeleprompter({ programId, getTaskSubmission, o
         <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 19 }}>
           Teleprompter script
         </ILText>
+        <Pressable
+          onPress={() => shareBrandScript(parts)}
+          accessibilityRole="button"
+          accessibilityLabel="Download my script"
+          hitSlop={8}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 8 }}
+        >
+          <MaterialIcons name="file-download" size={20} color={G.dark} />
+          <ILText role="label" color={G.dark} style={{ fontSize: 13 }}>
+            Download
+          </ILText>
+        </Pressable>
         <Pressable onPress={restart} accessibilityRole="button" accessibilityLabel="Back to the start" hitSlop={8} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <MaterialIcons name="replay" size={20} color={G.meta} />
         </Pressable>
@@ -216,7 +229,7 @@ export default function BrandVideoTeleprompter({ programId, getTaskSubmission, o
       </View>
 
       <ILText role="bodySm" color={G.meta} style={{ fontSize: 13, lineHeight: 18, paddingHorizontal: 16, paddingBottom: 14, backgroundColor: '#FAF9F2' }}>
-        Read it aloud once or twice here. Then tap Record video below: your phone’s camera opens, and imperfect is fine.
+        Read it aloud once or twice here. Then record with the camera, or upload a video you have already made. Download keeps a copy in WhatsApp, Notes or Drive to read from while you record.
       </ILText>
     </View>
   );
