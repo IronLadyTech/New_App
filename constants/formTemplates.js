@@ -130,6 +130,20 @@ export function isPromisesAgreementComplete(form) {
   );
 }
 
+/** What is still empty on the Promises and Agreements form, in screen order (for the Submit alert). */
+export function missingPromisesAgreementFields(form) {
+  const filled = (v) => !!String(v || '').trim();
+  const f = form || {};
+  const missing = [];
+  if (!filled(f.fullName)) missing.push('Full name');
+  if (!filled(f.contactNo)) missing.push('Contact no.');
+  if (!filled(f.email)) missing.push('Email');
+  if (!filled(f.agreementDate)) missing.push('Date');
+  if (!filled(f.signatureUri) && !filled(f.signatureUrl)) missing.push('Your signature (upload a photo of it)');
+  if (!f.agreed) missing.push('Tick "I have read the Promises and Agreements above and I agree"');
+  return missing;
+}
+
 export function initialFormForTemplate(templateId) {
   if (templateId === TEMPLATE_IDS.CODESEF) return initialCodesefForm();
   if (templateId === TEMPLATE_IDS.AGAME_BELIEFS) return initialAgameBeliefsForm();

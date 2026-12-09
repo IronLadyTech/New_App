@@ -65,6 +65,7 @@ import {
   getSubmitLabel,
   initialFormForTemplate,
   isTemplateComplete,
+  missingPromisesAgreementFields,
   TEMPLATE_IDS,
 } from '../../constants/formTemplates';
 import { uploadFile } from '../../services/storage';
@@ -1331,7 +1332,18 @@ export default function CourseTaskScreen({ route, navigation }) {
       );
       return;
     }
-    if (!ready) return;
+    if (!ready) {
+      // Never a silent no-op: say what is still missing.
+      if (isPromisesTask) {
+        const missing = missingPromisesAgreementFields(form);
+        if (missing.length) {
+          Alert.alert('Almost done', `Please complete:\n\n• ${missing.join('\n• ')}`);
+        }
+      } else if (type === TASK_TYPES.EDITABLE_TEMPLATE) {
+        Alert.alert('Almost done', 'Please fill in every required field (marked *) before you submit.');
+      }
+      return;
+    }
     submit();
   };
 
