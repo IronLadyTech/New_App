@@ -19,7 +19,7 @@ import { writeBrandVideoDraft } from '../../utils/brandVideoSessionStorage';
 
 const SURFACE_DIM = '#FAF9F2';
 const CONTENT_PAD = 16;
-const SESSION_KICKER = 'Session 1 — Board Member Image Creation';
+const SESSION_KICKER = 'Session 1 — Core Brand Video Script';
 const BORDER = DELTA_STITCH_BORDER;
 
 function LiveScriptPreview({ form, duration }) {

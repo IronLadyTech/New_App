@@ -138,7 +138,7 @@ const BM_PREP = [
   {
     taskId: 'bm100-wk1',
     icon: 'movie-creation',
-    title: 'Session 1 Board Member Image Creation',
+    title: 'Session 1 Core Brand Video Script',
     detail: 'Core Brand Video Script — Prep before Week 1',
     action: 'Start',
   },

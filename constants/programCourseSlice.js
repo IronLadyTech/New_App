@@ -588,7 +588,7 @@ export const COURSE_TASKS = {
       id: "bm100-wk1",
       phase: "onboarding",
       order: 1.5,
-      title: "Session 1 Board Member Image Creation",
+      title: "Session 1 Core Brand Video Script",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       templateId: "brand-video-script",
       kind: "Form",

@@ -1,5 +1,5 @@
 /**
- * Session 1 — Board Member Image Creation (Core Brand Video Script).
+ * Session 1 — Core Brand Video Script.
  * Three-part flow: Introduction → Key stories (IL structure) → Future vision.
  * Field keys are shared with the web LMS `brand-video-script` template.
  */

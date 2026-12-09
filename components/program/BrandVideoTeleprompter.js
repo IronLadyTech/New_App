@@ -131,7 +131,7 @@ export default function BrandVideoTeleprompter({ programId, getTaskSubmission, o
           Teleprompter script
         </ILText>
         <ILText role="bodySm" color={G.meta} style={{ fontSize: 14, lineHeight: 20, marginTop: 6 }}>
-          Your script will show here, ready to read while you practise. Write it first in “Session 1 Board Member Image Creation”.
+          Your script will show here, ready to read while you practise. Write it first in “Session 1 Core Brand Video Script”.
         </ILText>
         {onOpenScriptTask ? (
           <Pressable
