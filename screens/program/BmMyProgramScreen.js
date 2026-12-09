@@ -16,18 +16,15 @@ import {
   LepHeader,
   LinkRow,
   Page,
-  ProgressDark,
   RedCta,
   UnderlineTabs,
   WhiteCard,
 } from '../lep/LepBits';
+import CourseCurriculum from '../lep/CourseCurriculum';
 import { useLepNav } from '../lep/useLepNav';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import { PROGRAMS } from '../../constants/programs';
-import { coursePhases, currentPhaseId, isPhaseOpen } from '../../constants/programCourseSlice';
-import ThisPhaseBlock from './ThisPhaseBlock';
 import { useProgramPhaseFlow } from '../../hooks/useProgramPhaseFlow';
-import { phaseLockLabel } from '../../utils/phaseUnlock';
 
 const FACES = [
   require('../../assets/il/portraits/priyanka-sunder.png'),
@@ -160,133 +157,49 @@ function UnlockBm({
   );
 }
 
-function PhaseList({ locked, onEnroll }) {
-  const nav = useLepNav();
-  const flow = useProgramPhaseFlow(PROGRAMS.BM100);
-  const phaseId = currentPhaseId(PROGRAMS.BM100, !locked, flow);
-  const phases = coursePhases(PROGRAMS.BM100);
-  const currentIndex = phases.findIndex((x) => x.id === phaseId);
-  return (
-    <>
-      <ILText role="title" color={G.ink} style={{ marginTop: 26, fontFamily: IL_FONTS.display, fontSize: 22 }}>
-        Your phases
-      </ILText>
-      <ILText role="bodySm" color={G.meta}>
-        {locked ? 'Onboarding is open now · Phases 1–4 unlock on enrollment' : '4 phases + Graduation · pre, live and post work in each'}
-      </ILText>
-      <WhiteCard style={{ marginTop: 12, borderRadius: 22, overflow: 'hidden' }}>
-        {phases.map((p, i) => {
-          // Payment, cohort week and CX overrides decide (utils/phaseUnlock.js).
-          const shut = !isPhaseOpen(p, !locked, flow);
-          const lock = shut ? phaseLockLabel(p, { enrolled: !locked, flow }) : null;
-          const now = p.id === phaseId;
-          const done = !locked && i < currentIndex;
-          return (
-            <Pressable
-              key={p.id}
-              // Only a payment lock leads to enrollment; a date lock just says when it opens.
-              onPress={shut ? (lock?.enroll ? onEnroll : undefined) : () => nav.goCoursePhase(PROGRAMS.BM100, p.id)}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: shut }}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingHorizontal: 16,
-                paddingVertical: 14,
-                borderTopWidth: i ? 1 : 0,
-                borderTopColor: G.line,
-                backgroundColor: now ? G.pink : 'transparent',
-                opacity: shut ? 0.6 : 1,
-              }}
-            >
-              <MaterialIcons
-                name={shut ? 'lock' : done ? 'check-circle' : now ? 'radio-button-checked' : 'radio-button-unchecked'}
-                size={22}
-                color={shut ? G.meta : now ? G.cta : done ? G.ink : '#C8C4B6'}
-              />
-              <View style={{ marginLeft: 12, flex: 1 }}>
-                <ILText role="eyebrow" color={now ? G.cta : G.meta} style={[af, { fontSize: 10 }]}>
-                  {now ? 'Now · ' : ''}
-                  {p.id === 'onboarding' ? 'Before Week 1' : p.id === 'graduation' ? 'Finale' : `Phase ${i}`}
-                </ILText>
-                <ILText role="label" color={G.ink} style={{ marginTop: 2 }}>
-                  {p.title}
-                </ILText>
-                <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 12 }}>
-                  {lock && !lock.enroll ? `${p.sub} · ${lock.text}` : p.sub}
-                </ILText>
-              </View>
-              {shut ? (
-                <MaterialIcons name="lock-outline" size={16} color={G.meta} />
-              ) : (
-                <MaterialIcons name="chevron-right" size={18} color={G.meta} />
-              )}
-            </Pressable>
-          );
-        })}
-      </WhiteCard>
-    </>
-  );
-}
-
+/**
+ * The same phase list as LEP's My Program: progress at the top, then every phase in place —
+ * the current one open with its tasks, tap another to open it here. (It used to list phase
+ * names that each opened a separate screen.)
+ */
 function RegisteredJourney({ onEnroll }) {
+  const flow = useProgramPhaseFlow(PROGRAMS.BM100);
   return (
-    <>
-      <View style={{ marginTop: 16 }}>
-        <ProgressDark
-          kicker="Registered · pre-program"
-          title="Onboarding"
-          percent={5}
-          foot="Part payment received · Onboarding open now · Phases 1–4 unlock on enrollment"
-        />
-      </View>
-
-      <ThisPhaseBlock
+    <View style={{ marginTop: 18 }}>
+      <CourseCurriculum
         programId={PROGRAMS.BM100}
-        phaseId={currentPhaseId(PROGRAMS.BM100, false)}
-        style={{ marginTop: 22 }}
+        enrolled={false}
+        lepFlow={flow}
+        lockedFooter={
+          <>
+            <View style={{ marginTop: 16, flexDirection: 'row', alignItems: 'flex-start' }}>
+              <MaterialIcons name="info" size={16} color={G.cta} style={{ marginTop: 2 }} />
+              <ILText role="bodySm" color={G.ink} style={{ flex: 1, marginLeft: 8, fontSize: 13, lineHeight: 19 }}>
+                <ILText role="label" color={G.ink} style={{ fontSize: 13 }}>
+                  Why this order matters.{' '}
+                </ILText>
+                Foundation works from your Core Story and resume live in the room. Send both in before your cohort starts and the phase works for you, not on you.
+              </ILText>
+            </View>
+            <UnlockBm
+              onEnroll={onEnroll}
+              title="Unlock Phases 1–4"
+              body="Your seat is held with a part payment. Foundation, Pitch & Strategy, Board Ready, Challenges and Graduation open the day your balance is paid."
+            />
+          </>
+        }
       />
-
-      <PhaseList locked onEnroll={onEnroll} />
-
-      <View style={{ marginTop: 16, flexDirection: 'row', alignItems: 'flex-start' }}>
-        <MaterialIcons name="info" size={16} color={G.cta} style={{ marginTop: 2 }} />
-        <ILText role="bodySm" color={G.ink} style={{ flex: 1, marginLeft: 8, fontSize: 13, lineHeight: 19 }}>
-          <ILText role="label" color={G.ink} style={{ fontSize: 13 }}>
-            Why this order matters.{' '}
-          </ILText>
-          Foundation works from your Core Story and resume live in the room. Send both in before your cohort starts and the phase works for you, not on you.
-        </ILText>
-      </View>
-      <UnlockBm
-        onEnroll={onEnroll}
-        title="Unlock Phases 1–4"
-        body="Your seat is held with a part payment. Foundation, Pitch & Strategy, Board Ready, Challenges and Graduation open the day your balance is paid."
-      />
-    </>
+    </View>
   );
 }
 
 function EnrolledJourney() {
+  const flow = useProgramPhaseFlow(PROGRAMS.BM100);
   return (
     <>
-      <View style={{ marginTop: 16 }}>
-        <ProgressDark
-          kicker="Your progress"
-          title="Phase 2 of 4"
-          percent={40}
-          right="1 of 4 phases"
-          foot="Pitch & strategy · Weekly Q&A Thu 7:00 PM IST"
-        />
+      <View style={{ marginTop: 18 }}>
+        <CourseCurriculum programId={PROGRAMS.BM100} enrolled lepFlow={flow} />
       </View>
-
-      <ThisPhaseBlock
-        programId={PROGRAMS.BM100}
-        phaseId={currentPhaseId(PROGRAMS.BM100, true)}
-        style={{ marginTop: 22 }}
-      />
-
-      <PhaseList locked={false} />
       <ILText role="title" color={G.ink} style={{ marginTop: 26, fontFamily: IL_FONTS.display, fontSize: 22 }}>
         Practice sessions
       </ILText>
