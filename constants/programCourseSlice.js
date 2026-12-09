@@ -119,7 +119,7 @@ export const COURSE_TASKS = {
       templateId: "promises-agreement",
       kind: "Form",
       description:
-        "Open the Promises and Agreements PDF, read it fully, then complete your details, signature, and submit before Day 1.",
+        "Read the Promises and Agreements below, then add your details and signature and submit before Day 1.",
       week: "Day 1",
     },
     {

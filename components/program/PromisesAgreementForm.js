@@ -85,6 +85,25 @@ function BulletList({ items }) {
   );
 }
 
+/** The full agreement text (Iron Lady team promise + participant promise). */
+function AgreementText() {
+  return (
+    <View style={{ padding: 16 }}>
+      <ILText role="label" color={G.ink} style={{ fontFamily: IL_FONTS.semibold, fontSize: 16 }}>
+        {PROMISES_TEAM_TITLE}
+      </ILText>
+      <Intro lines={PROMISES_TEAM_INTRO} />
+      <BulletList items={PROMISES_TEAM} />
+
+      <ILText role="label" color={G.ink} style={{ marginTop: 20, fontFamily: IL_FONTS.semibold, fontSize: 16 }}>
+        {PROMISES_PARTICIPANT_TITLE}
+      </ILText>
+      <Intro lines={PROMISES_PARTICIPANT_INTRO} />
+      <BulletList items={PROMISES_PARTICIPANT} />
+    </View>
+  );
+}
+
 /** Step 1 — full agreement text in-app (PDF on server is optional when available). */
 export function PromisesPdfGate({ onMarkRead, onOpenPdf, pdfAvailable }) {
   const [scrolledEnd, setScrolledEnd] = useState(false);
@@ -117,23 +136,7 @@ export function PromisesPdfGate({ onMarkRead, onOpenPdf, pdfAvailable }) {
           scrollEventThrottle={120}
           showsVerticalScrollIndicator
         >
-          <View style={{ padding: 16 }}>
-            <ILText role="label" color={G.ink} style={{ fontFamily: IL_FONTS.semibold, fontSize: 16 }}>
-              {PROMISES_TEAM_TITLE}
-            </ILText>
-            <Intro lines={PROMISES_TEAM_INTRO} />
-            <BulletList items={PROMISES_TEAM} />
-
-            <ILText
-              role="label"
-              color={G.ink}
-              style={{ marginTop: 20, fontFamily: IL_FONTS.semibold, fontSize: 16 }}
-            >
-              {PROMISES_PARTICIPANT_TITLE}
-            </ILText>
-            <Intro lines={PROMISES_PARTICIPANT_INTRO} />
-            <BulletList items={PROMISES_PARTICIPANT} />
-          </View>
+          <AgreementText />
         </ScrollView>
       </WhiteCard>
 
@@ -184,6 +187,7 @@ export default function PromisesAgreementForm({
 }) {
   const set = useCallback((key, value) => setForm((prev) => ({ ...prev, [key]: value })), [setForm]);
   const [salaryOpen, setSalaryOpen] = useState(false);
+  const [showAgreement, setShowAgreement] = useState(false);
 
   if (!pdfRead) {
     return (
@@ -241,8 +245,19 @@ export default function PromisesAgreementForm({
           You have read the Promises and Agreements. Complete your details, upload your signature, and
           confirm you agree.
         </ILText>
+        <Pressable
+          onPress={() => setShowAgreement((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showAgreement }}
+          style={{ marginTop: 10, minHeight: 44, flexDirection: 'row', alignItems: 'center' }}
+        >
+          <MaterialIcons name={showAgreement ? 'expand-less' : 'article'} size={18} color={G.cta} />
+          <ILText role="label" color={G.cta} style={{ marginLeft: 8, fontSize: 13 }}>
+            {showAgreement ? 'Hide the agreement' : 'Read the agreement again'}
+          </ILText>
+        </Pressable>
         {pdfAvailable && onOpenPdf ? (
-          <Pressable onPress={onOpenPdf} style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center' }}>
+          <Pressable onPress={onOpenPdf} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center' }}>
             <MaterialIcons name="menu-book" size={18} color={G.cta} />
             <ILText role="label" color={G.cta} style={{ marginLeft: 8, fontSize: 13 }}>
               Open printable PDF copy
@@ -250,6 +265,14 @@ export default function PromisesAgreementForm({
           </Pressable>
         ) : null}
       </WhiteCard>
+
+      {showAgreement ? (
+        <WhiteCard style={{ marginTop: 12, borderRadius: 18, padding: 0, overflow: 'hidden' }}>
+          <ScrollView style={{ maxHeight: 360 }} nestedScrollEnabled showsVerticalScrollIndicator>
+            <AgreementText />
+          </ScrollView>
+        </WhiteCard>
+      ) : null}
 
       <WhiteCard style={{ marginTop: 14, borderRadius: 18, padding: 14 }}>
         <ILText role="label" color={G.ink} style={{ fontFamily: IL_FONTS.semibold, fontSize: 15 }}>
