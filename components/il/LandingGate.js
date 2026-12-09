@@ -80,6 +80,10 @@ export default function LandingGate({ profile, forcedClosed }) {
   // Each step sets what back does; null lets the system handle it (leaves the app).
   const backRef = React.useRef(null);
   backRef.current = null;
+  // Which first screen she was shown ('account' = several programmes, 'welcome' = one). A
+  // profile refresh can change her programme list for a moment; the gate used to switch
+  // screens (or hide) with it, rebuilding the welcome screen so it flashed on any phone.
+  const firstScreenRef = React.useRef(null);
   React.useEffect(() => {
     if (Platform.OS !== 'android') return undefined;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -143,7 +147,7 @@ export default function LandingGate({ profile, forcedClosed }) {
   const needsBatch = needsBatchNow(profile);
 
   // First login: welcome (+ batch if needed). Stay on batch until one is locked.
-  if (!programs.length) return null;
+  if (!programs.length && !firstScreenRef.current) return null;
   const welcomeDone = Boolean(profile.welcomeCompletedAt) || doneHere;
   if (welcomeDone && !needsBatch) return null;
 
@@ -187,14 +191,16 @@ export default function LandingGate({ profile, forcedClosed }) {
       />
     );
 
-  if (programs.length >= 2 && (gateStep === 'welcome' || gateStep === 'picker')) {
-    return renderAccountFound();
+  if (gateStep === 'welcome' || gateStep === 'picker') {
+    if (!firstScreenRef.current) firstScreenRef.current = programs.length >= 2 ? 'account' : 'welcome';
+    if (firstScreenRef.current === 'account') return renderAccountFound();
   }
 
   if (gateStep === 'held') {
     const continueFromHeld = () => {
       const target = entryProgram || primaryId || 'lep';
       if (programs.length >= 2 && !entryProgram) {
+        firstScreenRef.current = 'account';
         setStep('welcome');
         return;
       }

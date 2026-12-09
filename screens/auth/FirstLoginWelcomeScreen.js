@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StatusBar as RNStatusBar, TextInput, View } from 'react-native';
+import { AppState, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StatusBar as RNStatusBar, TextInput, View } from 'react-native';
 import Pressable from '../../components/il/Press';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -168,7 +168,6 @@ export default function FirstLoginWelcomeScreen({
   const canContinue = previewFlow || (hasCity && hasDomain);
   const pickBatch = needsLepBatchSelection(profile);
   const batchLabel = learnerBatchLabel(profile, 'lep');
-  const [syncing, setSyncing] = useState(false);
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
@@ -241,7 +240,6 @@ export default function FirstLoginWelcomeScreen({
     if (lastDetailsCheck.uid === user.uid && now - lastDetailsCheck.at < DETAILS_CHECK_GAP_MS) return;
     lastDetailsCheck.uid = user.uid;
     lastDetailsCheck.at = now;
-    setSyncing(true);
     try {
       const fresh = await fetchUserProfile(user.uid).catch(() => null);
       const next = readWelcomeFields(fresh || profileRef.current);
@@ -259,8 +257,8 @@ export default function FirstLoginWelcomeScreen({
       if (next.bhag) patch.bhag = next.bhag;
       if (Object.keys(patch).length) patchProfile(patch);
       refreshMyAccess().catch(() => {});
-    } finally {
-      setSyncing(false);
+    } catch {
+      // Quiet: the rows keep what she has.
     }
   }, [user?.uid, isPreview, patchProfile]);
 
@@ -587,20 +585,9 @@ export default function FirstLoginWelcomeScreen({
                 paddingHorizontal: 4,
               }}
             >
-              {syncing ? (
-                <>
-                  <ActivityIndicator size="small" color={CTA} />
-                  <ILText
-                    role="bodySm"
-                    color={INK_MUTED}
-                    numberOfLines={1}
-                    style={{ marginLeft: 8, fontSize: 12, flexShrink: 1 }}
-                  >
-                    Checking your saved details…
-                  </ILText>
-                </>
-              ) : (
-                <ILText
+              {/* No spinner for the background check: she sees the same line throughout, and
+                  any details found just appear in the rows (it flickered on some phones). */}
+              <ILText
                   role="bodySm"
                   color={canContinue ? (hasBhag ? '#1B7A4A' : INK_MUTED) : INK_MUTED}
                   align="center"
@@ -615,7 +602,6 @@ export default function FirstLoginWelcomeScreen({
                       ? 'All set — you can edit anytime from Profile.'
                       : 'You can continue. Add your 3-month goal anytime from Profile.'}
                 </ILText>
-              )}
             </View>
           </View>
 
