@@ -145,8 +145,10 @@ export default function PhoneLoginScreen({ navigation }) {
       if (__DEV__ && access.cmsBatchId) {
         console.log('[login] CMS batch pinned:', access.cmsBatchId);
       }
-      // Guests get the same Firebase SMS (checked without opening an account); other channels skip it.
-      if (access.guest && !USE_FIREBASE_PHONE_OTP) {
+      // Guests get the same real code as learners (Firebase SMS or WhatsApp), checked without
+      // opening an account. Only the demo channel shows the code on screen. (With WhatsApp on,
+      // guests were still sent to the demo code although the WhatsApp code had gone out.)
+      if (access.guest && !USE_FIREBASE_PHONE_OTP && !USE_WHATSAPP_OTP) {
         stashPhoneAuth({ demo: true, access }, phone);
       } else if (USE_WHATSAPP_OTP) {
         setSending(true);
