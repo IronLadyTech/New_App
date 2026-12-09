@@ -160,6 +160,9 @@ export async function submitProgramTask({
     type,
     status,
     submittedAt: new Date().toISOString(),
+    // The CX review queue shows this. Tasks the web LMS doesn't know (e.g. the photo before
+    // Day 1) otherwise appear there as their code, "lep-photo-day1".
+    ...(task?.title ? { taskTitle: String(task.title) } : {}),
     ...fields,
   };
 
