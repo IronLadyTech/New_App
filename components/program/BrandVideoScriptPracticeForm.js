@@ -170,7 +170,7 @@ export default function BrandVideoScriptPracticeForm({
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingHorizontal: CONTENT_PAD, paddingTop: 12, paddingBottom: 12 }}
+        contentContainerStyle={{ paddingHorizontal: CONTENT_PAD, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 8) + 16 }}
         showsVerticalScrollIndicator={false}
       >
         <View
@@ -271,46 +271,29 @@ export default function BrandVideoScriptPracticeForm({
           </View>
         )}
 
+        {/* Same order as Core Story and Milestone Table: this task's own buttons first (Save draft,
+            next part), then Previous / Next task. They used to sit in a bar pinned to the bottom,
+            below the Next task button, so the two "Next" buttons were in the wrong order. */}
+        <View style={{ flexDirection: 'row', alignItems: 'stretch', gap: 8, marginTop: 18 }}>
+          <OutlineCta label="Save draft" onPress={saveDraft} />
+          {!lastStep ? (
+            <RedCta
+              label={nextLabel}
+              icon="arrow-forward"
+              onPress={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))}
+              style={{ flex: 1 }}
+            />
+          ) : (
+            <RedCta label={nextLabel} icon="check" onPress={onSubmit} disabled={syncing} style={{ flex: 1 }} />
+          )}
+        </View>
         {draftSavedAt ? (
           <ILText role="bodySm" color={G.meta} style={{ marginTop: 10, fontSize: 12 }}>
             Draft saved · {new Date(draftSavedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
           </ILText>
         ) : null}
-        {/* Previous / Next task, as on every other task screen. */}
-        {footer ? <View style={{ marginTop: 18 }}>{footer}</View> : null}
+        {footer ? <View style={{ marginTop: 14 }}>{footer}</View> : null}
       </ScrollView>
-
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'stretch',
-          gap: 8,
-          paddingTop: 12,
-          paddingHorizontal: CONTENT_PAD,
-          paddingBottom: Math.max(insets.bottom, 6),
-          borderTopWidth: 1,
-          borderTopColor: BORDER,
-          backgroundColor: G.white,
-        }}
-      >
-        <OutlineCta label="Save draft" onPress={saveDraft} style={{ alignSelf: 'center' }} />
-        {!lastStep ? (
-          <RedCta
-            label={nextLabel}
-            icon="arrow-forward"
-            onPress={() => setStepIndex((i) => Math.min(steps.length - 1, i + 1))}
-            style={{ flex: 1 }}
-          />
-        ) : (
-          <RedCta
-            label={nextLabel}
-            icon="check"
-            onPress={onSubmit}
-            disabled={syncing}
-            style={{ flex: 1 }}
-          />
-        )}
-      </View>
     </View>
   );
 }
