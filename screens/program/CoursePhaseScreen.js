@@ -112,7 +112,7 @@ export default function CoursePhaseScreen({ route, navigation }) {
                 ? 'Opens on its date in your batch.'
                 : 'This is what you get in this phase. It unlocks when you complete your enrollment.'}
             </ILText>
-            {!enrolled ? <RedCta label="Complete enrollment" icon="lock-open" onPress={nav.goEnroll} /> : null}
+            {!enrolled ? <RedCta label="Complete Enrollment" icon="lock-open" onPress={nav.goEnroll} /> : null}
           </View>
         ) : null}
       </ScrollView>

@@ -732,10 +732,10 @@ export function LepTodayChecklistScreen() {
   const next = items.find((i) => !i.done) || null;
   const sub =
     offset == null
-      ? 'Before your programme'
+      ? 'Before your program'
       : offset < 0
-        ? `Programme starts ${shortDay(day1Iso)} · ${-offset} day${offset === -1 ? '' : 's'} to go`
-        : `Day ${offset + 1} of your programme · Week ${Math.floor(offset / 7) + 1}`;
+        ? `Program starts ${shortDay(day1Iso)} · ${-offset} day${offset === -1 ? '' : 's'} to go`
+        : `Day ${offset + 1} of your program · Week ${Math.floor(offset / 7) + 1}`;
 
   return (
     <Shell title={`Today, ${name}`} sub={sub}>
@@ -1125,7 +1125,7 @@ export function LepCertificateScreen() {
           has completed the
         </ILText>
         <ILText role="title" color={G.ink} style={{ marginTop: 6, fontFamily: IL_FONTS.display, fontSize: 22, textAlign: 'center' }}>
-          Leadership Essentials program
+          Leadership Essentials Program
         </ILText>
         <ILText role="bodySm" color={G.meta} style={{ marginTop: 14, fontSize: 12 }}>
           Batch 42 · Issued on completion · ID IL-LEP-042-01733
@@ -1186,7 +1186,7 @@ function GraduationPending({ name, checklist }) {
           paddingBottom: LIQUID_TAB_PAD + Math.max(insets.bottom, 20),
         }}
       >
-        <SoftChip onDark>Leadership Essentials program</SoftChip>
+        <SoftChip onDark>Leadership Essentials Program</SoftChip>
         <ILText
           role="display"
           color="#FFFFFF"
@@ -1291,7 +1291,7 @@ export function LepGraduationScreen({ onCelebrated }) {
           justifyContent: 'center',
         }}
       >
-        <SoftChip onDark>Leadership Essentials program</SoftChip>
+        <SoftChip onDark>Leadership Essentials Program</SoftChip>
         <View style={{ marginTop: 24 }}>
           <Seal icon="school" />
         </View>

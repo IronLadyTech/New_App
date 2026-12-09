@@ -116,7 +116,7 @@ export default function LepMyProgramScreen({ route }) {
           color={G.ink}
           style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 32, lineHeight: 38 }}
         >
-          Leadership Essentials program
+          Leadership Essentials Program
         </ILText>
 
         <View style={{ marginTop: 18 }}>
@@ -190,14 +190,14 @@ function UnlockRest({ onEnroll }) {
         color="#FFFFFF"
         style={{ marginTop: 10, fontFamily: IL_FONTS.display, fontSize: 24, lineHeight: 30 }}
       >
-        Unlock the full programme
+        Unlock the full program
       </ILText>
       <ILText role="body" color="rgba(255,255,255,0.72)" style={{ marginTop: 8, fontSize: 14, lineHeight: 20 }}>
         Your seat is held with a part payment. Day 1, Day 2, the four practice weeks and your certificate open the
         day your balance is paid.
       </ILText>
       <View style={{ marginTop: 18 }}>
-        <RedCta label="Complete enrollment →" onPress={onEnroll} />
+        <RedCta label="Complete Enrollment →" onPress={onEnroll} />
       </View>
     </View>
   );
@@ -511,7 +511,7 @@ function SessionsBody({ cmsBatch, enrolled = false, alumniGraduate = false, onEn
           </ILText>
           {onEnroll ? (
             <View style={{ marginTop: 12 }}>
-              <RedCta label="Complete enrollment" onPress={onEnroll} />
+              <RedCta label="Complete Enrollment" onPress={onEnroll} />
             </View>
           ) : null}
         </View>

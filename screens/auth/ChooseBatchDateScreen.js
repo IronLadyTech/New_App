@@ -530,7 +530,7 @@ export default function ChooseBatchDateScreen({
             color={BODY}
             style={{ fontSize: 12, lineHeight: 18 }}
           >
-            Batches cannot be rescheduled once the programme starts, so pick a weekend you can give
+            Batches cannot be rescheduled once the program starts, so pick a weekend you can give
             fully.
           </ILText>
         </View>

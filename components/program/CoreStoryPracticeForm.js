@@ -249,7 +249,7 @@ export default function CoreStoryPracticeForm({
 
   return (
     <View style={{ marginTop: 0, backgroundColor: SURFACE_DIM }}>
-      {/* The same glass back bar as every other task screen (title + programme line). The old
+      {/* The same glass back bar as every other task screen (title + program line). The old
           dark band had a "Skip" that only went back, and progress bars that repeated the tabs. */}
       <StatusBar style="dark" />
       <View style={{ paddingTop: Math.max(insets.top, 8), marginBottom: 4 }}>

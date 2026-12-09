@@ -30,7 +30,7 @@ function buildCheckoutHtml(checkout) {
         amount: checkout.amount,
         currency: checkout.currency || 'INR',
         name: checkout.name || 'Iron Lady',
-        description: checkout.description || 'Programme balance',
+        description: checkout.description || 'Program balance',
         prefill: checkout.prefill || {},
         theme: checkout.theme || { color: '#E8272A' },
         modal: {

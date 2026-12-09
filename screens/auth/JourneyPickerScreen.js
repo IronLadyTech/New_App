@@ -10,7 +10,7 @@ import { G, af } from '../../constants/guestTheme';
 import { useAuth } from '../../context/AuthContext';
 import { GuestBackBar } from '../guest/GuestBits';
 
-const LEP_TITLE = 'Leadership Essentials program';
+const LEP_TITLE = 'Leadership Essentials Program';
 const BM_TITLE = '100 Board Members';
 const MBW_TITLE = 'Master of Business Warfare';
 

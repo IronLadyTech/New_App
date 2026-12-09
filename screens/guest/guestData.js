@@ -27,7 +27,7 @@ export const PROGRAM_CARDS = [
     id: 'lep',
     num: '02',
     badge: 'MOST CHOSEN',
-    title: 'Leadership Essentials program (LEP)',
+    title: 'Leadership Essentials Program (LEP)',
     body: 'An 11-step personal transformation sprint — from your first belief-shift to your certificate.',
     chips: ['1 month', 'Certification', 'Starts every Saturday'],
   },

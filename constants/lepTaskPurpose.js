@@ -68,7 +68,7 @@ export const LEP_TASK_PURPOSE = {
     gain: 'Your Day 2 work done, ready to sharpen in the Tuesday review session.',
   },
   'lep-day3-feedback': {
-    why: 'Your voice improves the programme for every woman after you.',
+    why: 'Your voice improves the program for every woman after you.',
     gain: 'Your say in the sessions ahead, based on how Days 1–2 landed for you.',
   },
   'lep-day4-roadmap-sample': {
@@ -112,7 +112,7 @@ export const LEP_TASK_PURPOSE = {
     gain: 'Named mentors and a clear ask for each — so outreach is easy.',
   },
   'lep-day3-max-value': {
-    why: 'The programme offers more than live sessions alone.',
+    why: 'The program offers more than live sessions alone.',
     gain: 'Every Iron Lady resource at hand, and how to use each one.',
   },
   'lep-resume-linkedin': {
@@ -152,7 +152,7 @@ export const LEP_TASK_PURPOSE = {
     gain: 'Clarity on what changed since Day 1 and what is still open.',
   },
   'lep-day6-guiding-stars': {
-    why: 'When the programme ends, nine Guiding Stars keep you leading on purpose, not drifting.',
+    why: 'When the program ends, nine Guiding Stars keep you leading on purpose, not drifting.',
     gain: 'The nine Iron Lady Guiding Stars in your own words, and what each one means for your next step.',
   },
   'lep-day6-feedback': {
@@ -173,7 +173,7 @@ export const LEP_TASK_PURPOSE = {
   },
   'lep-day8-alumni': {
     why: 'The network is part of the ROI of LEP.',
-    gain: 'Ongoing connection with Iron Lady alumni after the programme.',
+    gain: 'Ongoing connection with Iron Lady alumni after the program.',
   },
   'lep-day8-feedback': {
     why: 'Closing feedback improves the next cohort.',

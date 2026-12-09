@@ -76,7 +76,7 @@ export default function OrdersScreen({ navigation }) {
               </Text>
             </View>
             <Text style={{ marginTop: 8, fontSize: 16, fontWeight: '600', color: IL_BRAND.forest }}>
-              {item.programTitle || item.description || 'Programme payment'}
+              {item.programTitle || item.description || 'Program payment'}
             </Text>
             <Text style={{ marginTop: 6, fontSize: 12, color: IL_BRAND.forestMuted }}>
               Txn {item.transactionId}

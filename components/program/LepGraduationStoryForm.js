@@ -12,7 +12,7 @@ import { WhiteCard } from '../../screens/lep/LepBits';
 export const GRADUATION_STORY_TITLE = 'My graduation story';
 
 const QUESTIONS = [
-  { key: 'start', label: 'My B-HAG and the objectives I set at the start of the programme', hint: 'What did you set out to achieve?' },
+  { key: 'start', label: 'My B-HAG and the objectives I set at the start of the program', hint: 'What did you set out to achieve?' },
   { key: 'progress', label: 'My B-HAG progress and the breakthroughs I produced', hint: 'What moved? One or two real breakthroughs.' },
   { key: 'principles', label: 'The Iron Lady principles I am using', hint: 'Which ones are helping you get breakthroughs, and how?' },
   { key: 'next', label: 'My next B-HAG for the next 6–12 months, and my strategy (CoDeSeF)', hint: 'The goal, and how you will get there.' },

@@ -310,7 +310,7 @@ export default function SeatHeldScreen({ navigation, route, onContinue }) {
             />
             <View style={{ height: 1, backgroundColor: LINE }} />
             <MoneyRow
-              label="Programme balance"
+              label="Program balance"
               detail={vm.balanceNote}
               amount={vm.programBalanceLabel}
               status={vm.balanceDueLabel !== '—' ? `Due ${vm.balanceDueLabel}` : 'Due'}

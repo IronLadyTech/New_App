@@ -23,7 +23,7 @@ export const LEP_GRADUATION_PREP = {
     {
       text: '**Prepare a 2-minute presentation** (a deck of 5–6 slides) **or a 90-second introduction** on your 4-week Iron Lady journey. Cover:',
       points: [
-        '**Your B-HAG and objectives** you set at the start of the programme',
+        '**Your B-HAG and objectives** you set at the start of the program',
         '**B-HAG progress and the breakthroughs** you produced',
         '**How you are using Iron Lady principles**: the ones helping you achieve breakthroughs',
         '**Your next B-HAG for the next 6–12 months**, and your **strategy (CoDeSeF)** to accomplish it',

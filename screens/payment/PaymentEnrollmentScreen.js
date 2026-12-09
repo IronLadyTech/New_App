@@ -99,7 +99,7 @@ export default function PaymentEnrollmentScreen({ navigation, route }) {
     }
     Alert.alert(
       'Seat held',
-      'Complete the programme balance to unlock full access. You can still explore Home while your seat is held.',
+      'Complete the program balance to unlock full access. You can still explore Home while your seat is held.',
       [
         { text: 'Pay balance', onPress: onPayBalance },
         { text: 'Continue browsing', style: 'cancel', onPress: () => navigation.goBack() },
@@ -183,7 +183,7 @@ export default function PaymentEnrollmentScreen({ navigation, route }) {
             }}
           >
             <PaymentRow
-              label="Programme balance"
+              label="Program balance"
               detail={
                 programmeBalancePaid(profile, vm.programId)
                   ? 'Razorpay · captured · tap for receipt'

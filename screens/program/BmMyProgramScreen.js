@@ -151,7 +151,7 @@ function UnlockBm({
         {body}
       </ILText>
       <View style={{ marginTop: 18 }}>
-        <RedCta label="Complete enrollment →" onPress={onEnroll} />
+        <RedCta label="Complete Enrollment →" onPress={onEnroll} />
       </View>
     </View>
   );

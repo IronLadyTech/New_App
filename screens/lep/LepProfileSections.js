@@ -431,7 +431,7 @@ export function EnrollmentStatusCard({ program, source, group, cmsBatch, onEnrol
           }}
         >
           <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 9 }]} numberOfLines={2}>
-            {enrolled ? 'Enrolled' : 'Seat reserved · Pending enrollment'}
+            {enrolled ? 'Enrolled' : 'Seat reserved · Pending Enrollment'}
           </ILText>
         </View>
       </View>
@@ -450,7 +450,7 @@ export function EnrollmentStatusCard({ program, source, group, cmsBatch, onEnrol
         <ILText role="bodySm" color={G.meta} style={{ marginTop: 8, fontSize: 13, lineHeight: 18 }}>
           {enrolled
             ? 'Your full seat is confirmed. Batch dates and join links stay on My Program.'
-            : 'Your registration seat is held. Complete enrollment to unlock the full programme.'}
+            : 'Your registration seat is held. Complete enrollment to unlock the full program.'}
         </ILText>
       </View>
       {hasBatch ? (
@@ -641,7 +641,7 @@ export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }
         />
         <View style={{ height: 1, backgroundColor: G.line, marginTop: 12 }} />
         <BillRow
-          label="Programme balance"
+          label="Program balance"
           detail={fullyPaid ? paidHow : view.balanceNote}
           amount={paidUp ? paidBalanceLabel : view.programBalanceLabel}
           status={paidUp ? 'PAID' : 'DUE'}

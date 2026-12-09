@@ -84,9 +84,9 @@ export const COURSE_TASKS = {
       title: "Program Framework",
       type: TASK_TYPES.CHECKLIST,
       kind: "Checklist",
-      description: "Read the Leadership Essentials programme document and confirm you understand the framework.",
+      description: "Read the Leadership Essentials Program document and confirm you understand the framework.",
       week: "Start",
-      checklistItems: ["I have understood the programme framework"],
+      checklistItems: ["I have understood the program framework"],
     },
     {
       id: "lep-orientation-access",
@@ -346,7 +346,7 @@ export const COURSE_TASKS = {
       title: "Getting Maximum Value from LEP",
       type: TASK_TYPES.WATCH_ONLY,
       kind: "Watch",
-      description: "Know what the programme offers beyond the sessions and how to use it.",
+      description: "Know what the program offers beyond the sessions and how to use it.",
       week: "Day 3",
     },
     {
@@ -431,7 +431,7 @@ export const COURSE_TASKS = {
       title: "Progress Review",
       type: TASK_TYPES.TEXT,
       kind: "Write",
-      description: "Review your progress across the programme so far — what has changed, and what is still open.",
+      description: "Review your progress across the program so far — what has changed, and what is still open.",
       week: "Day 7",
     },
     {
@@ -493,7 +493,7 @@ export const COURSE_TASKS = {
       type: TASK_TYPES.LINK,
       formUrl: "https://docs.google.com/forms/d/e/1FAIpQLScvMWo0CHUECMLvFYSotw51411k3Mh0Dxdc7_9vKMR0SdoZ9A/viewform",
       kind: "Link",
-      description: "Share your feedback on the programme.",
+      description: "Share your feedback on the program.",
       week: "Day 8",
     },
     {

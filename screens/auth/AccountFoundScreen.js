@@ -15,7 +15,7 @@ export default function AccountFoundScreen({ navigation, route, onDone: onDonePr
   const programs = route?.params?.programs || [
     {
       id: 'lep',
-      title: 'Leadership Essentials program (LEP)',
+      title: 'Leadership Essentials Program (LEP)',
       status: 'Enrolled · opens first',
       meta: 'Batch 42 · Day 1 on Saturday 20 September, 9:00 AM IST',
       primary: true,

@@ -122,7 +122,7 @@ export default function CourseCurriculum({
     <View>
       <ProgressDark
         kicker="Your progress"
-        title={`${progress.percent}% complete`}
+        title={`${progress.percent}% Complete`}
         percent={progress.percent}
         foot={progress.foot}
         right={null}

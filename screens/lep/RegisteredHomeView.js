@@ -232,7 +232,7 @@ export function JourneyRail({ rail, onOpen }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`You are in ${rail.current?.title || 'your programme'}. Open My Program.`}
+      accessibilityLabel={`You are in ${rail.current?.title || 'your program'}. Open My Program.`}
       onPress={onOpen}
       style={{ marginTop: 18 }}
     >

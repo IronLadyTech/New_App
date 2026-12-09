@@ -62,7 +62,7 @@ function certificateState(programId, paid, taskIsDone) {
   }
   return {
     ready: false,
-    text: paid ? LOCKED_COPY[programId] || 'Unlocks when you complete the programme' : 'Unlocks after full enrollment',
+    text: paid ? LOCKED_COPY[programId] || 'Unlocks when you complete the program' : 'Unlocks after full enrollment',
   };
 }
 
@@ -164,7 +164,7 @@ export default function CertificatesScreen({ navigation }) {
                 label="Payment"
                 value={
                   r.paid
-                    ? 'Registration ✓ · Programme balance ✓'
+                    ? 'Registration ✓ · Program balance ✓'
                     : r.pay === PAYMENT_STATUS.REGISTER
                       ? 'Registration ✓ · Balance due'
                       : 'Registration pending'
@@ -208,7 +208,7 @@ export default function CertificatesScreen({ navigation }) {
           ) : null}
           {!records.length && !mcUrl ? (
             <ILText role="bodySm" color={G.meta} style={{ paddingVertical: 14 }}>
-              Your certificates appear here when you complete a programme.
+              Your certificates appear here when you complete a program.
             </ILText>
           ) : null}
         </WhiteCard>

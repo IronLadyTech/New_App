@@ -674,7 +674,7 @@ function ManagerCard({ onPress }) {
 
 const PROGRAM_CARD = {
   lep: {
-    title: 'Leadership Essentials program (LEP)',
+    title: 'Leadership Essentials Program (LEP)',
     enrolled: { kicker: 'Enrolled · live now', sub: 'Batch 42 · Phase 4 of 11 · Day 2 on Sun 21 Sep', pct: 36 },
     registered: { kicker: 'Registered · starts 20 Sep', sub: 'Pre-program · CoDeSeF Sheet due Thu', pct: 8 },
     completed: { kicker: 'Completed · certified', sub: 'All 27 principles · certificate in Profile', pct: 100 },
@@ -875,7 +875,7 @@ export default function ProgramJourneys({ program, stage, lepBody }) {
       : program === 'mbw'
         ? 'Master of Business Warfare'
         : program === 'lep'
-          ? 'Leadership Essentials program'
+          ? 'Leadership Essentials Program'
           : '100 Board Members';
 
   return (

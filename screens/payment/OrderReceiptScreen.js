@@ -130,7 +130,7 @@ export default function OrderReceiptScreen({ navigation, route }) {
             {Number(order.amountRupees) > 0 ? `₹ ${Number(order.amountRupees).toLocaleString('en-IN')}` : '—'}
           </Text>
           <Text style={{ marginTop: 4, fontSize: 14, color: IL_BRAND.forestMuted }}>
-            {order.description || 'Programme balance'}
+            {order.description || 'Program balance'}
           </Text>
 
           <View style={{ marginTop: 22 }}>
@@ -149,9 +149,9 @@ export default function OrderReceiptScreen({ navigation, route }) {
             <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 1, color: IL_BRAND.red }}>
               PROGRAMME
             </Text>
-            <Row label="Programme" value={order.programTitle} />
+            <Row label="Program" value={order.programTitle} />
             <Row
-              label="Programme code"
+              label="Program code"
               value={getProgramEntry(order.programId)?.code || order.programId}
             />
             <Row label="Amount" value={(Number(order.amountRupees) > 0 ? `₹ ${Number(order.amountRupees).toLocaleString('en-IN')}` : '—')} />

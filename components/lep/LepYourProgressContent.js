@@ -38,7 +38,7 @@ function ProgramProgressRow({ icon, label, phaseN, totalPhases, percent }) {
           {label}
         </ILText>
         <ILText role="label" color={G.meta} style={{ fontSize: 12 }}>
-          {percent}% complete
+          {percent}% Complete
         </ILText>
       </View>
       <View

@@ -44,7 +44,7 @@ import { COVER } from '../lep/lepData';
 
 const META = {
   mc: { title: 'Masterclass (MC)', sub: 'Start here · two live evenings' },
-  lep: { title: 'Leadership Essentials program (LEP)', sub: 'Most chosen · 11 steps' },
+  lep: { title: 'Leadership Essentials Program (LEP)', sub: 'Most chosen · 11 steps' },
   '100bm': { title: '100 Board Members (100BM)', sub: 'Board-ready · 6 months' },
   mbw: { title: 'Master of Business Warfare (MBW)', sub: 'By application · 1 year' },
 };

@@ -308,7 +308,7 @@ function EnrolledEngage({ nav, topPad }) {
 
       <View style={{ paddingHorizontal: 20 }}>
       <CmsEngageFeed programId="lep" cmsBatch={cmsBatch} navigation={navigation} />
-      {/* Order (programme team): Executive stories & innovations, Iron Lady Speaks, then events. */}
+      {/* Order (program team): Executive stories & innovations, Iron Lady Speaks, then events. */}
       <CsuiteVideos nav={nav} />
       <PodcastLibrary nav={nav} />
       {calendarLoading && !featured && spotlight.length === 0 ? (
@@ -486,7 +486,7 @@ function RegisteredEngage({ nav, topPad }) {
 
       <View style={{ paddingHorizontal: 20 }}>
       <CmsEngageFeed programId="lep" cmsBatch={cmsBatch} navigation={navigation} />
-      {/* Order (programme team): Executive stories & innovations, Iron Lady Speaks, then events. */}
+      {/* Order (program team): Executive stories & innovations, Iron Lady Speaks, then events. */}
       <CsuiteVideos nav={nav} />
       <PodcastLibrary nav={nav} />
 
