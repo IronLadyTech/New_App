@@ -218,10 +218,22 @@ export async function removeSubmissionFile({ programId, userId, taskId, submissi
   deleteObject(ref(storage, url)).catch(() => {});
 }
 
+/** Old task id → the task it was merged into. Her answer on the old task shows on the new one. */
+const MERGED_TASK_IDS = { 'lep-resume-prepare': 'lep-resume-template-study' };
+
 export function submissionsByTaskId(submissions = []) {
   const map = {};
   submissions.forEach((s) => {
     if (s.taskId) map[s.taskId] = s;
+  });
+  Object.entries(MERGED_TASK_IDS).forEach(([oldId, newId]) => {
+    const old = map[oldId];
+    if (!old) return;
+    const current = map[newId];
+    // A resume she uploaded on the old task beats a tick or an empty entry on the new one.
+    if (!current || (!normalizeSubmissionFiles(current).length && normalizeSubmissionFiles(old).length)) {
+      map[newId] = { ...old, taskId: newId };
+    }
   });
   return map;
 }

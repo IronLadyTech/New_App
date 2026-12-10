@@ -1,5 +1,7 @@
 /** Tasks removed from the product but may still exist in Firestore catalogs. */
-const RETIRED_TASK_IDS = new Set(['lep-photo-nsdc']);
+// lep-resume-prepare: merged into lep-resume-template-study (one resume upload; see
+// MERGED_TASK_IDS in services/programs.js for her earlier upload).
+const RETIRED_TASK_IDS = new Set(['lep-photo-nsdc', 'lep-resume-prepare']);
 
 /**
  * A built-in form task (it has a templateId, e.g. Promises and Agreements) keeps its form
@@ -19,12 +21,23 @@ function dropRetiredLinks(links) {
   return links.filter((l) => !isRetiredDocLink(l));
 }
 
+/**
+ * Tasks whose kind is decided in the app, whatever an older Firestore copy says.
+ * Resume Template and Samples: she uploads her resume (the old copy was a "studied the template" tick).
+ */
+const APP_DEFINED_TASK_IDS = new Set(['lep-resume-template-study']);
+
 function mergeOne(staticTask, remoteTask) {
   const merged = { ...(staticTask || {}), ...remoteTask, id: remoteTask.id };
   if (merged.resourceLinks) merged.resourceLinks = dropRetiredLinks(merged.resourceLinks);
-  if (staticTask?.templateId && remoteTask.type && remoteTask.type !== staticTask.type) {
+  const appDefined = staticTask && APP_DEFINED_TASK_IDS.has(remoteTask.id);
+  if (
+    (staticTask?.templateId || appDefined) &&
+    remoteTask.type &&
+    remoteTask.type !== staticTask.type
+  ) {
     merged.type = staticTask.type;
-    merged.templateId = staticTask.templateId;
+    if (staticTask.templateId) merged.templateId = staticTask.templateId;
     merged.description = staticTask.description;
     delete merged.checklistItems;
   }
