@@ -27,10 +27,10 @@ import { PROGRAMS } from '../../constants/programs';
 import { useProgramPhaseFlow } from '../../hooks/useProgramPhaseFlow';
 
 const FACES = [
-  require('../../assets/il/portraits/priyanka-sunder.png'),
-  require('../../assets/il/portraits/kamini-chawla.png'),
-  require('../../assets/il/portraits/rekha-sharma.png'),
-  require('../../assets/il/portraits/radhika-sharma.png'),
+  require('../../assets/il/portraits/priyanka-sunder.jpg'),
+  require('../../assets/il/portraits/kamini-chawla.jpg'),
+  require('../../assets/il/portraits/rekha-sharma.jpg'),
+  require('../../assets/il/portraits/radhika-sharma.jpg'),
 ];
 
 const DRILLS = [
