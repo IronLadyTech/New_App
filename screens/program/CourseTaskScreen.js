@@ -217,6 +217,29 @@ function openTaskFile(url, navigation, title, options = {}) {
   openLink(url, { navigation, title, ...options });
 }
 
+/**
+ * Her own uploaded file: check it is still in Storage first. A file deleted from Storage
+ * (storage clean-up, replaced upload) otherwise opened the browser on a bare
+ * "403 Permission denied" page.
+ */
+async function openSubmittedFile(url, navigation, title, options = {}) {
+  if (/firebasestorage\.googleapis\.com/.test(String(url || ''))) {
+    try {
+      const res = await fetch(url, { method: 'GET', headers: { Range: 'bytes=0-0' } });
+      if (res.status === 403 || res.status === 404) {
+        Alert.alert(
+          'File not available',
+          'This file is no longer stored. Please upload it again.'
+        );
+        return;
+      }
+    } catch {
+      // Offline or slow network: try to open it as before.
+    }
+  }
+  openTaskFile(url, navigation, title, options);
+}
+
 function fileKind(url, cmsType) {
   const type = String(cmsType || '').toLowerCase();
   if (type === 'image') return { icon: 'image', sub: 'Open image' };
@@ -502,7 +525,7 @@ function SubmittedFilesList({ submission, navigation, title, onRemove, removing 
           <Pressable
             key={file.url}
             onPress={() =>
-              openTaskFile(file.url, navigation, title || label, { mimeType: file.mimeType })
+              openSubmittedFile(file.url, navigation, title || label, { mimeType: file.type })
             }
             accessibilityRole="button"
             accessibilityLabel={`Open ${label}`}
