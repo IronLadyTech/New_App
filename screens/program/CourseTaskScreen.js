@@ -414,7 +414,11 @@ function ChosenChip({ label, picked, onRemove, disabled, status, progress = null
     fill.value = withTiming(progress ?? 0, { duration: progress === 100 ? 220 : 300 });
   }, [progress, fill]);
   const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value}%`, opacity: fill.value >= 100 ? 0.55 : 1 }));
+  // A video she just recorded or picked: she can watch it here before she submits.
+  const video = picked?.uri && String(picked?.mimeType || '').startsWith('video/');
+  const [previewing, setPreviewing] = useState(false);
   return (
+    <View>
     <View
       style={{
         marginTop: 12,
@@ -452,6 +456,26 @@ function ChosenChip({ label, picked, onRemove, disabled, status, progress = null
         ) : null}
       </View>
       {onRemove ? <RemoveButton label={`Remove ${label}`} onPress={onRemove} disabled={disabled} /> : null}
+    </View>
+    {video ? (
+      <Pressable
+        onPress={() => setPreviewing((v) => !v)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: previewing }}
+        style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}
+      >
+        <MaterialIcons name={previewing ? 'expand-less' : 'play-circle-outline'} size={20} color={G.cta} />
+        <ILText role="label" color={G.cta} style={{ marginLeft: 6, fontSize: 13 }}>
+          {previewing ? 'Hide preview' : 'Watch before you submit'}
+        </ILText>
+      </Pressable>
+    ) : null}
+    {video && previewing ? (
+      <View style={{ borderRadius: 14, overflow: 'hidden' }}>
+        {/* trackKey null: her own preview is not counted as watching a session. */}
+        <PracticeVideo uri={picked.uri} trackKey={null} autoPlay />
+      </View>
+    ) : null}
     </View>
   );
 }
