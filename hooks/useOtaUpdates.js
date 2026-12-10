@@ -42,7 +42,9 @@ export async function syncOtaUpdate({ restart = true } = {}) {
     lastOtaSync.fetchedNew = !!fetched.isNew;
     lastOtaSync.error = null;
     lastOtaSync.at = new Date();
-    if (fetched.isNew && restart) await restartIntoUpdate();
+    // restart may be a function: decided when the download finishes (the splash may be gone by then).
+    const shouldRestart = typeof restart === 'function' ? restart() : restart;
+    if (fetched.isNew && shouldRestart) await restartIntoUpdate();
     return lastOtaSync;
   } catch (e) {
     lastOtaSync.error = e?.message || String(e);
@@ -53,7 +55,11 @@ export async function syncOtaUpdate({ restart = true } = {}) {
   }
 }
 
+/** "Check for app update" on Profile: she asked, so restarting into it is expected. */
 export const applyPendingOtaIfAny = () => syncOtaUpdate({ restart: true });
+
+/** Profile opened: check and download quietly; never restart under her (it looked like a crash). */
+export const checkOtaQuietly = () => syncOtaUpdate({ restart: false });
 
 /**
  * Whether the launch splash is still covering the app. A restart is only invisible while it is:
@@ -79,9 +85,12 @@ export function useOtaUpdates() {
     if (__DEV__ || !Updates.isEnabled) return undefined;
     let cancelled = false;
 
+    // Restart into a new update only while the launch splash still covers the app. Once her
+    // screen is showing, a restart looks like a crash (the app vanishes and starts again), so the
+    // update just downloads: it runs after she has been away 30 s, or on the next launch.
     const run = () => {
       if (cancelled) return;
-      syncOtaUpdate({ restart: true }).then((r) => {
+      syncOtaUpdate({ restart: () => splashShowing }).then((r) => {
         if (r.fetchedNew) readyRef.current = true;
       });
     };

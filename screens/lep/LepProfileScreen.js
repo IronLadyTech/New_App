@@ -55,7 +55,7 @@ import {
   ProfileBhagCard,
   ProfileStrengthCard,
 } from './LepProfileSections';
-import { applyPendingOtaIfAny, otaDiagnosticsLine, otaLabel } from '../../hooks/useOtaUpdates';
+import { applyPendingOtaIfAny, checkOtaQuietly, otaDiagnosticsLine, otaLabel } from '../../hooks/useOtaUpdates';
 import { useFocusEffect } from '@react-navigation/native';
 
 function hasMasterclassOnProfile(source) {
@@ -291,7 +291,7 @@ export default function LepProfileScreen({ route, navigation }) {
       let cancelled = false;
       (async () => {
         if (!cancelled) {
-          await applyPendingOtaIfAny();
+          await checkOtaQuietly();
           if (!cancelled) setOtaHint(otaDiagnosticsLine());
         }
       })();
