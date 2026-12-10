@@ -6,6 +6,7 @@
  * Paths: {lep|bm100|mbw}/{uid}/{taskId}/{file|video}/{time}_{name} (see storage.rules).
  */
 import * as DocumentPicker from 'expo-document-picker';
+import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { deleteObject, getDownloadURL, ref, uploadBytesResumable } from 'firebase/storage';
 import { storage } from './firebase';
@@ -120,6 +121,13 @@ export async function pickTaskVideo(source) {
     );
   }
   const options = { mediaTypes: ['videos'], videoMaxDuration: MAX_VIDEO_SECONDS, quality: 1 };
+  if (Platform.OS === 'ios') {
+    // iPhones record HEVC by default, which many Android phones and Chrome (CX on the web LMS)
+    // cannot play. Hand back H.264 at 720p so the video plays everywhere (and uploads smaller).
+    options.videoExportPreset = ImagePicker.VideoExportPreset.H264_1280x720;
+    options.preferredAssetRepresentationMode =
+      ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible;
+  }
   const result =
     source === 'camera'
       ? await ImagePicker.launchCameraAsync(options)

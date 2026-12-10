@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions, useMicrophonePermissions } from 'expo-camera';
@@ -117,7 +117,11 @@ export default function BrandVideoCameraRecorder({ programId, getTaskSubmission,
     playing.value = true;
     let result = null;
     try {
-      result = await camera.current.recordAsync({ maxDuration: MAX_VIDEO_SECONDS });
+      // iOS: H.264 (avc1), not the iPhone's default HEVC, so Android phones and the web LMS can play it.
+      result = await camera.current.recordAsync({
+        maxDuration: MAX_VIDEO_SECONDS,
+        ...(Platform.OS === 'ios' ? { codec: 'avc1' } : null),
+      });
     } catch (e) {
       setNote(e?.message || 'Recording stopped. Try again.');
     }
