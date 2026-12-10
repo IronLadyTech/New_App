@@ -59,6 +59,19 @@ export function isInAppDocument(url, options = {}) {
   return false;
 }
 
+/** A Word .docx file (by its name in the URL, or its MIME type) — readable in the app. */
+export function isWordDocx(url, options = {}) {
+  const mime = String(options.mimeType || '').toLowerCase();
+  if (mime.includes('wordprocessingml')) return true;
+  let path = String(url || '');
+  try {
+    path = decodeURIComponent(path.split('?')[0]);
+  } catch {
+    /* keep raw */
+  }
+  return /\.docx$/i.test(path);
+}
+
 export function isPdfDocument(url) {
   return urlLooksLikePdf(url);
 }

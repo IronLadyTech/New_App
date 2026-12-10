@@ -10,7 +10,8 @@ import { Page, RedCta } from '../lep/LepBits';
 import { ensureTaskPdfCached, readPdfChunkBase64 } from '../../utils/fetchTaskPdfBase64';
 import { buildPdfViewerHtmlFromUrl, buildPdfViewerHtmlShell } from '../../utils/buildPdfViewerHtml';
 import { getPdfJsAssetUris } from '../../utils/pdfJsAssets';
-import { isInAppDocument, isPdfDocument } from '../../utils/taskDocumentUri';
+import { isInAppDocument, isPdfDocument, isWordDocx } from '../../utils/taskDocumentUri';
+import { buildWordViewerHtml } from '../../utils/buildWordViewerHtml';
 import { lmsUrl } from '../../constants/lmsHost';
 import { useAuth } from '../../context/AuthContext';
 import { setTaskReadingAck } from '../../utils/taskReadingAck';
@@ -27,6 +28,8 @@ export default function TaskDocumentScreen({ route, navigation }) {
   const treatAsPdf =
     url &&
     (isPdfDocument(url) || isInAppDocument(url, readerOpts) || String(url).startsWith('file://'));
+  // .docx: read in the app (converted on the phone); old .doc still goes to the phone's app.
+  const isDocx = !treatAsPdf && !!url && isWordDocx(url, readerOpts);
   const contentReadyRef = useRef(false);
   const webRef = useRef(null);
   const pumpRef = useRef(null);
@@ -157,6 +160,20 @@ export default function TaskDocumentScreen({ route, navigation }) {
         if (!cancelled) failLoad(new Error('no-link'));
         return;
       }
+      if (!treatAsPdf && isDocx) {
+        let origin = 'https://lmsironlady.web.app/';
+        try {
+          origin = `${new URL(httpUrl).origin}/`;
+        } catch {
+          /* keep the LMS origin */
+        }
+        if (!cancelled) {
+          setWebBaseUrl(origin);
+          setHtml(buildWordViewerHtml(httpUrl));
+          setLoading(false);
+        }
+        return;
+      }
       if (!treatAsPdf) {
         if (!cancelled) {
           setError('word');
@@ -188,7 +205,7 @@ export default function TaskDocumentScreen({ route, navigation }) {
       cancelled = true;
       clearTimeout(pumpRef.current?.timer);
     };
-  }, [url, httpUrl, label, pages, treatAsPdf, failLoad]);
+  }, [url, httpUrl, label, pages, treatAsPdf, isDocx, failLoad]);
 
   const onWebMessage = useCallback(
     (event) => {
@@ -308,6 +325,16 @@ export default function TaskDocumentScreen({ route, navigation }) {
               <DocumentLoader label={label} />
             </View>
           ) : null}
+        </View>
+      ) : null}
+
+      {isDocx && html ? (
+        <View style={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 12) + 8 }}>
+          <RedCta
+            label="Open in Word app"
+            icon="download"
+            onPress={() => Linking.openURL(httpUrl || url).catch(() => {})}
+          />
         </View>
       ) : null}
 
