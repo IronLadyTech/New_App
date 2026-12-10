@@ -8,6 +8,7 @@ import DemoFlowBar from '../components/il/DemoFlowBar';
 import { bindRootNavigation, navigateFromGo } from '../utils/navigationFromGo';
 import { GUEST_PREVIEW } from '../utils/guestPreview';
 import { devToolsEnabled } from '../utils/devToolsEnabled';
+import { noteScreen } from '../utils/crashRecorder';
 
 // Memo: the whole app below must not re-render because the navigator above it did.
 const AuthenticatedBranch = React.memo(function AuthenticatedBranch() {
@@ -36,6 +37,7 @@ export default function AppNavigator() {
   showBarRef.current = showBar;
   const track = () => {
     bindRootNavigation(navRef);
+    noteScreen(navRef.getCurrentRoute()?.name || null);
     // Only the demo bar reads the route. Setting it on every navigation re-rendered this
     // component — and so the whole app under it — on every tap that changed screen.
     if (showBarRef.current) setRoute(navRef.getCurrentRoute()?.name || null);

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { recordAppOpen, setActivityContext } from '../services/activityTracking';
+import { flushCrashes } from '../utils/crashRecorder';
 
 /** Turns tracking on for a real signed-in learner and records an app open on each foreground. */
 export function useActivityTracking() {
@@ -20,7 +21,10 @@ export function useActivityTracking() {
 
   useEffect(() => {
     setActivityContext({ uid, batchIds });
-    if (uid) recordAppOpen();
+    if (uid) {
+      recordAppOpen();
+      flushCrashes(uid);
+    }
   }, [uid, batchIds]);
 
   useEffect(() => {

@@ -2,12 +2,17 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import Pressable from './il/Press';
 import { IL_BRAND } from '../constants/ironLadyBrand';
+import { recordRenderError } from '../utils/crashRecorder';
 
 export default class ErrorBoundary extends React.Component {
   state = { error: null };
 
   static getDerivedStateFromError(error) {
     return { error };
+  }
+
+  componentDidCatch(error, info) {
+    recordRenderError(error, info);
   }
 
   render() {

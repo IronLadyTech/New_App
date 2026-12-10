@@ -18,7 +18,10 @@ import { isAdminPath } from './utils/adminRoute';
 import { OTA_SKIP_INTRO_KEY, markSplashGone, useOtaUpdates } from './hooks/useOtaUpdates';
 import { markLaunchRevealed } from './utils/launchReveal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { installCrashRecorder } from './utils/crashRecorder';
 
+// First thing: any crash from here on is written down (uploaded on the next open).
+installCrashRecorder();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Root() {
