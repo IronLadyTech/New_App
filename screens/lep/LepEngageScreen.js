@@ -53,7 +53,16 @@ const STORY_TITLE_H = 36; // 2 lines @ 18
 /** Rounded hero on cream page — avoids Android hairline flicker while scrolling. */
 function EngageHeroShell({ children, style }) {
   return (
-    <View style={{ alignSelf: 'stretch', backgroundColor: G.page, overflow: 'hidden' }}>
+    <View style={{ alignSelf: 'stretch', backgroundColor: G.page }}>
+      {/*
+        Teal above the hero: on iPhone a pull-down bounces the page, and without
+        this the beige page showed in a gap over the hero. Android does not
+        bounce, so there it is never seen.
+      */}
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', left: 0, right: 0, top: -1200, height: 1201, backgroundColor: G.dark }}
+      />
       <View
         style={{
           width: '100%',

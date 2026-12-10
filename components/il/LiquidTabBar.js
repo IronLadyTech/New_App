@@ -13,7 +13,7 @@ import Reanimated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
 
@@ -377,6 +377,28 @@ export default function LiquidTabBar({ items, activeIndex, onPress }) {
         elevation: 40,
       }}
     >
+      {/*
+        Page colour under the floating dock: content no longer scrolls through
+        the strip below it (the iPhone home-indicator area), and fades out
+        upward behind the dock so the glass still reads as floating.
+      */}
+      {width > 0 ? (
+        <Svg
+          pointerEvents="none"
+          width={width}
+          height={bottom + PILL_H}
+          style={{ position: 'absolute', left: 0, bottom: 0 }}
+        >
+          <Defs>
+            <LinearGradient id="dockFloor" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={G.page} stopOpacity="0" />
+              <Stop offset={String(PILL_H / (bottom + PILL_H))} stopColor={G.page} stopOpacity="0.92" />
+              <Stop offset="1" stopColor={G.page} stopOpacity="1" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width={width} height={bottom + PILL_H} fill="url(#dockFloor)" />
+        </Svg>
+      ) : null}
       <GestureDetector gesture={gesture}>
         <View style={{ height: svgH, overflow: 'visible' }}>
           {width > 0 ? <GlassDock width={width} height={svgH} x={x} v={v} /> : null}
