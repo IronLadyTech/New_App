@@ -75,7 +75,8 @@ const BY_TASK = {
   'mbw-csuite': P.priyanka,
   'mbw-orientation': P.speaks06,
   'mbw-resume': P.poornima,
-  'mbw-powerful-request': P.smriti,
+  // Its own cover (was a C-Suite speaker's portrait, someone else's video).
+  'mbw-powerful-request': require('../assets/il/prework/thumb-powerful-requests.jpg'),
   'mbw-live-session': P.speaks06,
   'mbw-drama-huddle': P.speaks05,
   'q1-session1': P.speaks06,
