@@ -86,6 +86,7 @@ import {
 } from '../../services/taskUploads';
 import { navigateTaskDocument } from '../../utils/navigateTaskDocument';
 import {
+  revealFocusedInput,
   taskKeyboardAvoidingProps,
   taskScrollBottomPad,
   taskScrollKeyboardProps,
@@ -696,6 +697,7 @@ export default function CourseTaskScreen({ route, navigation }) {
   const { unlocked: ritualsUnlocked } = useLepRitualsUnlocked({ cmsBatch });
   const scrollRef = useRef(null);
   const scrollY = useRef(0);
+  const topInsetRef = useRef(0);
   const [keyboardPad, setKeyboardPad] = useState(0);
   const task = courseTask(programId, taskId);
   const ritualsTaskLocked =
@@ -854,6 +856,8 @@ export default function CourseTaskScreen({ route, navigation }) {
   const isMilestoneTableTask = task?.templateId === 'delta';
   const isBrandVideoScriptTask = task?.templateId === 'brand-video-script';
   const isBmStitchPracticeTask = isCoreStoryTask || isMilestoneTableTask || isBrandVideoScriptTask;
+  // Bottom of the back bar: a field scrolled above this is hidden behind it.
+  topInsetRef.current = isBmStitchPracticeTask ? insets.top : Math.max(insets.top, 8) + 56;
   /** Brand Creation Video: the Stitch record screen (title sits in the dark recording card). */
   const isBrandVideoRecordTask = TELEPROMPTER_TASK_IDS.has(taskId) && task?.type === TASK_TYPES.VIDEO_RECORD;
   const videoPoster = getVideoPoster({ taskId, uri: videoUri });
@@ -896,11 +900,16 @@ export default function CourseTaskScreen({ route, navigation }) {
       }
     };
     const onHide = () => setKeyboardPad(0);
+    // Once the keyboard is fully up (and the screen has made room for it), bring the field she
+    // tapped into view above it.
+    const onShown = () => setTimeout(() => revealFocusedInput(scrollRef, scrollY, { topInset: topInsetRef.current }), 30);
     const show = Keyboard.addListener(showEvt, onShow);
     const hide = Keyboard.addListener(hideEvt, onHide);
+    const shown = Keyboard.addListener('keyboardDidShow', onShown);
     return () => {
       show.remove();
       hide.remove();
+      shown.remove();
     };
   }, [insets.bottom]);
 
@@ -1362,13 +1371,11 @@ export default function CourseTaskScreen({ route, navigation }) {
     else navigation.goBack();
   };
 
+  // Keyboard already open (moving to the next field): bring the new field into view now.
+  // Otherwise keyboardDidShow does it once the keyboard is up.
   const scrollOnFocus = useCallback(() => {
-    setTimeout(() => {
-      scrollRef.current?.scrollTo({
-        y: scrollY.current + 120,
-        animated: true,
-      });
-    }, 120);
+    if (!Keyboard.isVisible?.()) return;
+    setTimeout(() => revealFocusedInput(scrollRef, scrollY, { topInset: topInsetRef.current }), 60);
   }, []);
 
   const attemptSubmit = () => {
@@ -1430,7 +1437,9 @@ export default function CourseTaskScreen({ route, navigation }) {
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         {...taskKeyboardAvoidingProps()}
-        keyboardVerticalOffset={Math.max(insets.top, 8) + 44}
+        // The view starts at the very top of the screen, so no offset: the old header-height
+        // offset (~100 pt) left that much of the form under the iPhone keyboard.
+        keyboardVerticalOffset={0}
       >
         {!isBmStitchPracticeTask ? (
           <View style={{ paddingTop: Math.max(insets.top, 8) }}>
