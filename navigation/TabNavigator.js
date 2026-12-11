@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform } from 'react-native';
+import { FREEZE_HIDDEN_SCREENS } from '../utils/freezeHidden';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import ILTabBar from '../components/il/ILTabBar';
 
@@ -9,11 +9,8 @@ const Tab = createBottomTabNavigator();
 const renderTabBar = (props) => <ILTabBar {...props} />;
 const SCREEN_OPTIONS = {
   headerShown: false,
-  // Android: hidden tabs stop re-rendering on every data change, so the tab she opens gets the
-  // JS thread. Not on iPhone: a frozen tab is hidden with display:none, so coming back laid out
-  // and drew the whole screen again. The tab bar showed Home in ~50 ms while My Program stayed
-  // on screen (speed meter, 11 Dec). iPhones have the JS headroom to keep hidden tabs live.
-  freezeOnBlur: Platform.OS !== 'ios',
+  // Frozen on Android only; see utils/freezeHidden.
+  freezeOnBlur: FREEZE_HIDDEN_SCREENS,
   tabBarStyle: {
     position: 'absolute',
     backgroundColor: 'transparent',

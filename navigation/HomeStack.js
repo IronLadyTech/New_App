@@ -1,4 +1,5 @@
 import React from 'react';
+import { FREEZE_HIDDEN_SCREENS } from '../utils/freezeHidden';
 import { returnToOriginTab } from '../utils/tabReturn';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useProgramNav } from '../context/ProgramNavContext';
@@ -38,7 +39,7 @@ export default function HomeStack() {
       screenOptions={{
         headerShown: false,
         // Screens under the top one stop re-rendering on every data change.
-        freezeOnBlur: true,
+        freezeOnBlur: FREEZE_HIDDEN_SCREENS,
         animation: 'slide_from_right',
         statusBarTranslucent: true,
         statusBarColor: 'transparent',

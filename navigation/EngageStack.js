@@ -1,4 +1,5 @@
 import React from 'react';
+import { FREEZE_HIDDEN_SCREENS } from '../utils/freezeHidden';
 import { returnToOriginTab } from '../utils/tabReturn';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useProgramNav } from '../context/ProgramNavContext';
@@ -18,7 +19,7 @@ function EngageRoot(props) {
 
 export default function EngageStack() {
   return (
-    <Stack.Navigator screenListeners={returnToOriginTab} screenOptions={{ headerShown: false, freezeOnBlur: true }}>
+    <Stack.Navigator screenListeners={returnToOriginTab} screenOptions={{ headerShown: false, freezeOnBlur: FREEZE_HIDDEN_SCREENS }}>
       <Stack.Screen name="LepEngage" component={EngageRoot} />
       <Stack.Screen name="EventDetail" component={LepEventDetailScreen} />
       <Stack.Screen name="EventTicket" component={LepEventTicketScreen} />

@@ -1,4 +1,5 @@
 import React from 'react';
+import { FREEZE_HIDDEN_SCREENS } from '../utils/freezeHidden';
 import { returnToOriginTab } from '../utils/tabReturn';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useProgramNav } from '../context/ProgramNavContext';
@@ -25,7 +26,7 @@ function MyProgramRoot(props) {
 
 export default function MyProgramStack() {
   return (
-    <Stack.Navigator screenListeners={returnToOriginTab} screenOptions={{ headerShown: false, freezeOnBlur: true, animation: 'slide_from_right' }}>
+    <Stack.Navigator screenListeners={returnToOriginTab} screenOptions={{ headerShown: false, freezeOnBlur: FREEZE_HIDDEN_SCREENS, animation: 'slide_from_right' }}>
       <Stack.Screen name="LepProgram" component={MyProgramRoot} />
       <Stack.Screen name="PhaseDetail" component={LepPhaseDetailScreen} />
       <Stack.Screen

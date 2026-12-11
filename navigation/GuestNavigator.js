@@ -1,4 +1,5 @@
 import React from 'react';
+import { FREEZE_HIDDEN_SCREENS } from '../utils/freezeHidden';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import GuestHomeScreen from '../screens/guest/GuestHomeScreen';
@@ -36,7 +37,7 @@ function GuestTabs() {
       tabBar={(props) => <GuestTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        freezeOnBlur: true,
+        freezeOnBlur: FREEZE_HIDDEN_SCREENS,
         tabBarStyle: {
           position: 'absolute',
           backgroundColor: 'transparent',

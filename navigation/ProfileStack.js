@@ -1,4 +1,5 @@
 import React from 'react';
+import { FREEZE_HIDDEN_SCREENS } from '../utils/freezeHidden';
 import { returnToOriginTab } from '../utils/tabReturn';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import LepProfileScreen from '../screens/lep/LepProfileScreen';
@@ -16,7 +17,7 @@ const Stack = createNativeStackNavigator();
 
 export default function ProfileStack() {
   return (
-    <Stack.Navigator screenListeners={returnToOriginTab} screenOptions={{ headerShown: false, freezeOnBlur: true }}>
+    <Stack.Navigator screenListeners={returnToOriginTab} screenOptions={{ headerShown: false, freezeOnBlur: FREEZE_HIDDEN_SCREENS }}>
       <Stack.Screen name="ProfileHome" component={LepProfileScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />

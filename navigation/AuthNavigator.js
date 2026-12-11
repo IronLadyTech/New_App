@@ -1,4 +1,5 @@
 import React from 'react';
+import { FREEZE_HIDDEN_SCREENS } from '../utils/freezeHidden';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import PhoneLoginScreen from '../screens/auth/PhoneLoginScreen';
 import VerifyOtpScreen from '../screens/auth/VerifyOtpScreen';
@@ -20,7 +21,7 @@ export default function AuthNavigator() {
         animation: 'slide_from_right',
         gestureEnabled: false,
         fullScreenGestureEnabled: false,
-        freezeOnBlur: true,
+        freezeOnBlur: FREEZE_HIDDEN_SCREENS,
       }}
     >
       <Stack.Screen name="PhoneLogin" component={PhoneLoginScreen} />
