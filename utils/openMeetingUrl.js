@@ -4,7 +4,16 @@ import { Linking, Platform } from 'react-native';
 export const ZOOM_QA_REGISTRATION_URL =
   'https://us02web.zoom.us/meeting/register/4MZrwKfUR2WMrC3k6BQYnQ';
 
+/**
+ * iPhones only take production updates, so the preview-only switch above never reaches them.
+ * While iPhone testing runs, every Join on an iPhone opens the QA page too (decided 11 Dec 2026).
+ * REAL iPhone LEARNERS ALSO GET THE TEST LINK WHILE THIS IS ON: set it to false before live
+ * sessions, then publish a production update.
+ */
+const ZOOM_TEST_ALL_IPHONES = true;
+
 export function zoomTestAllJoins() {
+  if (Platform.OS === 'ios' && ZOOM_TEST_ALL_IPHONES) return true;
   return process.env.EXPO_PUBLIC_ZOOM_TEST_ALL === '1';
 }
 
