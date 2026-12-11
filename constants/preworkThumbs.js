@@ -56,7 +56,7 @@ export const VIDEO_POSTERS = {
   'csuite:poornima': P.poornima,
   'army:factory-floor': P.speaks05,
   'army:invisible': P.speaks04c,
-  'mbw:indra': PREWORK_THUMBS['lep-principles-video'],
+  'mbw:indra': require('../assets/il/community-indra-nooyi.jpg'),
   'mbw:impact-s1': P.speaks06,
   'mbw:impact-s2': P.speaks05,
   // Their own branded covers (the generic portrait made both look the same).

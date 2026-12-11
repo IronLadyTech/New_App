@@ -118,11 +118,11 @@ const CSUITE_META = {
     tag: 'C-suite conversation',
     series: 'Delivery',
     takeaways: [
-      'Clarity is not soft skill — it is business strategy.',
-      'Ambiguity is expensive; precision saves quarters.',
-      'Delivery leaders who name trade-offs earn board trust.',
+      'Predictability does not come from systems alone.',
+      'Teams that feel safe to speak raise risks early.',
+      'Delivery leaders make honest updates easy to give.',
     ],
-    prompt: 'Where is lack of clarity costing your team speed or credibility?',
+    prompt: 'Where does your team hold back bad news, and what would make it safe to speak?',
   },
   'csuite:smriti': {
     tag: 'C-suite conversation',

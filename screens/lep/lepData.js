@@ -209,7 +209,7 @@ export const PRINCIPLES_LOCKED = LEP_PRINCIPLES.slice(4, 8).map((p) => ({
 
 export const LEARN_CONTINUE = [
   {
-    tag: 'CASE STUDY · CYBER',
+    tag: 'CASE STUDY · TECH',
     title: "Technology isn’t a cost. It’s a growth multiplier.",
     left: '',
     pct: 0,
@@ -297,7 +297,7 @@ export const LEARN_CONTINUE_ENR = [
 // Each row plays its C-suite video (they had no video, so tapping did nothing).
 export const LEARN_FRESH_ENR = [
   { title: 'What is your 20-mile march?', meta: 'Suma Bhat · Product leader', neu: true, img: COVER.suma, assetKey: 'csuite:suma' },
-  { title: 'Clarity is a business strategy', meta: 'Varsha Fulzele · Delivery lead', neu: true, img: COVER.varsha, assetKey: 'csuite:varsha' },
+  { title: 'Predictability comes from teams that feel safe to speak', meta: 'Varsha Fulzele · Delivery lead', neu: true, img: COVER.varsha, assetKey: 'csuite:varsha' },
   { title: 'Turn people insight into impact', meta: 'Meghna Makkar · HR & analytics', neu: false, img: COVER.meghna, assetKey: 'csuite:meghna' },
 ].map((r) => ({ ...r, time: videoLength(r.assetKey) }));
 
@@ -372,7 +372,7 @@ export const CASES_ENR = [
   {
     fn: 'Finance',
     tag: 'DELIVERY',
-    title: 'Clarity is not only a soft skill, it’s a business strategy',
+    title: 'Predictability comes from teams that feel safe to speak',
     who: 'Varsha Fulzele',
     time: '20 mins',
     img: COVER.varsha,

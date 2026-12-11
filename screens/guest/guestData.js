@@ -261,7 +261,7 @@ const CSUITE_META = [
   { title: 'Print isn’t dying. It’s evolving.', who: 'Rekha Sharma · Media', tag: 'C-suite', img: COVER.rekha },
   { title: 'Technology isn’t a cost. It’s a growth multiplier.', who: 'Radhika Sharma · Technology', tag: 'C-suite', img: COVER.radhika },
   { title: 'What is your 20-mile march?', who: 'Suma Bhat · Product', tag: 'C-suite', img: COVER.suma },
-  { title: 'Clarity is a business strategy', who: 'Varsha Fulzele · Delivery', tag: 'C-suite', img: COVER.varsha },
+  { title: 'Predictability comes from teams that feel safe to speak', who: 'Varsha Fulzele · Delivery', tag: 'C-suite', img: COVER.varsha },
   { title: 'Stop jumping to solutions', who: 'Smriti Mishra · Product', tag: 'C-suite', img: COVER.smriti },
   { title: 'Turn people insight into impact', who: 'Meghna Makkar · HR', tag: 'C-suite', img: COVER.meghna },
   { title: 'Human API & program management', who: 'Divya Mona · Programs', tag: 'C-suite', img: COVER.divya },

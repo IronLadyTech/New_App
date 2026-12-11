@@ -35,9 +35,10 @@ export const CSUITE_KAMINI = YT('-PcDld6z9Zw');
 export const CSUITE_REKHA = YT('DBUHGaPNPFs');
 export const CSUITE_RADHIKA = YT('aKqenYS4jUQ');
 export const CSUITE_SUMA = YT('TDZ-AMmoNzQ');
-export const CSUITE_VARSHA = YT('fQoXnTezYRM');
-export const CSUITE_SMRITI = YT('3j58Q10rJPI');
-export const CSUITE_MEGHNA = YT('5J0mSlgjMI4');
+// Checked against each video's own YouTube title and cover (11 Dec 2026): these three were rotated.
+export const CSUITE_VARSHA = YT('3j58Q10rJPI');
+export const CSUITE_SMRITI = YT('5J0mSlgjMI4');
+export const CSUITE_MEGHNA = YT('fQoXnTezYRM');
 export const CSUITE_DIVYA = YT('3ARlxNnWcyE');
 export const CSUITE_POORNIMA = YT('d9RyXIz3cjs');
 
@@ -99,7 +100,8 @@ export const LESSON_VIDEOS = {
   'lep:differentiated-brand': LEP_DIFFERENTIATED_BRAND_YT,
   'lep:3t-suvarna': LEP_3T_SUVARNA_YT,
   'lep:errc-yt': LEP_ERRC_YT,
-  'mbw:indra': PRINCIPLES_PREVIEW_YT,
+  // Winning Ways for Women with Indra Nooyi (was the 27 Principles summary).
+  'mbw:indra': COMMUNITY_INDRA_NOOYI,
   'mbw:impact-s1': YT('qtSBQTXtS4A'),
   'mbw:impact-s2': YT('k16c3d02yj0'),
 };
