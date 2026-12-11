@@ -279,7 +279,7 @@ function WhisperShell({
         <GuideFace size={36} />
         <View style={{ flex: 1, marginLeft: 10, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <ILText role="label" color={G.ink} style={{ fontSize: 12, flex: 1, paddingRight: 8 }} numberOfLines={1}>
+            <ILText role="label" color={G.ink} style={{ fontSize: 12, flex: 1, paddingRight: 8 }} numberOfLines={2}>
               IL Guide’s Whisper{subtitle ? ` · ${subtitle}` : ''}
             </ILText>
             {onDismiss ? (
@@ -299,14 +299,13 @@ function WhisperShell({
                 fontSize: 15,
                 lineHeight: 22,
               }}
-              numberOfLines={3}
             >
               {plain}
             </ILText>
           ) : null}
 
           {quote ? (
-            <Text style={{ marginTop: 8 }} numberOfLines={4}>
+            <Text style={{ marginTop: 8 }}>
               <Text
                 style={{
                   fontFamily: IL_FONTS.displayBold,
@@ -340,7 +339,6 @@ function WhisperShell({
                 fontSize: 15,
                 lineHeight: 22,
               }}
-              numberOfLines={1}
             >
               — {author}
             </ILText>
@@ -356,7 +354,6 @@ function WhisperShell({
                 fontSize: 15,
                 lineHeight: 22,
               }}
-              numberOfLines={2}
             >
               {coda}
             </ILText>
