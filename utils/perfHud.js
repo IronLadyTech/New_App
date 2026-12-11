@@ -86,8 +86,8 @@ export function setPerfUser(uid) {
 
 export async function loadPerfHud() {
   try {
-    // The on-screen overlay was removed (26 Nov 2026): clear a saved "on" so no timer runs.
-    await AsyncStorage.removeItem(KEY);
+    // Off unless a tester turned it on (long-press the version line in Profile).
+    if ((await AsyncStorage.getItem(KEY)) === '1') setPerfHud(true);
   } catch {
     /* stays off */
   }

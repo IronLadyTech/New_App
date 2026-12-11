@@ -57,6 +57,7 @@ import {
 } from './LepProfileSections';
 import { applyPendingOtaIfAny, checkOtaQuietly, otaDiagnosticsLine, otaLabel } from '../../hooks/useOtaUpdates';
 import { useFocusEffect } from '@react-navigation/native';
+import { togglePerfHud } from '../../utils/perfHud';
 
 function hasMasterclassOnProfile(source) {
   if (!source) return false;
@@ -679,6 +680,9 @@ export default function LepProfileScreen({ route, navigation }) {
           style={{ marginTop: 10, marginBottom: 8 }}
           accessibilityRole="button"
           accessibilityLabel="Check for app update"
+          // Long-press: on-screen speed meter for testing (tab switch times, JS thread stalls).
+          onLongPress={togglePerfHud}
+          delayLongPress={600}
           onPress={async () => {
             await applyPendingOtaIfAny();
             setOtaHint(otaDiagnosticsLine());
