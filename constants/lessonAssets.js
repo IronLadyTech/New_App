@@ -102,6 +102,11 @@ export const LESSON_VIDEOS = {
   'lep:differentiated-brand': LEP_DIFFERENTIATED_BRAND_YT,
   'lep:3t-suvarna': LEP_3T_SUVARNA_YT,
   'lep:errc-yt': LEP_ERRC_YT,
+  // Community sessions, on Learn, For you (SessionShelf).
+  'session:politics': YT('wLinUakFYQM'),
+  'session:salary': YT('w6VqZijTaDw'),
+  'session:seven-p': YT('roiF2fqD1g8'),
+  'session:mind': YT('Dwgb_nE4U-c'),
   // Winning Ways for Women with Indra Nooyi (was the 27 Principles summary).
   'mbw:indra': COMMUNITY_INDRA_NOOYI,
   'mbw:impact-s1': YT('qtSBQTXtS4A'),

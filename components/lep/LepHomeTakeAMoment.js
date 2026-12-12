@@ -328,7 +328,7 @@ function PrincipleMomentCard({ moment, onPress }) {
 /**
  * Optional engagement between Today’s practice and Due this week — not tracked as a task.
  */
-export default function LepHomeTakeAMoment({ todayIso, day1Iso, cmsBatch, nav, navigation }) {
+export default function LepHomeTakeAMoment({ todayIso, day1Iso, cmsBatch, skipPrinciple, nav, navigation }) {
   const { width } = useWindowDimensions();
   const cmsPosts = useCmsEngagePosts('lep', cmsBatch);
   const { nextOffline, featured } = useArmyEventCalendar();
@@ -346,8 +346,9 @@ export default function LepHomeTakeAMoment({ todayIso, day1Iso, cmsBatch, nav, n
         nextOffline,
         featured,
         force,
+        skipPrinciple,
       }),
-    [todayIso, day1Iso, cmsPosts, nextOffline, featured, force]
+    [todayIso, day1Iso, cmsPosts, nextOffline, featured, force, skipPrinciple]
   );
 
   const onPrimary = () => {

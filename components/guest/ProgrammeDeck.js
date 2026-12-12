@@ -12,6 +12,7 @@ import Reanimated, {
   withSpring,
 } from 'react-native-reanimated';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
@@ -29,10 +30,27 @@ const HOLD_MS = 9000;
 const SPRING = { damping: 19, stiffness: 120, mass: 0.9 };
 
 /**
+ * Turns the deck by itself while this page is on screen. On its own, so that changing tabs redraws
+ * nothing else: the question used to be asked by Home, which then redrew the whole page each time.
+ */
+function AutoTurn({ pos, touched }) {
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused) return undefined;
+    const t = setInterval(() => {
+      if (Date.now() - touched.current < HOLD_MS) return;
+      pos.value = withSpring(Math.round(pos.value) + 1, SPRING);
+    }, STEP_MS);
+    return () => clearInterval(t);
+  }, [focused, pos, touched]);
+  return null;
+}
+
+/**
  * The programmes as a pile of posters. She throws the top one aside and the next comes up;
  * swiping the other way brings it back. It turns by itself until she touches it.
  */
-export default function ProgrammeDeck({ slides, focused, onOpen, style }) {
+export default function ProgrammeDeck({ slides, onOpen, style }) {
   const { width: screen } = useWindowDimensions();
   const width = screen - 40;
   const n = slides.length;
@@ -57,14 +75,6 @@ export default function ProgrammeDeck({ slides, focused, onOpen, style }) {
     const to = Math.round(pos.value) + by;
     pos.value = reduced ? to : withSpring(to, SPRING);
   };
-  useEffect(() => {
-    if (!focused || reduced || n < 2) return undefined;
-    const t = setInterval(() => {
-      if (Date.now() - touched.current < HOLD_MS) return;
-      pos.value = withSpring(Math.round(pos.value) + 1, SPRING);
-    }, STEP_MS);
-    return () => clearInterval(t);
-  }, [focused, reduced, n, pos]);
 
   const pan = Gesture.Pan()
     .enabled(n > 1)
@@ -87,6 +97,7 @@ export default function ProgrammeDeck({ slides, focused, onOpen, style }) {
 
   return (
     <View style={style}>
+      {reduced || n < 2 ? null : <AutoTurn pos={pos} touched={touched} />}
       <GestureDetector gesture={pan} touchAction="pan-y">
         <View style={{ height: HEIGHT + 34 }}>
           {slides.map((s, i) => (

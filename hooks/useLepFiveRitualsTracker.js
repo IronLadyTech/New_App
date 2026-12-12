@@ -42,10 +42,20 @@ export function useLepFiveRitualsTracker(day1Iso) {
       const key = lepRitualMarkKey(ritualId, isoDate);
       if (!demo.isDoneOnDay('lep', key)) return;
       demo.clearDone('lep', key);
-      demo.clearDone('lep', practiceDailyKey(LEP_RITUALS_PRACTICE_ID, isoDate));
+      // The day stays saved while any ritual of it is still ticked.
+      const others = LEP_FIVE_RITUALS.some((r) => r.id !== ritualId && isRitualMarkedOnDay(demo.isDoneOnDay, r.id, isoDate));
+      if (!others) demo.clearDone('lep', practiceDailyKey(LEP_RITUALS_PRACTICE_ID, isoDate));
     },
     [demo, today]
   );
 
-  return { today, model, toggleRitual, unmarkRitual };
+  // She may do the one or two that help her: those count, and the day is saved with them.
+  const dayKey = practiceDailyKey(LEP_RITUALS_PRACTICE_ID, today);
+  const save = {
+    doneIds: LEP_FIVE_RITUALS.filter((r) => isRitualMarkedOnDay(demo.isDoneOnDay, r.id, today)).map((r) => r.id),
+    saved: demo.isDoneOnDay('lep', dayKey),
+    onSave: () => demo.markDoneOnDay('lep', dayKey),
+  };
+
+  return { today, model, toggleRitual, unmarkRitual, save };
 }

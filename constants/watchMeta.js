@@ -250,6 +250,10 @@ const PRACTICE_META = {
     series: 'Time Management · ERRC',
     takeaways: ['Eliminate, reduce, raise, create — in that order.', 'ERRC is how you protect the hours for your BHAG.'],
   },
+  'session:politics': { tag: 'Community session', prompt: 'Who decides, and who do they listen to?' },
+  'session:salary': { tag: 'Community session', prompt: 'What is your number, and what is your reason for it?' },
+  'session:seven-p': { tag: 'Community session', prompt: 'Which of the seven is weakest in your business today?' },
+  'session:mind': { tag: 'Community session', prompt: 'What is one thing you will do today only for yourself?' },
   'lep-shameless': {
     tag: 'LEP pre-work',
     series: 'Shameless Pitch',
@@ -276,6 +280,9 @@ function neighbors(keys, assetKey, count = 2) {
 }
 
 /** Rich copy for the Watch screen — keyed by assetKey / practiceId. */
+/** Videos added in the CMS, by asset key (filled by utils/guestMedia.js). */
+export const WATCH_EXTRA = {};
+
 export function getWatchMeta({ assetKey, practiceId, title, sub } = {}) {
   const key = assetKey || practiceId;
   const armyAlias = {
@@ -283,7 +290,7 @@ export function getWatchMeta({ assetKey, practiceId, title, sub } = {}) {
     'army:invisible': 'podcast:charu',
   };
   const lookupKey = armyAlias[key] || key;
-  const base = PODCAST_META[lookupKey] || CSUITE_META[lookupKey] || PRACTICE_META[lookupKey] || {};
+  const base = PODCAST_META[lookupKey] || CSUITE_META[lookupKey] || PRACTICE_META[lookupKey] || WATCH_EXTRA[lookupKey] || {};
 
   let relatedKeys = [];
   if (PODCAST_META[lookupKey]) relatedKeys = neighbors(PODCAST_ASSET_KEYS, lookupKey, 2);

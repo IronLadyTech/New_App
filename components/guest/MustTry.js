@@ -65,7 +65,7 @@ export default function MustTry({ drills, onStart, style }) {
                   color="#FFFFFF"
                   style={{ marginTop: 4, fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 }}
                 >
-                  {DRILL_PROOF[d.id].task}
+                  {DRILL_PROOF[d.id]?.task || d.task}
                 </ILText>
                 <DrillProof id={d.id} style={{ marginTop: 18 }} />
                 <Pressable

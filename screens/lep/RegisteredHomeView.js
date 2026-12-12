@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addToCalendar, calendarKeyFromUrl, isCalendarAdded, useCalendarAdded } from '../../utils/calendarAdd';
 import { InCalendarChip } from '../../components/il/AddToCalendarButton';
 import { Image, View, useWindowDimensions } from 'react-native';
@@ -25,15 +25,18 @@ import { videoLength } from '../../constants/videoDurations';
 import { PREWORK_THUMBS } from '../../constants/preworkThumbs';
 import BrandBackdrop from '../../components/guest/BrandBackdrop';
 import { useBlockEntered } from '../../components/il/RevealScroll';
+import { TourTarget } from '../../components/il/Tour';
 import ILGuideWhisperLep from '../../components/il/ILGuideWhisperLep';
 import { IL_GUIDE_SURFACES } from '../../constants/ilGuide';
 import { GuideFace } from './LepBits';
 import { PODCASTS } from './lepData';
+import { GUEST_KINDS } from '../../constants/cms';
+import { useGuestMedia } from '../../hooks/useGuestCms';
 import { ROLE_OPTIONS } from '../../utils/registeredHomeData';
 import { recordSessionJoin } from '../../services/activityTracking';
 import { isLoudNudge } from '../../utils/lepNudgePlan';
 
-const SPEAKS = PODCASTS.map((ep) => ({ key: ep.assetKey, img: ep.img, title: ep.title, who: ep.who, time: videoLength(ep.assetKey) }));
+const speakCards = (list) => list.map((ep) => ({ key: ep.assetKey, img: ep.img, title: ep.title, who: ep.who, time: videoLength(ep.assetKey) }));
 
 const T = {
   bg: '#F4F1E8',
@@ -377,6 +380,8 @@ export default function RegisteredHomeView({
   onAllEpisodes,
   onMe,
 }) {
+  const episodes = useGuestMedia(GUEST_KINDS.PODCAST, PODCASTS);
+  const speaks = useMemo(() => speakCards(episodes), [episodes]);
   return (
     <View style={{ gap: 16 }}>
       <View
@@ -390,6 +395,7 @@ export default function RegisteredHomeView({
           paddingBottom: 20,
         }}
       >
+        <TourTarget name="home.phase">
         <PhaseSlider
           firstName={model.firstName}
           phases={model.phases || []}
@@ -398,6 +404,7 @@ export default function RegisteredHomeView({
           onWoman={onWoman}
           onMe={onMe}
         />
+        </TourTarget>
       </View>
 
       {isLoudNudge(nudge) ? <EnrolmentNudgeBanner nudge={nudge} onEnrol={onEnrol} /> : null}
@@ -410,6 +417,7 @@ export default function RegisteredHomeView({
         style={{ borderRadius: 18 }}
       />
 
+      <TourTarget name="home.steps">
       <NextStepsCard
         countText={`${model.doneCount} of ${model.taskCount} done`}
         note={model.note}
@@ -421,6 +429,7 @@ export default function RegisteredHomeView({
         }
         onTask={onTask}
       />
+      </TourTarget>
 
       {onJourney ? <JourneyPreviewCard onPress={onJourney} /> : null}
 
@@ -549,7 +558,7 @@ export default function RegisteredHomeView({
 
       <SpeakStack
         title="Iron Lady Speaks"
-        items={SPEAKS}
+        items={speaks}
         onOpen={(ep) => onStory?.({ assetKey: ep.key, title: ep.title, meta: ep.who })}
         onAll={onAllEpisodes}
       />

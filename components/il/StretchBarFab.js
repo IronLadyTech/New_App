@@ -31,6 +31,9 @@ const GAP_MS = 3800;
 const PLAY_MS = START_MS + GROW_MS + HOLD_MS + WIPE_MS + SHRINK_MS + GAP_MS;
 const EASE = Easing.bezier(0.3, 0.8, 0.3, 1);
 
+/** When each bar last played, by title. */
+const lastPlay = {};
+
 /**
  * A round floating button that, a couple of times per visit, stretches into a bar with a line
  * of text and a small action chip, then folds back. Tapping it at any moment does the same thing.
@@ -40,6 +43,7 @@ const EASE = Easing.bezier(0.3, 0.8, 0.3, 1);
  *
  * @param {number} plays how many times it plays each time the screen comes into view
  * @param {boolean} paused true while something else is open over it (a menu, a sheet)
+ * @param {number} restMs after a play, how long before it may play again (kept across visits)
  * @param {string} playOnceKey when set, it plays only the first time ever on this phone (saved
  *   under this key); after that it rests as the round button until tapped
  */
@@ -54,6 +58,8 @@ export default function StretchBarFab({
   accessibilityState,
   plays = 2,
   playOnceKey = null,
+  startMs = START_MS,
+  restMs = 0,
   paused = false,
   // Red with a white ring: it has to read on the cream page, on the teal hero and next to the
   // teal tab bar. Teal on teal (and a pale disc on cream) all but disappeared.
@@ -92,6 +98,10 @@ export default function StretchBarFab({
       stop();
       return undefined;
     }
+    if (restMs && Date.now() - (lastPlay[title] || 0) < restMs) {
+      stop();
+      return undefined;
+    }
     let left = playsNow;
     if (playOnceKey) {
       playedOnce.current = true;
@@ -99,16 +109,17 @@ export default function StretchBarFab({
     }
     const playOnce = () => {
       left -= 1;
+      if (restMs) marks.push(setTimeout(() => { lastPlay[title] = Date.now(); }, startMs));
       wipe.value = 0;
       open.value = withDelay(
-        START_MS,
+        startMs,
         withSequence(
           withTiming(1, { duration: GROW_MS, easing: EASE }),
           withDelay(HOLD_MS + WIPE_MS, withTiming(0, { duration: SHRINK_MS, easing: EASE }))
         )
       );
       wipe.value = withDelay(
-        START_MS + GROW_MS + HOLD_MS,
+        startMs + GROW_MS + HOLD_MS,
         withSequence(
           withTiming(1, { duration: WIPE_MS, easing: Easing.inOut(Easing.cubic) }),
           // Back at the circle the leader's place is the same for 0 and 1: reset unseen.
@@ -120,9 +131,13 @@ export default function StretchBarFab({
         timer.current = null;
       }
     };
+    const marks = [];
     playOnce();
     if (left > 0) timer.current = setInterval(playOnce, PLAY_MS);
-    return stop;
+    return () => {
+      marks.forEach(clearTimeout);
+      stop();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focused, paused, reduceMotion, playsNow]);
 

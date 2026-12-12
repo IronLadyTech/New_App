@@ -23,7 +23,7 @@ export default function LepRitualsDashboardScreen() {
   const { batch: cmsBatch } = useLearnerCmsBatch('lep');
   const day1Iso = resolveLepDay1Iso(profile, cmsBatch);
   const { unlocked } = useLepRitualsUnlocked({ cmsBatch });
-  const { today, model, toggleRitual, unmarkRitual } = useLepFiveRitualsTracker(day1Iso);
+  const { today, model, toggleRitual, unmarkRitual, save } = useLepFiveRitualsTracker(day1Iso);
 
   if (!unlocked) {
     return (
@@ -61,6 +61,7 @@ export default function LepRitualsDashboardScreen() {
           model={model}
           toggleRitual={toggleRitual}
           unmarkRitual={unmarkRitual}
+          save={save}
           showVideoLink
         />
         {/* The month at a glance, under the week. */}

@@ -13,10 +13,10 @@ import {
   LepGraduationScreen,
   LepGuideChatScreen,
   LepMilestoneScreen,
-  LepScheduleScreen,
   LepSessionCheckinScreen,
   LepTodayChecklistScreen,
 } from '../screens/lep/LepFlowScreens';
+import LepScheduleScreen from '../screens/lep/LepScheduleScreen';
 import {
   LepAlumniCommunityScreen,
   LepAlumniGraduationFilmScreen,

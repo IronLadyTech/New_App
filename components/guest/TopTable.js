@@ -31,6 +31,9 @@ export const SEATS = {
   'csuite:poornima': [require('../../assets/il/stories/table/poornima.webp'), 0.642],
 };
 
+/** Her cut-out and its shape, or nothing when she has only a cover. */
+export const seatOf = (item) => SEATS[item.assetKey] || item.seat || null;
+
 /**
  * C-suite Speaks as one round table. She turns the table with her finger: each leader comes to
  * the middle and her talk is laid out in front of her. The first chair is empty: it is hers.
@@ -110,8 +113,10 @@ export default function TopTable({ items, onOpen, onSeat, showSeat = true, title
 }
 
 function Seat({ i, x, W, top, h, item }) {
-  const [img, ratio] = item ? SEATS[item.assetKey] : EMPTY_CHAIR;
-  const w = h * ratio;
+  const cut = item ? seatOf(item) : EMPTY_CHAIR;
+  // No cut-out of her yet (added in the CMS): her cover stands at the table as a framed picture.
+  const framed = !cut;
+  const w = framed ? Math.min(W * 0.72, 250) : h * cut[1];
   const move = useAnimatedStyle(() => {
     const d = i - x.value / W;
     const a = Math.abs(d);
@@ -135,7 +140,13 @@ function Seat({ i, x, W, top, h, item }) {
       style={[{ position: 'absolute', top, left: (W - w) / 2, width: w, height: h, transformOrigin: 'center bottom' }, move]}
     >
       <Reanimated.View style={[{ flex: 1 }, shade]}>
-        <Image source={img} style={{ width: w, height: h }} resizeMode="contain" />
+        {framed ? (
+          <View style={{ position: 'absolute', left: 0, bottom: 44, width: w, height: (w * 9) / 16 + 12, borderRadius: 16, padding: 6, backgroundColor: '#FFFDF7' }}>
+            <Image source={item.img} style={{ flex: 1, width: '100%', borderRadius: 11 }} resizeMode="cover" />
+          </View>
+        ) : (
+          <Image source={cut[0]} style={{ width: w, height: h }} resizeMode="contain" />
+        )}
       </Reanimated.View>
     </Reanimated.View>
   );

@@ -8,11 +8,14 @@ import { requireOptionalNativeModule } from 'expo';
  * caller falls back to the Google Calendar link.
  */
 
-const native = Platform.OS === 'android' ? requireOptionalNativeModule('ExpoCalendar') : null;
+const native = Platform.OS === 'web' ? null : requireOptionalNativeModule('ExpoCalendar');
 // Loaded only when the native module exists, so an older APK never touches it.
 const Cal = native ? require('expo-calendar/legacy') : null;
 
-export const deviceCalendarAvailable = Boolean(Cal);
+/** The app may write the event itself (Android; iPhones show their own "new event" sheet instead). */
+export const deviceCalendarAvailable = Boolean(Cal) && Platform.OS === 'android';
+/** iOS 17 and later show Apple's event sheet without any calendar permission. */
+const iosSheet = Boolean(Cal) && Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 17;
 
 const IST_OFFSET_MIN = 330;
 
@@ -70,13 +73,13 @@ function pickCalendar(calendars) {
  * support, permission refused, no writable calendar) so the caller can use the link instead.
  */
 export async function addEventToDevice(event) {
-  if (!Cal || !event) return null;
+  if (!deviceCalendarAvailable || !event) return null;
   try {
     const perm = await Cal.requestCalendarPermissionsAsync();
     if (perm?.status !== 'granted') return null;
     const calendar = pickCalendar(await Cal.getCalendarsAsync(Cal.EntityTypes.EVENT));
     if (!calendar) return null;
-    const id = await Cal.createEventAsync(calendar.id, {
+    const details = {
       title: event.title,
       startDate: event.startDate,
       endDate: event.endDate,
@@ -84,9 +87,58 @@ export async function addEventToDevice(event) {
       notes: event.notes,
       location: event.location,
       timeZone: 'Asia/Kolkata',
-      alarms: event.allDay ? [] : [{ relativeOffset: -30 }],
+    };
+    let id = null;
+    try {
+      id = await Cal.createEventAsync(calendar.id, event.allDay ? details : { ...details, alarms: [{ relativeOffset: -30 }] });
+    } catch {
+      // Some phones' calendars refuse a reminder: the event matters more than the reminder.
+      id = await Cal.createEventAsync(calendar.id, details);
+    }
+    if (!id) return null;
+    // Read it back: the button may only turn green for an event that is really there.
+    const saved = await Cal.getEventAsync(String(id));
+    return saved?.id ? String(id) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The phone's own "new event" page, already filled in; she presses Save there. For phones where the
+ * app may not write (permission refused, no account) and for iPhones.
+ * Returns 'saved', 'left' (iPhone: she closed it), 'opened' (Android cannot tell) or null.
+ */
+export async function openNewEventPage(event) {
+  if (!event || !(iosSheet || deviceCalendarAvailable)) return null;
+  try {
+    const r = await Cal.createEventInCalendarAsync({
+      title: event.title,
+      startDate: event.startDate,
+      endDate: event.endDate,
+      allDay: event.allDay,
+      notes: event.notes,
+      location: event.location,
+      timeZone: 'Asia/Kolkata',
     });
-    return id ? String(id) : null;
+    if (Platform.OS === 'ios') return r?.action === 'saved' ? 'saved' : 'left';
+    return 'opened';
+  } catch {
+    return null;
+  }
+}
+
+/** The id of an event with this title and start in her calendar, or null (also when we may not look). */
+export async function findEventOnDevice(event) {
+  if (!deviceCalendarAvailable || !event) return null;
+  try {
+    const perm = await Cal.getCalendarPermissionsAsync();
+    if (perm?.status !== 'granted') return null;
+    const ids = (await Cal.getCalendarsAsync(Cal.EntityTypes.EVENT)).map((c) => c.id);
+    if (!ids.length) return null;
+    const around = await Cal.getEventsAsync(ids, new Date(event.startDate.getTime() - 60000), new Date(event.endDate.getTime() + 60000));
+    const hit = around.find((e) => String(e.title || '').trim() === event.title.trim());
+    return hit ? String(hit.id) : null;
   } catch {
     return null;
   }
@@ -97,7 +149,7 @@ export async function addEventToDevice(event) {
  * support or no permission yet) — then nothing changes.
  */
 export async function deviceEventExists(id) {
-  if (!Cal || !id) return null;
+  if (!deviceCalendarAvailable || !id) return null;
   try {
     const perm = await Cal.getCalendarPermissionsAsync();
     if (perm?.status !== 'granted') return null;

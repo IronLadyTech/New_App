@@ -7,7 +7,9 @@ import {
   deviceCalendarAvailable,
   deviceEventExists,
   eventFromCalendarUrl,
+  findEventOnDevice,
   openDeviceEvent,
+  openNewEventPage,
 } from './deviceCalendar';
 
 export { calendarAllDay, calendarDates, calendarKeyFromUrl, googleCalendarUrl } from './calendarLinks';
@@ -16,9 +18,10 @@ export { calendarAllDay, calendarDates, calendarKeyFromUrl, googleCalendarUrl } 
  * "Add to calendar" for every event and session in the app, with a remembered "added" state per
  * event, so a button she already used turns into a small green "In your calendar".
  *
- * APK 1.2.0+: the app writes the event into her phone calendar itself, so it knows it is there
- * and notices when she deletes it. Older APK, or calendar permission refused: the Google
- * Calendar link, and the button turns green when she comes back (it cannot see her calendar).
+ * Android: the app writes the event itself, reads it back, then opens it in her calendar so she
+ * sees it there. It notices when she deletes it. If it may not write, her phone's own "new event"
+ * page opens, filled in. iPhone: Apple's event sheet (iOS 17+). Last resort, the Google link.
+ * A button turns green only when the event is known to be there (with the link, on her return).
  */
 
 // v2: v1 marked an event as added as soon as the link opened, even when nothing was saved.
@@ -112,17 +115,65 @@ function markWhenBack(key) {
   setTimeout(() => sub.remove(), 30 * 60 * 1000);
 }
 
-/** Add the event: straight into her phone calendar when it can, else the Google Calendar link. */
-export async function addToCalendar(url) {
+/** On her return from the phone's "new event" page: is it there now? */
+function lookWhenBack(key, event) {
+  let left = false;
+  const sub = AppState.addEventListener('change', (state) => {
+    if (state !== 'active') {
+      left = true;
+      return;
+    }
+    if (!left) return;
+    sub.remove();
+    findEventOnDevice(event).then((id) => id && markCalendarAdded(key, id));
+  });
+  setTimeout(() => sub.remove(), 30 * 60 * 1000);
+}
+
+// A second tap while the first is still being saved must not add the event twice.
+const busy = new Set();
+
+/** Add the event to her calendar. `show: false` adds it without leaving the app ("Add all"). */
+export async function addToCalendar(url, { show = true } = {}) {
   if (!url) return false;
   const key = calendarKeyFromUrl(url);
-  if (deviceCalendarAvailable) {
-    const id = await addEventToDevice(eventFromCalendarUrl(url));
-    if (id) {
-      markCalendarAdded(key, id);
-      return true;
+  if (busy.has(key)) return true;
+  busy.add(key);
+  try {
+    const event = eventFromCalendarUrl(url);
+    if (deviceCalendarAvailable) {
+      const id = (await findEventOnDevice(event)) || (await addEventToDevice(event));
+      if (id) {
+        markCalendarAdded(key, id);
+        if (show) await openDeviceEvent(id);
+        return true;
+      }
     }
+    if (!show) return false;
+    const page = await openNewEventPage(event);
+    if (page === 'saved') markCalendarAdded(key);
+    if (page === 'opened') lookWhenBack(key, event);
+    if (page) return true;
+    return await openLinkFor(url, key);
+  } finally {
+    busy.delete(key);
   }
+}
+
+/** Adds several events quietly; returns how many are in her calendar now. */
+export async function addAllToCalendar(urls) {
+  let n = 0;
+  for (const url of urls.filter(Boolean)) {
+    if (isCalendarAdded(calendarKeyFromUrl(url)) || (await addToCalendar(url, { show: false }))) n += 1;
+    else break; // it may not write here: the next ones would fail the same way
+  }
+  return n;
+}
+
+/** Only where the app writes events itself can it add many at once. */
+export const canAddAll = deviceCalendarAvailable;
+
+async function openLinkFor(url, key) {
   try {
     await Linking.openURL(url);
     markWhenBack(key);

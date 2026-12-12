@@ -85,6 +85,7 @@ const AuthContext = createContext(null);
 /**
  * CMS preview: /admin shows the real app in a phone frame at
  * /?cmsPreview=1&program=lep&state=registered|enrolled&batch=<cms_batches id>&late=1.
+ * &day1=YYYY-MM-DD shows a batch that starts that day, without a CMS batch.
  * Kept in memory only — never written to storage, so it cannot stick to a real session,
  * and the signed-in staff login does not end it.
  */
@@ -104,6 +105,7 @@ function readCmsPreview() {
       regStatus: null,
       cmsBatchId: q.get('batch') || null,
       late: q.get('late') === '1',
+      day1: /^\d{4}-\d{2}-\d{2}$/.test(q.get('day1') || '') ? q.get('day1') : null,
       cmsPreview: true,
     };
   } catch {
@@ -131,7 +133,7 @@ function parseLabJourney(raw, legacyLep) {
   return null;
 }
 
-function labProfile({ program, state, regStatus, cmsBatchId, late, cmsPreview }) {
+function labProfile({ program, state, regStatus, cmsBatchId, late, day1, cmsPreview }) {
   const enrolled = state === 'enrolled';
   const pay = enrolled ? 'paid' : 'register';
   if (cmsPreview) {
@@ -143,7 +145,7 @@ function labProfile({ program, state, regStatus, cmsBatchId, late, cmsPreview })
       program,
       programs: [program],
       paymentStatus: pay,
-      programAccess: { [program]: { paymentStatus: pay, batchId: cmsBatchId || undefined, joinedLate: late || undefined } },
+      programAccess: { [program]: { paymentStatus: pay, batchId: cmsBatchId || undefined, joinedLate: late || undefined, day1Date: day1 || undefined } },
       ilGuideOnboarded: true,
       welcomeCompletedAt: 'cms-preview',
       labProgram: program,

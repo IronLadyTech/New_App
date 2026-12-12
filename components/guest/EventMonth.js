@@ -1,14 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
 import { useArmyEventCalendar } from '../../hooks/useArmyEventCalendar';
+import { addToCalendar, openAddedEvent, useCalendarAdded } from '../../utils/calendarAdd';
 import { armyEventCalendarUrl, armyEventCityMatches } from '../../utils/armyEventCalendar';
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const PLACES = ['All India', 'Online', 'Bengaluru', 'Mumbai', 'Pune', 'Hyderabad'];
 
@@ -104,7 +105,7 @@ export default function EventMonth({ style }) {
   );
 }
 
-function Month({ iso, events, picked, onDay, onBack, onNext }) {
+export function Month({ iso, events, picked, onDay, onBack, onNext }) {
   const y = Number(iso.slice(0, 4));
   const m = Number(iso.slice(5, 7)) - 1;
   const lead = weekday(y, m, 1);
@@ -127,44 +128,49 @@ function Month({ iso, events, picked, onDay, onBack, onNext }) {
           </ILText>
         ))}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingBottom: 12, paddingTop: 4 }}>
-        {cells.map((d, i) => {
-          const date = d ? `${iso}-${pad(d)}` : null;
-          const n = d ? events.filter((ev) => ev.dateIso === date).length : 0;
-          const on = n > 0 && date === picked;
-          const disc = {
-            width: 38,
-            height: 38,
-            borderRadius: 19,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: on ? '#C8161D' : n ? G.pink : 'transparent',
-          };
-          const text = (
-            <View style={disc}>
-              <ILText role="label" color={on ? '#FFFFFF' : n ? '#A90F15' : G.meta} maxFontSizeMultiplier={1} style={{ fontSize: 16, lineHeight: 21, fontFamily: n ? IL_FONTS.bold : undefined }}>
-                {d || ''}
-              </ILText>
-            </View>
-          );
-          const box = { width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center' };
-          return n ? (
-            <Pressable
-              key={i}
-              onPress={() => onDay(date)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={`${d} ${MONTHS[m]}, ${n === 1 ? 'one event' : `${n} events`}`}
-              style={box}
-            >
-              {text}
-            </Pressable>
-          ) : (
-            <View key={i} style={box}>
-              {text}
-            </View>
-          );
-        })}
+      {/* A row per week: wrapping cells of a seventh each put only six on a line on some phones. */}
+      <View style={{ paddingHorizontal: 8, paddingBottom: 12, paddingTop: 4 }}>
+        {Array.from({ length: cells.length / 7 }, (_, w) => (
+          <View key={w} style={{ flexDirection: 'row' }}>
+            {cells.slice(w * 7, w * 7 + 7).map((d, i) => {
+              const date = d ? `${iso}-${pad(d)}` : null;
+              const n = d ? events.filter((ev) => ev.dateIso === date).length : 0;
+              const on = n > 0 && date === picked;
+              const disc = {
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: on ? '#C8161D' : n ? G.pink : 'transparent',
+              };
+              const text = (
+                <View style={disc}>
+                  <ILText role="label" color={on ? '#FFFFFF' : n ? '#A90F15' : G.meta} maxFontSizeMultiplier={1} style={{ fontSize: 16, lineHeight: 21, fontFamily: n ? IL_FONTS.bold : undefined }}>
+                    {d || ''}
+                  </ILText>
+                </View>
+              );
+              const box = { flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' };
+              return n ? (
+                <Pressable
+                  key={i}
+                  onPress={() => onDay(date)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${d} ${MONTHS[m]}, ${n === 1 ? 'one event' : `${n} events`}`}
+                  style={box}
+                >
+                  {text}
+                </Pressable>
+              ) : (
+                <View key={i} style={box}>
+                  {text}
+                </View>
+              );
+            })}
+          </View>
+        ))}
       </View>
     </>
   );
@@ -191,6 +197,7 @@ function EventCard({ ev }) {
   const day = DAYS[weekday(Number(ev.dateIso.slice(0, 4)), m, d)];
   const offline = ev.mode === 'offline';
   const url = armyEventCalendarUrl(ev);
+  const added = useCalendarAdded(url);
   return (
     <View style={{ marginTop: 12, borderRadius: 24, backgroundColor: offline ? '#8E0D13' : G.teal, padding: 20 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -208,14 +215,14 @@ function EventCard({ ev }) {
       </ILText>
       {url ? (
         <Pressable
-          onPress={() => Linking.openURL(url).catch(() => {})}
+          onPress={() => (added ? openAddedEvent(url) : addToCalendar(url))}
           accessibilityRole="button"
-          accessibilityLabel={`Add ${ev.title} to my calendar`}
+          accessibilityLabel={added ? `${ev.title} is in your calendar. Open it` : `Add ${ev.title} to my calendar`}
           style={{ marginTop: 16, alignSelf: 'flex-start', minHeight: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center' }}
         >
-          <MaterialIcons name="event" size={18} color={G.ink} />
+          <MaterialIcons name={added ? 'check-circle' : 'event'} size={18} color={added ? '#1B7A4A' : G.ink} />
           <ILText role="label" color={G.ink} style={{ marginLeft: 8, fontSize: 16, lineHeight: 20 }}>
-            Add to my calendar
+            {added ? 'In your calendar' : 'Add to my calendar'}
           </ILText>
         </Pressable>
       ) : null}

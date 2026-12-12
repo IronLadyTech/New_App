@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { addToCalendar, useCalendarAdded } from '../../utils/calendarAdd';
 import { InCalendarChip } from '../../components/il/AddToCalendarButton';
+import AddAllToCalendar from '../../components/il/AddAllToCalendar';
+import { sessionCalendarUrl } from '../../utils/lepEnrolledHomeHint';
 import { listedSession } from '../../utils/lepBatchScheduleView';
 import { RevealScrollView } from '../../components/il/RevealScroll';
 import { ScrollView, View } from 'react-native';
@@ -451,10 +453,9 @@ function SessionsBody({ cmsBatch, enrolled = false, alumniGraduate = false, onEn
                 : 'Orientation, Day 1 & Day 2'}
           </ILText>
         </View>
-        {upcoming.length === 0 ? null : (
-          <LinkRow label="Add all to calendar" onPress={nav.goSchedule} />
-        )}
+        {upcoming.length === 0 ? null : <LinkRow label="Schedule" onPress={nav.goSchedule} />}
       </View>
+      <AddAllToCalendar urls={upcoming.map(sessionCalendarUrl)} style={{ marginTop: 12 }} />
       {upcoming.length === 0 ? (
         <ILText role="bodySm" color={G.meta} style={{ marginTop: 12, fontSize: 14, lineHeight: 20 }}>
           {!hasBatch
@@ -549,10 +550,7 @@ function CohortBody({ preview = false, alumniGraduate = false, cohort, onEnroll 
     durationHours: 1,
   });
   const thursdayInCal = useCalendarAdded(thursdayCalUrl);
-  const addThursdayCal = () => {
-    if (preview) return;
-    addToCalendar(thursdayCalUrl);
-  };
+  const addThursdayCal = () => (preview ? onEnroll?.() : addToCalendar(thursdayCalUrl));
 
   return (
     <>
@@ -663,7 +661,7 @@ function CohortBody({ preview = false, alumniGraduate = false, cohort, onEnroll 
         ) : (
           <Pressable
             onPress={addThursdayCal}
-            disabled={preview}
+            accessibilityRole="button"
             style={{
               marginTop: 8,
               backgroundColor: G.dark,
@@ -672,11 +670,10 @@ function CohortBody({ preview = false, alumniGraduate = false, cohort, onEnroll 
               alignItems: 'center',
               flexDirection: 'row',
               justifyContent: 'center',
-              opacity: preview ? 0.55 : 1,
             }}
           >
-            <ILText role="label" color="#FFFFFF">Add Thursday to calendar</ILText>
-            <MaterialIcons name="event" size={16} color="#FFFFFF" style={{ marginLeft: 8 }} />
+            <ILText role="label" color="#FFFFFF">{preview ? 'Enroll to join this circle' : 'Add Thursday to calendar'}</ILText>
+            <MaterialIcons name={preview ? 'lock-outline' : 'event'} size={16} color="#FFFFFF" style={{ marginLeft: 8 }} />
           </Pressable>
         )}
       </WhiteCard>

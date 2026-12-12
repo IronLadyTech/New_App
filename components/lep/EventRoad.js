@@ -7,6 +7,8 @@ import Pressable from '../il/Press';
 import ILText from '../il/ILText';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
+import { armyEventCalendarUrl, armyEventCityMatches } from '../../utils/armyEventCalendar';
+import { addToCalendar, openAddedEvent, useCalendarAdded } from '../../utils/calendarAdd';
 import { todayIsoIST } from '../../utils/lepDailyPractice';
 
 const APath = Reanimated.createAnimatedComponent(Path);
@@ -14,14 +16,18 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const STEP = 124;
 const FIRST = 5;
 
+const CITIES = ['All', 'Bengaluru', 'Mumbai', 'Pune', 'Delhi NCR', 'Hyderabad'];
+const forCity = (events, city) =>
+  city === 'All' ? events : events.filter((ev) => ev.mode === 'offline' && armyEventCityMatches(ev.city, city));
+
 const daysTo = (iso) => Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${todayIsoIST()}T00:00:00Z`)) / 864e5);
 const place = (ev) => (ev.mode === 'offline' ? ev.city || 'In person' : 'Online');
 
 /**
  * Iron Lady events as a road: the next one counts down on a red sign, the rest are stops along the
- * way. `forCity(events, city)` filters; only places that have something on are offered.
+ * way. A city lists that city's in-person meetups; only places with something on are offered.
  */
-export default function EventRoad({ events, loading, cities, forCity, onMeet, onCalendar, style }) {
+export default function EventRoad({ events, loading, onMeet, style }) {
   const { width: screen } = useWindowDimensions();
   const W = Math.min(screen - 40, 480);
   const [city, setCity] = useState('All');
@@ -34,10 +40,9 @@ export default function EventRoad({ events, loading, cities, forCity, onMeet, on
         .sort((a, b) => a.dateIso.localeCompare(b.dateIso) || (a.startHour24 ?? 0) - (b.startHour24 ?? 0)),
     [events]
   );
-  const places = cities.filter((c) => c === 'All' || forCity(real, c).length);
+  const places = CITIES.filter((c) => c === 'All' || forCity(real, c).length);
   const here = places.includes(city) ? city : 'All';
   const list = forCity(real, here);
-  const open = (ev) => (ev.mode === 'offline' ? onMeet(ev) : onCalendar(ev));
 
   if (!list.length) {
     return (
@@ -77,9 +82,9 @@ export default function EventRoad({ events, loading, cities, forCity, onMeet, on
         </ScrollView>
       ) : null}
 
-      <NextSign ev={next} W={W} onMeet={onMeet} onCalendar={onCalendar} />
+      <NextSign ev={next} W={W} onMeet={onMeet} />
 
-      {stops.length ? <Road key={`${here}${stops.length}`} stops={stops} still={all} W={W} onOpen={open} /> : null}
+      {stops.length ? <Road key={`${here}${stops.length}`} stops={stops} still={all} W={W} onMeet={onMeet} /> : null}
       {rest.length > stops.length ? (
         <Pressable
           onPress={() => setAll(true)}
@@ -95,7 +100,9 @@ export default function EventRoad({ events, loading, cities, forCity, onMeet, on
   );
 }
 
-function NextSign({ ev, W, onMeet, onCalendar }) {
+function NextSign({ ev, W, onMeet }) {
+  const url = armyEventCalendarUrl(ev);
+  const added = useCalendarAdded(url);
   const n = daysTo(ev.dateIso);
   const word = n <= 0 ? 'Today' : n === 1 ? 'Tomorrow' : String(n);
   const big = Math.round(n > 1 ? W * 0.34 : W * 0.17);
@@ -122,7 +129,7 @@ function NextSign({ ev, W, onMeet, onCalendar }) {
         </ILText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, marginLeft: -5 }}>
           {meet ? <SignButton icon="place" label="See details" onPress={() => onMeet(ev)} solid /> : null}
-          <SignButton icon="event-available" label="Add to calendar" onPress={() => onCalendar(ev)} solid={!meet} />
+          <SignButton icon={added ? 'check-circle' : 'event'} label={added ? 'In your calendar' : 'Add to calendar'} onPress={() => (added ? openAddedEvent(url) : addToCalendar(url))} solid={!meet} />
         </View>
       </View>
       {/* the post the sign stands on: it meets the road */}
@@ -147,7 +154,7 @@ function SignButton({ icon, label, onPress, solid }) {
 }
 
 /** `still`: the longer road after "Show more" is simply there, so nothing she has read vanishes. */
-function Road({ stops, still, W, onOpen }) {
+function Road({ stops, still, W, onMeet }) {
   const calm = useReducedMotion();
   const reduced = calm || still;
   const p = useSharedValue(reduced ? 1 : 0);
@@ -174,19 +181,22 @@ function Road({ stops, still, W, onOpen }) {
         <Path d={d} stroke="#F8D6D4" strokeWidth={2.5} strokeDasharray={[9, 11]} fill="none" />
       </Svg>
       {stops.map((ev, i) => (
-        <Stop key={ev.id || `${ev.dateIso}${ev.title}`} ev={ev} i={i} n={stops.length} p={p} W={W} x={x(i)} onPress={() => onOpen(ev)} />
+        <Stop key={ev.id || `${ev.dateIso}${ev.title}`} ev={ev} i={i} n={stops.length} p={p} W={W} x={x(i)} onMeet={onMeet} />
       ))}
     </View>
   );
 }
 
-function Stop({ ev, i, n, p, W, x, onPress }) {
+function Stop({ ev, i, n, p, W, x, onMeet }) {
+  const url = armyEventCalendarUrl(ev);
+  const added = useCalendarAdded(url);
   const flip = i % 2 === 1;
   const st = useAnimatedStyle(() => {
     const t = Math.min(1, Math.max(0, (p.value - (i / n) * 0.9) / 0.1));
     return { opacity: t, transform: [{ translateY: (1 - t) * 14 }] };
   });
   const meet = ev.mode === 'offline';
+  const onPress = () => (meet ? onMeet(ev) : added ? openAddedEvent(url) : addToCalendar(url));
   const disc = 68;
   const gap = disc / 2 + 12;
   return (
@@ -194,7 +204,7 @@ function Stop({ ev, i, n, p, W, x, onPress }) {
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${ev.title}. ${ev.whenLabel || ''}. ${place(ev)}. ${meet ? 'See details' : 'Add to calendar'}`}
+        accessibilityLabel={`${ev.title}. ${ev.whenLabel || ''}. ${place(ev)}. ${meet ? 'See details' : added ? 'In your calendar' : 'Add to calendar'}`}
         style={{ flex: 1 }}
       >
         <View style={{ position: 'absolute', left: x - disc / 2, top: (STEP - disc) / 2, width: disc, height: disc, borderRadius: disc / 2, backgroundColor: meet ? '#C8161D' : '#FFFDF7', borderWidth: 4, borderColor: meet ? '#FFFDF7' : G.teal, alignItems: 'center', justifyContent: 'center' }}>
@@ -212,9 +222,9 @@ function Stop({ ev, i, n, p, W, x, onPress }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
             <MaterialIcons name={meet ? 'place' : 'videocam'} size={15} color="#C8161D" />
             <ILText role="bodySm" color={G.body} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ flex: 1, marginLeft: 5, fontSize: 13, lineHeight: 18 }}>
-              {place(ev)}
+              {added && !meet ? 'In your calendar' : place(ev)}
             </ILText>
-            <MaterialIcons name={meet ? 'chevron-right' : 'event-available'} size={18} color="#C8161D" />
+            <MaterialIcons name={meet ? 'chevron-right' : added ? 'check-circle' : 'event'} size={18} color={added && !meet ? '#1B7A4A' : '#C8161D'} />
           </View>
         </View>
       </Pressable>

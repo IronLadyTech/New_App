@@ -194,8 +194,8 @@ export const SESSIONS_DONE = [
 
 export const CIRCLE = ['YUKTI', 'DISHA', 'UDAAN', 'Visibility Platform'];
 
-export const LEARN_CHIPS_REG = ['For you', 'Principles', 'Case studies', 'Events'];
-export const LEARN_CHIPS_ENR = ['For you', 'Principles', 'Case studies', 'Events', 'Community stories'];
+export const LEARN_CHIPS_REG = ['For you', 'Principles', 'Stories'];
+export const LEARN_CHIPS_ENR = ['For you', 'Principles', 'Stories'];
 
 export const PRINCIPLES_OPEN = LEP_PRINCIPLES.slice(0, 4).map((p) => ({
   ...p,

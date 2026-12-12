@@ -153,7 +153,7 @@ export default function LepYourProgressContent({ onOpenRitualsWeek, onOpenWeekly
 
   const { unlocked: ritualsUnlocked } = useLepRitualsUnlocked({ cmsBatch });
   const day1Iso = resolveLepDay1Iso(profile, cmsBatch);
-  const { today, model, toggleRitual, unmarkRitual } = useLepFiveRitualsTracker(day1Iso);
+  const { today, model, toggleRitual, unmarkRitual, save: ritualsSave } = useLepFiveRitualsTracker(day1Iso);
 
   // The rule lives here (it was a line on the Home card): what makes a day active.
   const consistencyFoot = `${
@@ -221,6 +221,7 @@ export default function LepYourProgressContent({ onOpenRitualsWeek, onOpenWeekly
           today={today}
           toggleRitual={toggleRitual}
           unmarkRitual={unmarkRitual}
+          save={ritualsSave}
           onOpenFull={onOpenRitualsWeek}
         />
       ) : (

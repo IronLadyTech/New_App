@@ -252,6 +252,9 @@ function VideoFrame({
   );
 }
 
+/** Our own row under a YouTube video. */
+export const YOUTUBE_BAR_H = 44;
+
 function FullscreenButton({ onPress, style }) {
   return (
     <Pressable
@@ -318,13 +321,26 @@ export default function PracticeVideo({ uri, poster, trackKey = uri, onStart, on
             onProgress={onProgress}
             autoPlay={autoPlay}
           />
-          <FullscreenButton
-            onPress={() => {
-              beginPlayback();
-              setLandscape(true);
-            }}
-            style={{ position: 'absolute', top: 10, right: 10, zIndex: 4 }}
-          />
+          {started && youtubeIdFromUri(uri) ? (
+            // YouTube keeps its own buttons in the corners; ours sat on top of its settings wheel.
+            <Pressable
+              onPress={() => setLandscape(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Full screen video"
+              style={{ height: YOUTUBE_BAR_H, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <MaterialIcons name="fullscreen" size={22} color="#FFFFFF" />
+              <Text style={{ marginLeft: 6, color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>Full screen</Text>
+            </Pressable>
+          ) : (
+            <FullscreenButton
+              onPress={() => {
+                beginPlayback();
+                setLandscape(true);
+              }}
+              style={{ position: 'absolute', top: 10, right: 10, zIndex: 4 }}
+            />
+          )}
         </View>
       ) : null}
 

@@ -16,6 +16,7 @@ import Reanimated, {
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
+import { TourTarget } from './Tour';
 
 /*
  * The bead, the socket it sits in and the drag all run on the UI thread (Reanimated +
@@ -32,7 +33,9 @@ const PILL_H = 62;
 const BAR_TOP = 30;
 const SIDE = 16;
 const ACCENT = G.cta;
-const GLASS = 'rgba(17,55,68,0.86)';
+// iPhone blurs what is behind the bar. Android cannot, so there the bar is solid: page text used to
+// show through it, on top of its own labels.
+const GLASS = Platform.OS === 'ios' ? 'rgba(17,55,68,0.86)' : '#17414E';
 const GLASS_EDGE = 'rgba(248,214,212,0.45)';
 const NAME = '#F5F2E8';
 const ICON_DIM = 'rgba(245,242,232,0.78)';
@@ -153,7 +156,7 @@ const GlassBlur = React.memo(function GlassBlur() {
   );
 });
 
-function GlassDock({ width, height, x, v }) {
+const GlassDock = React.memo(function GlassDock({ width, height, x, v }) {
   const pathProps = useAnimatedProps(() => ({ d: dockPath(width, x.value, v.value) }));
   // Web blurs what is behind the bar, clipped to the same outline.
   const webClip = useAnimatedStyle(() =>
@@ -184,14 +187,14 @@ function GlassDock({ width, height, x, v }) {
       <Svg width={width} height={height} style={{ position: 'absolute', left: 0, top: 0 }}>
         <AnimatedPath
           animatedProps={pathProps}
-          fill={Platform.OS === 'web' ? 'rgba(17,55,68,0.35)' : GLASS}
+          fill={GLASS}
           stroke={GLASS_EDGE}
           strokeWidth={1}
         />
       </Svg>
     </View>
   );
-}
+});
 
 /** 1 with the bead centred on this tab, 0 half a tab away — drives the cross-fades. */
 function nearness(x, index, slot) {
@@ -200,7 +203,7 @@ function nearness(x, index, slot) {
 }
 
 /** The bead's white icon: every tab's glyph stacked, cross-faded by where the bead is. */
-function BeadGlyph({ item, index, slot, x }) {
+const BeadGlyph = React.memo(function BeadGlyph({ item, index, slot, x }) {
   const show = useAnimatedStyle(() => {
     const p = nearness(x.value, index, slot);
     return { opacity: p, transform: [{ scale: 0.7 + 0.3 * p }] };
@@ -210,10 +213,10 @@ function BeadGlyph({ item, index, slot, x }) {
       <TabGlyph name={item.icon} pack={item.pack} size={22} color="#FFFFFF" />
     </Reanimated.View>
   );
-}
+});
 
 /** Label: the bright weight fades in over the dim one as the bead arrives. */
-function TabLabel({ label, index, slot, x }) {
+const TabLabel = React.memo(function TabLabel({ label, index, slot, x }) {
   const bright = useAnimatedStyle(() => ({ opacity: nearness(x.value, index, slot) }));
   const dim = useAnimatedStyle(() => ({ opacity: 1 - nearness(x.value, index, slot) }));
   const base = { fontSize: 11, lineHeight: 13, textAlign: 'center' };
@@ -230,10 +233,10 @@ function TabLabel({ label, index, slot, x }) {
       </Reanimated.Text>
     </View>
   );
-}
+});
 
 /** Each icon rises on its own proximity curve as the bead nears, then dips into it. */
-function TabIcon({ item, index, slot, x }) {
+const TabIcon = React.memo(function TabIcon({ item, index, slot, x }) {
   const lift = useAnimatedStyle(() => {
     const p = clamp(1 - Math.abs(x.value - slotCenter(index, slot)) / (slot * 0.8), 0, 1);
     return {
@@ -246,7 +249,7 @@ function TabIcon({ item, index, slot, x }) {
       <TabGlyph name={item.outline} pack={item.pack} size={20} color={ICON_DIM} />
     </Reanimated.View>
   );
-}
+});
 
 export default function LiquidTabBar({ items, activeIndex, onPress }) {
   const insets = useSafeAreaInsets();
@@ -392,7 +395,7 @@ export default function LiquidTabBar({ items, activeIndex, onPress }) {
           <Defs>
             <LinearGradient id="dockFloor" x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor={G.page} stopOpacity="0" />
-              <Stop offset={String(PILL_H / (bottom + PILL_H))} stopColor={G.page} stopOpacity="0.92" />
+              <Stop offset={String((PILL_H * 0.45) / (bottom + PILL_H))} stopColor={G.page} stopOpacity="0.96" />
               <Stop offset="1" stopColor={G.page} stopOpacity="1" />
             </LinearGradient>
           </Defs>
@@ -415,8 +418,9 @@ export default function LiquidTabBar({ items, activeIndex, onPress }) {
             }}
           >
             {items.map((item, index) => (
-              <View
+              <TourTarget
                 key={item.key}
+                name={`tab.${item.name}`}
                 accessible
                 accessibilityRole="tab"
                 accessibilityLabel={item.label}
@@ -436,7 +440,7 @@ export default function LiquidTabBar({ items, activeIndex, onPress }) {
                     {item.label}
                   </Text>
                 )}
-              </View>
+              </TourTarget>
             ))}
           </View>
 
@@ -491,7 +495,7 @@ function isHiddenTab(options) {
 }
 
 export function useLiquidItems(state, descriptors, iconFor) {
-  return useMemo(
+  const made = useMemo(
     () =>
       state.routes
         .map((route) => {
@@ -510,4 +514,8 @@ export function useLiquidItems(state, descriptors, iconFor) {
         .filter(Boolean),
     [state.routes, descriptors, iconFor]
   );
+  // Same tabs as before: hand back the same list, so a tab change does not redraw the icons and labels.
+  const kept = useRef(made);
+  if (JSON.stringify(kept.current) !== JSON.stringify(made)) kept.current = made;
+  return kept.current;
 }

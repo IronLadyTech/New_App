@@ -33,6 +33,8 @@ export function useGuestActions() {
     goStories: (topic, startId) => navigateInStack(navigation, 'GuestStories', { topic, startId }),
     goWomen: (topic) => navigateInStack(navigation, 'GuestWomen', { topic }),
     goWatch: (params) => navigateWatch(navigation, { ...params, guest: true }),
+    /** Every podcast episode, or every C-suite talk, in one list. */
+    goMediaList: (kind) => navigateInStack(navigation, 'EngageMediaList', { kind, guest: true }),
     goChallenge: () => {
       const names = navigation.getState?.()?.routeNames;
       if (Array.isArray(names) && names.includes('ChallengeHub')) {

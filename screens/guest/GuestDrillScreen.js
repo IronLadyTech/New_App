@@ -1,50 +1,70 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  TextInput,
-  Vibration,
-  View,
-} from 'react-native';
-import Pressable from '../../components/il/Press';
+import React, { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle } from 'react-native-svg';
-import Reanimated, { Easing, cancelAnimation, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
-import { IL_FONTS } from '../../constants/ironLadyBrand';
+import Reanimated, { FadeIn, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import Pressable from '../../components/il/Press';
 import ILText from '../../components/il/ILText';
-import { G, af } from '../../constants/guestTheme';
-import { GuestBackBar, Page, PinkDisc, RedOrb, StatNum, WhiteCard } from './GuestBits';
-import { DRILLS, DRILL_GUIDES } from './guestData';
-import { DrillProof } from '../../components/guest/MustTry';
+import AskSheet from '../../components/il/AskSheet';
+import DrillCoach from '../../components/guest/DrillCoach';
 import MasterclassTicket from '../../components/guest/MasterclassTicket';
+import { DrillProof } from '../../components/guest/MustTry';
+import { GUEST_KINDS } from '../../constants/cms';
+import { G } from '../../constants/guestTheme';
+import { IL_FONTS } from '../../constants/ironLadyBrand';
+import { drillGuide, guestMediaList } from '../../utils/guestMedia';
+import { GuestBackBar, Page } from './GuestBits';
 
-const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+/** A written answer counts once it says something. */
+const written = (step, note) => (note || '').trim().length >= (step.min || 8);
+const spoken = (s) => (s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} sec` : ''}`);
 
+/**
+ * A practice drill, one step at a time. Steps to say, hold or keep silent have a clock that ticks
+ * them when it runs out; steps to write need an answer. Nothing is finished without being asked.
+ */
 export default function GuestDrillScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
   const id = route?.params?.id || 'pitch';
-  const guide = DRILL_GUIDES[id] || DRILL_GUIDES.pitch;
-  const drill = DRILLS.find((d) => d.id === id) || DRILLS[0];
-  const total = guide.steps.length;
+  const guide = drillGuide(id);
+  const drills = guestMediaList(GUEST_KINDS.DRILL);
+  const drill = drills.find((d) => d.id === id) || drills[0];
+  const { steps } = guide;
 
   const [ticked, setTicked] = useState({});
   const [notes, setNotes] = useState({});
+  const [picked, setPicked] = useState(null); // a step she opened herself
+  const [practised, setPractised] = useState(0); // seconds on the clock
+  const [ask, setAsk] = useState(null); // 'claim' | 'finish'
   const [complete, setComplete] = useState(false);
+  const scroller = useRef(null);
+  const listTop = useRef(0);
 
-  const isDone = (i) => (guide.steps[i].input ? !!notes[i]?.trim() : !!ticked[i]);
-  const doneCount = guide.steps.filter((_, i) => isDone(i)).length;
-  const current = guide.steps.findIndex((_, i) => !isDone(i));
+  const isDone = (i) => !!ticked[i];
+  const doneCount = steps.filter((_, i) => isDone(i)).length;
+  const first = steps.findIndex((_, i) => !isDone(i));
+  const at = picked ?? first;
+  const all = doneCount === steps.length;
+  const left = steps.filter((_, i) => !isDone(i));
 
-  const timerStep = guide.timer ? guide.timer.step ?? total - 1 : -1;
-  const onTimerEnd = () => setTicked((t) => ({ ...t, [timerStep]: true }));
-
-  const reset = () => {
+  const toList = () => scroller.current?.scrollTo?.({ y: Math.max(0, listTop.current - 12), animated: true });
+  const finishStep = (i, secs = 0) => {
+    setTicked((t) => ({ ...t, [i]: true }));
+    setPractised((p) => p + secs);
+    setPicked(null);
+  };
+  const finish = () => {
+    setAsk(null);
+    setComplete(true);
+    scroller.current?.scrollTo?.({ y: 0, animated: false });
+  };
+  const again = () => {
     setTicked({});
     setNotes({});
+    setPicked(null);
+    setPractised(0);
     setComplete(false);
   };
 
@@ -56,481 +76,273 @@ export default function GuestDrillScreen({ navigation, route }) {
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
+          ref={scroller}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
         >
-          <View style={{ backgroundColor: G.dark, borderRadius: 24, padding: 20, overflow: 'hidden' }}>
-            <RedOrb size={170} />
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <PinkDisc name={drill.icon} size={34} />
-              <ILText role="eyebrow" color={G.pink} style={[af, { marginLeft: 10, fontSize: 12, letterSpacing: 0.6 }]}>
-                {guide.kicker}
-              </ILText>
-            </View>
-            <ILText
-              role="display"
-              color="#FFFFFF"
-              style={{ marginTop: 16, fontFamily: IL_FONTS.displayBold, fontSize: 34, lineHeight: 38, letterSpacing: -0.6 }}
-            >
-              {guide.title[0]}
-            </ILText>
-            <ILText
-              role="display"
-              color={G.pink}
-              style={{ fontFamily: IL_FONTS.displayBold, fontSize: 34, lineHeight: 38, letterSpacing: -0.6 }}
-            >
-              {guide.title[1]}
-            </ILText>
-            <ILText role="body" color="rgba(255,255,255,0.75)" style={{ marginTop: 10, fontSize: 16, lineHeight: 22 }}>
-              {guide.tagline}
-            </ILText>
-            <View style={{ flexDirection: 'row', marginTop: 18 }}>
-              {guide.steps.map((s, i) => (
-                <View
-                  key={s.n}
-                  style={{
-                    flex: 1,
-                    height: 4,
-                    borderRadius: 2,
-                    marginLeft: i ? 4 : 0,
-                    backgroundColor: isDone(i) ? G.cta : 'rgba(255,255,255,0.18)',
-                  }}
-                />
-              ))}
-            </View>
-            <ILText role="bodySm" color="rgba(255,255,255,0.6)" style={{ marginTop: 8, fontSize: 12 }}>
-              {doneCount} of {total} done
-            </ILText>
-          </View>
-
-          <View style={{ marginTop: 18 }}>
-            {guide.steps.map((s, i) => (
-              <React.Fragment key={s.n}>
-                <StepRow
-                  step={s}
-                  last={i === total - 1}
-                  done={isDone(i)}
-                  now={i === current}
-                  note={notes[i] || ''}
-                  onNote={(v) => setNotes((n) => ({ ...n, [i]: v }))}
-                  onTick={() => setTicked((t) => ({ ...t, [i]: !t[i] }))}
-                />
-                {/* The timer sits right under the step it times (Power Pose: step 02, not the end). */}
-                {guide.timer && i === timerStep ? <DrillTimer {...guide.timer} onEnd={onTimerEnd} tail={i === total - 1} /> : null}
-              </React.Fragment>
-            ))}
-          </View>
-
           {complete ? (
-            <>
-            <DoneCard
-              label={guide.done}
-              doneCount={doneCount}
-              total={total}
-              onAgain={reset}
+            <Finished
+              guide={guide}
+              id={drill.id}
+              done={doneCount}
+              total={steps.length}
+              practised={practised}
+              onAgain={again}
               onBack={() => navigation.goBack()}
             />
-            <View style={{ marginTop: 14, borderRadius: 24, backgroundColor: G.dark, padding: 18 }}>
-              <DrillProof id={drill.id} />
-            </View>
-            <MasterclassTicket from="drill" title="You just did it alone. Now do it live." style={{ marginTop: 14 }} />
-            </>
           ) : (
-            <Pressable
-              onPress={() => setComplete(true)}
-              accessibilityRole="button"
-              style={{
-                marginTop: 18,
-                backgroundColor: G.cta,
-                borderRadius: 999,
-                paddingVertical: 15,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <MaterialIcons name="check" size={18} color="#FFFFFF" />
-              <ILText role="label" color="#FFFFFF" style={{ marginLeft: 6 }}>
-                {guide.done}
+            <>
+              <ILText role="body" color={G.ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 25, lineHeight: 33, letterSpacing: -0.4 }}>
+                {guide.tagline || guide.title.join(' ')}
               </ILText>
-            </Pressable>
+              <View accessible accessibilityLabel={`${doneCount} of ${steps.length} steps done`} style={{ flexDirection: 'row', marginTop: 16 }}>
+                {steps.map((s, i) => (
+                  <View
+                    key={s.n}
+                    style={{ flex: 1, height: 6, borderRadius: 3, marginLeft: i ? 5 : 0, backgroundColor: isDone(i) ? G.cta : i === at ? G.ink : G.dash }}
+                  />
+                ))}
+              </View>
+
+              <View
+                style={{ marginTop: 18 }}
+                onLayout={(e) => {
+                  listTop.current = e.nativeEvent.layout.y;
+                }}
+              >
+                {steps.map((s, i) => (
+                  <Reanimated.View key={s.n} layout={reduced ? undefined : LinearTransition.duration(260)} style={{ marginTop: i ? 10 : 0 }}>
+                    {i === at ? (
+                      <Reanimated.View entering={reduced ? undefined : FadeIn.duration(260)} style={{ borderRadius: 26, backgroundColor: G.dark, padding: 20 }}>
+                        <ILText role="title" color="#FFFFFF" style={{ fontFamily: IL_FONTS.displayBold, fontSize: 25, lineHeight: 33, letterSpacing: -0.4 }}>
+                          {s.t}
+                        </ILText>
+                        {s.say ? (
+                          <View style={{ marginTop: 12, borderRadius: 18, borderTopLeftRadius: 4, backgroundColor: '#FFFDF7', paddingHorizontal: 16, paddingVertical: 14 }}>
+                            <ILText role="body" color={G.ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 18, lineHeight: 27 }}>
+                              {s.say}
+                            </ILText>
+                          </View>
+                        ) : null}
+                        {s.d ? (
+                          <ILText role="body" color="#FFFFFF" style={{ marginTop: 10, fontSize: 16, lineHeight: 23 }}>
+                            {s.d}
+                          </ILText>
+                        ) : null}
+                        {s.input ? (
+                          <WriteStep step={s} note={notes[i] || ''} onNote={(v) => setNotes((n) => ({ ...n, [i]: v }))} onDone={() => finishStep(i)} />
+                        ) : (
+                          <DrillCoach key={`${id}-${i}`} step={s} onDone={(secs) => finishStep(i, secs)} onClaim={() => setAsk('claim')} />
+                        )}
+                      </Reanimated.View>
+                    ) : (
+                      <Pressable
+                        onPress={() => setPicked(i)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${s.t}. ${isDone(i) ? 'Done' : 'Not done yet'}. Open`}
+                        style={{
+                          minHeight: 60,
+                          borderRadius: 20,
+                          backgroundColor: '#FFFDF7',
+                          paddingHorizontal: 14,
+                          paddingVertical: 10,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: 34,
+                            height: 34,
+                            borderRadius: 17,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: isDone(i) ? G.cta : 'transparent',
+                            borderWidth: isDone(i) ? 0 : 1.5,
+                            borderColor: G.ink,
+                          }}
+                        >
+                          {isDone(i) ? (
+                            <MaterialIcons name="check" size={20} color="#FFFFFF" />
+                          ) : (
+                            <ILText role="label" color={G.ink} maxFontSizeMultiplier={1.05} style={{ fontSize: 14, lineHeight: 19 }}>
+                              {i + 1}
+                            </ILText>
+                          )}
+                        </View>
+                        <ILText role="label" color={G.ink} style={{ flex: 1, marginLeft: 12, fontSize: 16, lineHeight: 22 }}>
+                          {s.t}
+                        </ILText>
+                        <MaterialIcons name={isDone(i) ? 'replay' : 'expand-more'} size={22} color={G.meta} />
+                      </Pressable>
+                    )}
+                  </Reanimated.View>
+                ))}
+              </View>
+
+              <Pressable
+                onPress={() => (all ? finish() : setAsk('finish'))}
+                accessibilityRole="button"
+                style={{
+                  marginTop: 20,
+                  minHeight: 54,
+                  borderRadius: 27,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: all ? '#D3151C' : 'transparent',
+                  borderWidth: all ? 0 : 1.5,
+                  borderColor: G.ink,
+                }}
+              >
+                <ILText role="label" color={all ? '#FFFFFF' : G.ink} style={{ fontSize: 16, lineHeight: 21 }}>
+                  {all ? guide.done : `Finish (${doneCount} of ${steps.length} done)`}
+                </ILText>
+              </Pressable>
+            </>
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <AskSheet
+        visible={ask === 'claim'}
+        onClose={() => setAsk(null)}
+        icon="record-voice-over"
+        title="Did you really do it?"
+        body="Reading it is not the same as doing it. It takes a minute or less, and nobody is watching."
+        yes={{ label: 'I will do it now', onPress: () => setAsk(null) }}
+        no={{
+          label: 'Yes, I did it',
+          onPress: () => {
+            setAsk(null);
+            finishStep(at);
+          },
+        }}
+      />
+      <AskSheet
+        visible={ask === 'finish'}
+        onClose={() => setAsk(null)}
+        icon="timer"
+        title={doneCount ? `You did ${doneCount} of ${steps.length} steps` : 'You have not practised yet'}
+        body={
+          doneCount
+            ? `Still open: ${left.map((s) => s.t).join(', ')}.`
+            : `Start with “${steps[0].t}”. The whole drill takes about ${parseInt(drill.meta, 10)} minutes.`
+        }
+        yes={{
+          label: doneCount ? 'Keep practising' : 'Start now',
+          onPress: () => {
+            setAsk(null);
+            setPicked(null);
+            toList();
+          },
+        }}
+        no={
+          doneCount
+            ? { label: doneCount === 1 ? 'Finish with 1 step' : `Finish with ${doneCount} steps`, onPress: finish }
+            : {
+                label: 'Later',
+                onPress: () => {
+                  setAsk(null);
+                  navigation.goBack();
+                },
+              }
+        }
+      />
     </Page>
   );
 }
 
-function StepRow({ step, last, done, now, note, onNote, onTick }) {
-  const wide = step.n.length > 2;
+function WriteStep({ step, note, onNote, onDone }) {
+  const ready = written(step, note);
   return (
-    <View style={{ flexDirection: 'row' }}>
-      <View style={{ alignItems: 'center', width: 46 }}>
-        <View
-          style={{
-            minWidth: wide ? 44 : 36,
-            height: 36,
-            paddingHorizontal: wide ? 6 : 0,
-            borderRadius: 18,
-            backgroundColor: done ? G.cta : now ? G.dark : G.white,
-            borderWidth: done || now ? 0 : 1.5,
-            borderColor: G.line,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {done ? (
-            <MaterialIcons name="check" size={18} color="#FFFFFF" />
-          ) : (
-            <StatNum color={now ? '#FFFFFF' : G.ink} size={wide ? 12 : 13}>
-              {step.n}
-            </StatNum>
-          )}
-        </View>
-        {last ? null : (
-          <View style={{ width: 2, flex: 1, minHeight: 14, backgroundColor: done ? G.cta : G.line }} />
-        )}
-      </View>
-      <WhiteCard
+    <>
+      <TextInput
+        value={note}
+        onChangeText={onNote}
+        multiline
+        textAlignVertical="top"
+        placeholder={step.input}
+        placeholderTextColor={G.meta}
+        accessibilityLabel={step.t}
         style={{
-          flex: 1,
-          marginLeft: 8,
-          marginBottom: last ? 0 : 12,
-          borderRadius: 20,
-          padding: 16,
-          borderColor: now ? G.cta : G.line,
-          borderWidth: now ? 1.5 : 1,
+          marginTop: 14,
+          minHeight: 120,
+          borderRadius: 18,
+          backgroundColor: '#FFFDF7',
+          paddingHorizontal: 16,
+          paddingVertical: 14,
+          color: G.ink,
+          fontFamily: IL_FONTS.displayBold,
+          fontSize: 18,
+          lineHeight: 26,
         }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-          <ILText
-            role="title"
-            color={G.ink}
-            style={{ flex: 1, fontFamily: IL_FONTS.displayBold, fontSize: 16, lineHeight: 22 }}
-          >
-            {step.t}
-          </ILText>
-          {now ? (
-            <View style={{ backgroundColor: G.pink, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginLeft: 8 }}>
-              <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 12 }]}>
-                Now
-              </ILText>
-            </View>
-          ) : null}
-        </View>
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 14, lineHeight: 19 }}>
-          {step.d}
-        </ILText>
-        {step.input ? (
-          <TextInput
-            value={note}
-            onChangeText={onNote}
-            multiline
-            textAlignVertical="top"
-            placeholder={step.input}
-            placeholderTextColor={G.meta}
-            style={{
-              marginTop: 12,
-              minHeight: 72,
-              borderRadius: 16,
-              backgroundColor: G.page,
-              paddingHorizontal: 14,
-              paddingVertical: 12,
-              color: G.ink,
-              fontFamily: IL_FONTS.displayBold,
-              fontSize: 16,
-              lineHeight: 22,
-            }}
-          />
-        ) : (
-          <Pressable
-            onPress={onTick}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: done }}
-            style={{
-              alignSelf: 'flex-start',
-              marginTop: 12,
-              flexDirection: 'row',
-              alignItems: 'center',
-              borderRadius: 999,
-              paddingVertical: 7,
-              paddingHorizontal: 12,
-              backgroundColor: done ? G.pink : G.mutedFill,
-            }}
-          >
-            <MaterialIcons name={done ? 'check-circle' : 'radio-button-unchecked'} size={16} color={done ? G.cta : G.meta} />
-            <ILText role="label" color={done ? G.cta : G.ink} style={{ marginLeft: 6, fontSize: 12 }}>
-              {done ? 'Done' : 'I did this'}
-            </ILText>
-          </Pressable>
-        )}
-      </WhiteCard>
-    </View>
-  );
-}
-
-const AnimatedTimerCircle = Reanimated.createAnimatedComponent(Circle);
-
-/**
- * The drill timer, as part of the step it times: same width as the step cards, the timeline line
- * running past it. Ring on the left drains smoothly (UI thread); title, status and controls on
- * the right. Last 3 seconds pulse and buzz; when time is up the card turns red with a tick.
- */
-function DrillTimer({ label, secs, start, hush, onEnd, tail = false }) {
-  const [left, setLeft] = useState(secs);
-  const [running, setRunning] = useState(false);
-  const pulse = useRef(new Animated.Value(1)).current;
-  const pop = useRef(new Animated.Value(1)).current;
-  const ended = left === 0;
-  const final = running && left > 0 && left <= 3;
-  const drained = useSharedValue(0); // 0 → 1 over the whole countdown
-
-  useEffect(() => {
-    if (!running) return undefined;
-    const t = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(t);
-  }, [running]);
-
-  // Smooth ring: sweep to the end over the time left; stop where it is on pause.
-  useEffect(() => {
-    if (running) {
-      drained.value = withTiming(1, { duration: left * 1000, easing: Easing.linear });
-    } else {
-      cancelAnimation(drained);
-      drained.value = (secs - left) / secs;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running]);
-
-  useEffect(() => {
-    if (running && left === 0) {
-      setRunning(false);
-      Vibration.vibrate([0, 450, 180, 450]);
-      onEnd?.();
-    }
-  }, [left, running, onEnd]);
-
-  useEffect(() => {
-    if (!final && !ended) return;
-    if (final) Vibration.vibrate(60);
-    pop.setValue(1.18);
-    Animated.spring(pop, { toValue: 1, friction: 4, useNativeDriver: true }).start();
-  }, [left, final, ended, pop]);
-
-  useEffect(() => {
-    if (!(hush && running)) {
-      pulse.setValue(1);
-      return undefined;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 0.35, duration: 900, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: 900, useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [hush, running, pulse]);
-
-  const size = 104;
-  const stroke = 7;
-  const r = (size - stroke) / 2;
-  const circ = 2 * Math.PI * r;
-  const ringProps = useAnimatedProps(() => ({ strokeDashoffset: circ * drained.value }));
-
-  const press = () => {
-    if (ended) {
-      setLeft(secs);
-      drained.value = 0;
-      setRunning(true);
-      return;
-    }
-    setRunning((v) => !v);
-  };
-  const reset = () => {
-    setRunning(false);
-    setLeft(secs);
-    cancelAnimation(drained);
-    drained.value = 0;
-  };
-
-  const cta = ended ? 'Go again' : running ? 'Pause' : left < secs ? 'Resume' : start;
-  const status = ended
-    ? hush
-      ? 'You held it. That stillness is your authority.'
-      : 'Done — this step is ticked.'
-    : final
-      ? 'Almost there…'
-      : running
-        ? hush
-          ? 'Don’t speak. Hold it.'
-          : 'Keep going'
-        : left < secs
-          ? 'Paused'
-          : `${secs < 60 ? `${secs} seconds` : `${Math.round(secs / 60)} minute${secs >= 120 ? 's' : ''}`} · start when you are ready`;
-
-  const ink = ended ? '#FFFFFF' : '#FFFFFF';
-  return (
-    <View style={{ flexDirection: 'row' }}>
-      {/* the timeline keeps running past the timer */}
-      <View style={{ width: 46, alignItems: 'center' }}>
-        {tail ? null : <View style={{ width: 2, flex: 1, backgroundColor: G.line }} />}
-      </View>
-      <View
+      />
+      <Pressable
+        onPress={onDone}
+        disabled={!ready}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !ready }}
         style={{
-          flex: 1,
-          marginLeft: 8,
-          marginTop: tail ? 12 : 0,
-          marginBottom: tail ? 0 : 12,
-          borderRadius: 20,
-          padding: 14,
-          backgroundColor: ended ? G.cta : G.dark,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-          <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-            <Circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.16)" strokeWidth={stroke} fill="none" />
-            <AnimatedTimerCircle
-              cx={size / 2}
-              cy={size / 2}
-              r={r}
-              stroke={ended ? '#FFFFFF' : G.cta}
-              strokeWidth={stroke}
-              fill="none"
-              strokeLinecap="round"
-              strokeDasharray={`${circ} ${circ}`}
-              animatedProps={ringProps}
-            />
-          </Svg>
-          <Animated.View style={{ alignItems: 'center', transform: [{ scale: pop }] }}>
-            {ended ? (
-              <MaterialIcons name="check" size={40} color="#FFFFFF" />
-            ) : (
-              <StatNum color={final ? G.pink : ink} size={final ? 34 : 26}>
-                {final ? String(left) : clock(left)}
-              </StatNum>
-            )}
-          </Animated.View>
-        </View>
-
-        <View style={{ flex: 1, marginLeft: 14 }}>
-          <ILText role="title" color="#FFFFFF" style={{ fontFamily: IL_FONTS.displayBold, fontSize: 18, lineHeight: 23 }}>
-            {label}
-          </ILText>
-          <Animated.View style={{ opacity: hush && running && !final ? pulse : 1 }}>
-            <ILText
-              role="bodySm"
-              color={ended ? '#FFFFFF' : 'rgba(248,214,212,0.9)'}
-              style={{ marginTop: 3, fontSize: 12, lineHeight: 17 }}
-            >
-              {status}
-            </ILText>
-          </Animated.View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
-            <Pressable
-              onPress={press}
-              accessibilityRole="button"
-              accessibilityLabel={cta}
-              style={{
-                backgroundColor: ended ? '#FFFFFF' : G.cta,
-                borderRadius: 999,
-                paddingVertical: 9,
-                paddingHorizontal: 16,
-                flexDirection: 'row',
-                alignItems: 'center',
-              }}
-            >
-              <MaterialIcons
-                name={ended ? 'replay' : running ? 'pause' : 'play-arrow'}
-                size={18}
-                color={ended ? G.cta : '#FFFFFF'}
-              />
-              <ILText role="label" color={ended ? G.cta : '#FFFFFF'} style={{ marginLeft: 4, fontSize: 14 }}>
-                {cta}
-              </ILText>
-            </Pressable>
-            {left < secs && !ended ? (
-              <Pressable
-                onPress={reset}
-                accessibilityRole="button"
-                accessibilityLabel="Reset timer"
-                hitSlop={8}
-                style={{
-                  marginLeft: 8,
-                  width: 38,
-                  height: 38,
-                  borderRadius: 19,
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.35)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <MaterialIcons name="replay" size={17} color="#FFFFFF" />
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function DoneCard({ label, doneCount, total, onAgain, onBack }) {
-  return (
-    <View style={{ marginTop: 18, backgroundColor: G.cta, borderRadius: 24, padding: 20, alignItems: 'center' }}>
-      <View
-        style={{
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          backgroundColor: '#FFFFFF',
+          marginTop: 12,
+          minHeight: 54,
+          borderRadius: 27,
+          backgroundColor: ready ? '#D3151C' : 'rgba(255,255,255,0.16)',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <MaterialIcons name="check" size={30} color={G.cta} />
-      </View>
-      <ILText
-        role="title"
-        color="#FFFFFF"
-        align="center"
-        style={{ marginTop: 12, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 28 }}
-      >
-        {label}
-      </ILText>
-      <ILText role="bodySm" color="rgba(255,255,255,0.85)" style={{ marginTop: 4, fontSize: 12 }}>
-        {doneCount} of {total} steps done · come back tomorrow
-      </ILText>
-      <View style={{ flexDirection: 'row', marginTop: 16, alignSelf: 'stretch' }}>
-        <Pressable
-          onPress={onAgain}
-          style={{
-            flex: 1,
-            borderRadius: 999,
-            paddingVertical: 12,
-            alignItems: 'center',
-            borderWidth: 1,
-            borderColor: '#FFFFFF',
-            marginRight: 8,
-          }}
+        <ILText role="label" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 21 }}>
+          {ready ? 'That is my answer' : 'Write your answer first'}
+        </ILText>
+      </Pressable>
+    </>
+  );
+}
+
+function Finished({ guide, id, done, total, practised, onAgain, onBack }) {
+  const full = done === total;
+  return (
+    <>
+      <View style={{ borderRadius: 28, backgroundColor: full ? '#C8161D' : G.dark, padding: 24 }}>
+        <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+          <MaterialIcons name={full ? 'check' : 'directions-walk'} size={34} color="#D3151C" />
+        </View>
+        <ILText
+          role="display"
+          color="#FFFFFF"
+          accessibilityRole="header"
+          style={{ marginTop: 18, fontFamily: IL_FONTS.displayBold, fontSize: 31, lineHeight: 40, letterSpacing: -0.6 }}
         >
-          <ILText role="label" color="#FFFFFF">
-            Do it again
-          </ILText>
-        </Pressable>
-        <Pressable
-          onPress={onBack}
-          style={{ flex: 1, borderRadius: 999, paddingVertical: 12, alignItems: 'center', backgroundColor: G.dark }}
-        >
-          <ILText role="label" color="#FFFFFF">
-            Back to drills
-          </ILText>
-        </Pressable>
+          {full ? guide.done : 'A good start'}
+        </ILText>
+        <ILText role="body" color="#FFFFFF" style={{ marginTop: 6, fontSize: 16, lineHeight: 23 }}>
+          {practised ? `You practised for ${spoken(practised)}. ` : ''}
+          {full ? 'Do it again tomorrow: it gets easier each time.' : `${done} of ${total} steps done. Come back for the rest.`}
+        </ILText>
+        <View style={{ flexDirection: 'row', marginTop: 20 }}>
+          <Pressable
+            onPress={onAgain}
+            accessibilityRole="button"
+            style={{ flex: 1, minHeight: 50, borderRadius: 25, borderWidth: 1.5, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginRight: 8 }}
+          >
+            <ILText role="label" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 21 }}>
+              Do it again
+            </ILText>
+          </Pressable>
+          <Pressable onPress={onBack} accessibilityRole="button" style={{ flex: 1, minHeight: 50, borderRadius: 25, backgroundColor: '#FFFDF7', alignItems: 'center', justifyContent: 'center' }}>
+            <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 21 }}>
+              Back
+            </ILText>
+          </Pressable>
+        </View>
       </View>
-    </View>
+      {String(id).startsWith('cms:') ? null : (
+        <View style={{ marginTop: 14, borderRadius: 24, backgroundColor: G.dark, padding: 18 }}>
+          <DrillProof id={id} />
+        </View>
+      )}
+      <MasterclassTicket from="drill" title="You just did it alone. Now do it live." style={{ marginTop: 14 }} />
+    </>
   );
 }

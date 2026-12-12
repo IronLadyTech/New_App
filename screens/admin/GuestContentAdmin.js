@@ -15,18 +15,27 @@ import {
 import { A, Btn, Card, Field, H, Input, Notice, Row, Select, T } from './adminUi';
 import { AddBox, Pill, Segmented } from './batchHub/cmsBits';
 import AppPreview from './AppPreview';
+import { DrillForm, EMPTY_DRILL, EMPTY_VIDEO, VideoForm, builtInCount, drillError, isAddOn, videoError } from './GuestAddOnForms';
 
 const TABS = [
   { value: GUEST_KINDS.MC_OFFER, label: 'Masterclass dates' },
   { value: GUEST_KINDS.MC_RECORDING, label: 'Masterclass recordings' },
   { value: GUEST_KINDS.HOME_SLIDE, label: 'Home slides' },
   { value: GUEST_KINDS.DAILY_QUESTION, label: 'Daily questions' },
+  { value: GUEST_KINDS.PODCAST, label: 'Podcast' },
+  { value: GUEST_KINDS.CSUITE, label: 'C-suite talks' },
+  { value: GUEST_KINDS.COMMUNITY, label: 'Community videos' },
+  { value: GUEST_KINDS.DRILL, label: 'Practice drills' },
   { value: 'events', label: 'Events' },
 ];
 
 const EMPTY = {
   [GUEST_KINDS.MC_OFFER]: { title: '', date1: '', date2: '', ...MC_OFFER },
   [GUEST_KINDS.MC_RECORDING]: { title: '', url: '', body: '' },
+  [GUEST_KINDS.PODCAST]: EMPTY_VIDEO,
+  [GUEST_KINDS.CSUITE]: EMPTY_VIDEO,
+  [GUEST_KINDS.COMMUNITY]: EMPTY_VIDEO,
+  [GUEST_KINDS.DRILL]: EMPTY_DRILL,
   [GUEST_KINDS.HOME_SLIDE]: { kicker: '', program: '', title: '', body: '', chips: '', cta: '', target: 'mc', url: '', imageUrl: '' },
   [GUEST_KINDS.DAILY_QUESTION]: { title: '', principle: '', optionA: '', optionB: '', optionC: '', optionD: '', answer: 'A', body: '' },
 };
@@ -35,6 +44,10 @@ const BUILT_IN = {
   [GUEST_KINDS.HOME_SLIDE]: 'slides',
   [GUEST_KINDS.DAILY_QUESTION]: 'questions',
   [GUEST_KINDS.MC_RECORDING]: 'recordings',
+  [GUEST_KINDS.PODCAST]: 'podcast episodes',
+  [GUEST_KINDS.CSUITE]: 'C-suite talks',
+  [GUEST_KINDS.COMMUNITY]: 'community videos',
+  [GUEST_KINDS.DRILL]: 'practice drills',
 };
 
 const ADD_TITLE = {
@@ -42,6 +55,10 @@ const ADD_TITLE = {
   [GUEST_KINDS.HOME_SLIDE]: 'New home slide',
   [GUEST_KINDS.DAILY_QUESTION]: 'New daily question',
   [GUEST_KINDS.MC_RECORDING]: 'New recording',
+  [GUEST_KINDS.PODCAST]: 'New podcast episode',
+  [GUEST_KINDS.CSUITE]: 'New C-suite talk',
+  [GUEST_KINDS.COMMUNITY]: 'New community video',
+  [GUEST_KINDS.DRILL]: 'New practice drill',
 };
 
 /** The browser's own date and time pickers (the CMS is web only). */
@@ -135,6 +152,10 @@ export default function GuestContentAdmin({ canEdit }) {
     } else if (!draft.title.trim()) {
       return setMsg({ tone: 'error', text: kind === GUEST_KINDS.DAILY_QUESTION ? 'Write the question first.' : 'Give it a title first.' });
     }
+    if (isAddOn(kind)) {
+      const wrong = kind === GUEST_KINDS.DRILL ? drillError(draft) : videoError(kind, draft);
+      if (wrong) return setMsg({ tone: 'error', text: wrong });
+    }
     if (kind === GUEST_KINDS.DAILY_QUESTION) {
       const filled = ['A', 'B', 'C', 'D'].filter((k) => String(draft[`option${k}`] || '').trim());
       if (filled.length < 2) return setMsg({ tone: 'error', text: 'Add at least two answer options.' });
@@ -152,7 +173,9 @@ export default function GuestContentAdmin({ canEdit }) {
       kind === GUEST_KINDS.HOME_SLIDE
         ? String(draft.chips || '').split(',').map((c) => c.trim()).filter(Boolean)
         : undefined;
-    const order = draft.id ? draft.order : rows.length ? Math.max(...rows.map((r) => r.order ?? 0)) + 1 : 0;
+    const places = rows.map((r) => r.order ?? 0);
+    const newestFirst = isAddOn(kind) && kind !== GUEST_KINDS.DRILL;
+    const order = draft.id ? draft.order : !places.length ? 0 : newestFirst ? Math.min(...places) - 1 : Math.max(...places) + 1;
     return run(async () => {
       await saveGuestItem({
         ...draft,
@@ -217,13 +240,17 @@ export default function GuestContentAdmin({ canEdit }) {
                   The app sells the soonest Masterclass below that has not started, and moves to the next one by itself.
                   With none entered, it shows the next weekly class (Tuesday and Wednesday, or Friday and Saturday) at {MC_OFFER.price}. If a batch does not run or moves, add the right dates here. Keep the booking page the same: this does not change that page.
                 </Notice>
+              ) : isAddOn(kind) ? (
+                <Notice tone="neutral">
+                  {`The app has ${builtInCount(kind)} built-in ${BUILT_IN[kind]}. What you add here joins them, in the same design. ${kind === GUEST_KINDS.DRILL ? 'Guests see new drills after the built-in five.' : kind === GUEST_KINDS.COMMUNITY ? 'Guests see the newest one first.' : 'Guests and members see the newest one first.'}`}
+                </Notice>
               ) : !rows.length ? (
                 <Notice tone="neutral">
                   {`The app is showing its ${builtIn.length} built-in ${BUILT_IN[kind]}.`}
                   {canEdit ? ' Start from those to edit them, or add your own — once you add any, the app shows only yours.' : ''}
                 </Notice>
               ) : null}
-              {canEdit && !rows.length && kind !== GUEST_KINDS.MC_OFFER ? (
+              {canEdit && !rows.length && kind !== GUEST_KINDS.MC_OFFER && !isAddOn(kind) ? (
                 <Btn
                   label="Start from what's in the app"
                   kind="ghost"
@@ -272,6 +299,23 @@ export default function GuestContentAdmin({ canEdit }) {
                         <Input value={draft.url} onChangeText={(v) => set({ url: v })} placeholder="https://…" autoCapitalize="none" />
                       </Field>
                     </>
+                  ) : kind === GUEST_KINDS.DRILL ? (
+                    <DrillForm draft={draft} set={set} />
+                  ) : isAddOn(kind) ? (
+                    <VideoForm
+                      kind={kind}
+                      draft={draft}
+                      set={set}
+                      busy={busy}
+                      onUpload={(field) =>
+                        pickFile('image/*', (file) =>
+                          run(async () => {
+                            const { url } = await uploadCmsFile(file, 'GUEST');
+                            set({ [field]: url });
+                          }, `${file.name} uploaded. Press Save to use it.`)
+                        )
+                      }
+                    />
                   ) : kind === GUEST_KINDS.DAILY_QUESTION ? (
                     <>
                       <T size={12} color={A.muted} style={{ marginBottom: 10, lineHeight: 17 }}>
@@ -380,7 +424,11 @@ export default function GuestContentAdmin({ canEdit }) {
                             ? `${r.price || MC_OFFER.price} · ${r.start1}–${r.end1}, then ${r.start2}–${r.end2} · ${r.url || MC_OFFER.url}`
                             : kind === GUEST_KINDS.DAILY_QUESTION
                               ? `${r.principle || 'Principle'} · answer ${r.answer || '?'}`
-                            : r.url}
+                              : kind === GUEST_KINDS.DRILL
+                                ? `${r.minutes || 3} min · ${[1, 2, 3, 4].filter((n) => r[`step${n}`]).length} steps`
+                                : isAddOn(kind)
+                                  ? `${[r.who, r.role].filter(Boolean).join(', ')} · ${r.minutes || '?'} min · ${r.url}`
+                                  : r.url}
                       </T>
                     </View>
                     {kind === GUEST_KINDS.MC_OFFER && new Date(`${r.date1}T${r.start1}:00+05:30`).getTime() <= Date.now() ? (

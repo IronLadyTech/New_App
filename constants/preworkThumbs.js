@@ -33,7 +33,11 @@ export const PREWORK_THUMBS = {
   'lep-brand-roadmap': require('../assets/il/suvarna-hero.jpg'),
   'lep:differentiated-brand': require('../assets/il/suvarna-hero.jpg'),
   'lep:3t-suvarna': require('../assets/il/suvarna-hero.jpg'),
-  'lep:errc-yt': require('../assets/il/prework/thumb-27-principles.jpg'),
+  'lep:errc-yt': require('../assets/il/sessions/session-time.jpg'),
+  'session:politics': require('../assets/il/sessions/session-politics.jpg'),
+  'session:salary': require('../assets/il/sessions/session-salary.jpg'),
+  'session:seven-p': require('../assets/il/sessions/session-seven-p.jpg'),
+  'session:mind': require('../assets/il/sessions/session-mind.jpg'),
 };
 
 /** Posters for all wired lesson videos (pre-work, podcasts, C-suite, army, MBW). */

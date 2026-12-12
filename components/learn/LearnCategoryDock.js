@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,7 +32,7 @@ const FAB = 52;
 const BUBBLE_GAP = 6;
 const STAGGER_MS = 55;
 
-/** Teal chip fill for every Explore bubble (For you, Principles, Case studies, Events, Stories). */
+/** Teal chip fill for every Explore bubble (For you, Principles, Stories). */
 const EXPLORE_CHIP_TEAL = {
   chipBg: '#FFFFFF',
   chipBgActive: G.dark,
@@ -48,23 +48,9 @@ const EXPLORE_OPTIONS = [
     ...EXPLORE_CHIP_TEAL,
   },
   {
-    id: 'Case studies',
-    title: 'Case Studies',
-    hint: 'Real experiences and success stories',
-    icon: 'business-center',
-    ...EXPLORE_CHIP_TEAL,
-  },
-  {
-    id: 'Events',
-    title: 'Events',
-    hint: 'Upcoming workshops and events',
-    icon: 'event',
-    ...EXPLORE_CHIP_TEAL,
-  },
-  {
-    id: 'Community stories',
+    id: 'Stories',
     title: 'Stories',
-    hint: 'Inspirational leadership stories',
+    hint: 'What she was stuck with, what she did, what changed',
     icon: 'record-voice-over',
     ...EXPLORE_CHIP_TEAL,
   },
@@ -190,8 +176,9 @@ export default function LearnCategoryDock({ items, value, onChange }) {
     busy.current = true;
     setShowBubbles(false);
     fabSpin.value = withSpring(0, SPRING_OUT);
+    // The section changes at once; only the bubbles take a moment to fold away.
+    onChange?.(id);
     setTimeout(() => {
-      onChange?.(id);
       setOpen(false);
       busy.current = false;
     }, 260);
@@ -233,14 +220,18 @@ export default function LearnCategoryDock({ items, value, onChange }) {
         </View>
       </View>
 
-      {/* The round compass said nothing about what it opens. A couple of times per visit it
-          stretches into a bar that names it, then folds back; a tap opens the sections. */}
+      {/* The round compass says nothing about what it opens, so it names itself once. */}
       <StretchBarFab
         title="Explore more"
-        sub="Stories, events and more"
+        sub="Principles and stories"
         chip="Open"
         bottom={dockBottom}
         zIndex={31}
+        // It kept growing over what she was reading. Now it says its name once, after she has had
+        // time to look at the page, and then rests as a small circle for half an hour.
+        plays={1}
+        startMs={9000}
+        restMs={30 * 60 * 1000}
         paused={open}
         onPress={toggleExplore}
         accessibilityLabel={open ? 'Close Explore navigation' : 'Open Explore navigation'}

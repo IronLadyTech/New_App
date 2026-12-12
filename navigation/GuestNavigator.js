@@ -1,5 +1,4 @@
 import React from 'react';
-import { FREEZE_HIDDEN_SCREENS } from '../utils/freezeHidden';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import GuestHomeScreen from '../screens/guest/GuestHomeScreen';
@@ -39,7 +38,9 @@ function GuestTabs() {
       tabBar={(props) => <GuestTabBar {...props} />}
       screenOptions={{
         headerShown: false,
-        freezeOnBlur: FREEZE_HIDDEN_SCREENS,
+        // Not frozen: a frozen page is laid out again from scratch on every return, and these three
+        // pages are long. Nothing in them updates while hidden, so freezing saved nothing.
+        freezeOnBlur: false,
         tabBarStyle: {
           position: 'absolute',
           backgroundColor: 'transparent',
@@ -70,6 +71,10 @@ export default function GuestNavigator() {
       <Stack.Screen name="GuestDrill" component={GuestDrillScreen} />
       <Stack.Screen name="GuestWomen" component={GuestWomenScreen} />
       <Stack.Screen name="GuestStories" component={GuestStoriesScreen} options={{ animation: 'fade' }} />
+      <Stack.Screen
+        name="EngageMediaList"
+        getComponent={() => require('../screens/lep/LepEngageMediaListScreen').default}
+      />
       <Stack.Screen
         name="Notifications"
         getComponent={() => require('../screens/notifications/NotificationsScreen').default}

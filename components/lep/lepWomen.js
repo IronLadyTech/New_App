@@ -7,15 +7,13 @@ const pick = (ids) => ids.map(womanById).filter((w) => w && (w.photo || w.cut));
  * Home has Buvaneswari, Lisa and Malini (WomenStage); the rest are shared out here.
  */
 
-/** Engage: "They did LEP too". */
-export const LEP_WOMEN = pick(['429', '448', '428', '427', '425', '456', '442', '128']);
-/** Learn, Community stories. */
-export const LEP_COMMUNITY = pick(['437', '441', '443', '433', '445', '153', '460', '424']);
+/** Learn, Stories: "Then and now". */
+export const LEP_TOLD = pick(['429', '448', '428', '427', '425', '456', '442', '128', '437', '441', '443', '433', '445', '153', '460', '424']);
 /** Did LEP, then 100 Board Members. */
 export const LEP_TO_BOARD = pick(['rekha', '140', 'paramjit']);
 
 /**
- * Learn, Case studies: the problem and the result come from her story; `move` is what she did, in
+ * Learn, Stories, "Guess her move": the problem and the result come from her story; `move` is what she did, in
  * her own published story (womenAbout.js). Nothing is added to it.
  */
 const CASES = [

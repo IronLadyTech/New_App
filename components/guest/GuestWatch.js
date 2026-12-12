@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Reanimated, { Easing, FadeIn, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
-import PracticeVideo from '../program/PracticeVideo';
+import PracticeVideo, { YOUTUBE_BAR_H } from '../program/PracticeVideo';
 import StoryScene, { EDGE } from './StoryScene';
 import { TONES } from './storyTones';
 import { useHasMasterclass } from './MasterclassTicket';
@@ -15,7 +15,8 @@ import { G, af } from '../../constants/guestTheme';
 import { bookMasterclass } from '../../constants/masterclassOffer';
 import { getWatchMeta } from '../../constants/watchMeta';
 import { useMasterclassOffer } from '../../hooks/useMasterclassOffer';
-import { COMMUNITY_VIDEOS, CSUITE_HOME, EPISODES } from '../../screens/guest/guestData';
+import { GUEST_KINDS } from '../../constants/cms';
+import { guestMediaList } from '../../utils/guestMedia';
 import { WOMEN } from '../../screens/guest/womenStories';
 
 const SLOW_MS = 7000; // no picture by now: offer YouTube
@@ -36,9 +37,9 @@ function programmeOf({ videoUrl, assetKey, title, sub }) {
     };
   }
   const rooms = [
-    [EPISODES, 'Iron Lady Speaks', TONES[1], 'presence', (x) => x.person],
-    [CSUITE_HOME, 'C-suite Speaks', TONES[0], 'board', (x) => x.who],
-    [COMMUNITY_VIDEOS, 'Community video', TONES[2], 'brand', (x) => x.meta],
+    [guestMediaList(GUEST_KINDS.PODCAST), 'Iron Lady Speaks', TONES[1], 'presence', (x) => x.person],
+    [guestMediaList(GUEST_KINDS.CSUITE), 'C-suite Speaks', TONES[0], 'board', (x) => x.who],
+    [guestMediaList(GUEST_KINDS.COMMUNITY), 'Community video', TONES[2], 'brand', (x) => x.meta],
   ];
   for (const [items, label, tone, scene, by] of rooms) {
     const i = items.findIndex((x) => assetKey && x.assetKey === assetKey);
@@ -88,7 +89,7 @@ export default function GuestWatch({ navigation, params, uri, poster }) {
   const youtube = /youtu\.?be/.test(uri || '') ? uri : null;
   const vw = Math.min(W - 28, 640);
   const top = Math.max(insets.top, 10);
-  const stage = top + 56 + Math.round((vw * 9) / 16) + 12 + (slow && youtube ? 52 : 0) + EDGE + 10;
+  const stage = top + 56 + Math.round((vw * 9) / 16) + 12 + (youtube ? YOUTUBE_BAR_H : 0) + (slow && youtube ? 52 : 0) + EDGE + 10;
   const wallInk = tone.backInk || tone.ink;
   const onPink = tone.ink === G.ink;
   const [name, ...rest] = (params.sub || '').split(' · ');

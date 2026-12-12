@@ -12,6 +12,8 @@ import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G, af } from '../../constants/guestTheme';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import { GuestBackBar } from '../guest/GuestBits';
+import AskSheet from '../../components/il/AskSheet';
+import { RitualsAsk } from '../../components/lep/RitualsSave';
 import PracticeVideo from '../../components/program/PracticeVideo';
 import PracticeAudioRecorder from '../../components/program/PracticeAudioRecorder';
 import { Page, WhiteCard } from '../lep/LepBits';
@@ -87,6 +89,7 @@ export default function PracticeScreen() {
     : false;
   const saved = p ? demo.getSubmission(programId, pKey) : null;
   const [ticks, setTicks] = useState({});
+  const [ask, setAsk] = useState(false);
   const [note, setNote] = useState(saved?.data?.note || '');
   const [recordingUri, setRecordingUri] = useState(saved?.data?.audioUri || null);
   // Watch time for practices that ask for some (27 Principles: 10 minutes). Kept on the phone,
@@ -163,8 +166,8 @@ export default function PracticeScreen() {
       : p.steps;
 
   // The 5 Rituals: each step IS a ritual, ticked straight into the same marks as Home's tracker.
-  // Only the ones she ticks count (finishing used to tick all five). All five done = today's
-  // practice done.
+  // Only the ones she ticks count. All five save the day by themselves; with one to four she
+  // is asked whether she wants to do the others now, and can save the day as it is.
   const isRituals = isLepRitualsPracticeId(practiceId) && programId === 'lep';
   const ritualKey = (i) => (LEP_FIVE_RITUALS[i] ? lepRitualMarkKey(LEP_FIVE_RITUALS[i].id, today) : null);
   const ritualOn = (i) => Boolean(ritualKey(i) && demo.isDoneOnDay('lep', ritualKey(i)));
@@ -174,7 +177,8 @@ export default function PracticeScreen() {
     if (!key) return;
     if (ritualOn(i)) {
       demo.clearDone('lep', key);
-      if (dailyKey) demo.clearDone(programId, dailyKey);
+      const others = LEP_FIVE_RITUALS.some((_, k) => k !== i && ritualOn(k));
+      if (dailyKey && !others) demo.clearDone(programId, dailyKey);
       return;
     }
     demo.markDoneOnDay('lep', key);
@@ -192,7 +196,13 @@ export default function PracticeScreen() {
     (p.noteRequired ? !!note.trim() : true) &&
     (!p.audioRecord || !!audioUri) &&
     watchedEnough &&
-    (!isRituals || stepsDone >= displaySteps.length);
+    (!isRituals || stepsDone > 0);
+  // Steps she has not ticked: ask before it is marked as done.
+  const submit = () => {
+    if (!canFinish) return;
+    if (stepsDone < displaySteps.length) setAsk(true);
+    else finish();
+  };
   const finish = () => {
     if (!canFinish) return;
     const data = {};
@@ -380,7 +390,9 @@ export default function PracticeScreen() {
                 Done for today
               </ILText>
               <ILText role="bodySm" color="rgba(255,255,255,0.85)" style={{ marginTop: 4, fontSize: 13 }}>
-                Ticked on your Today’s practice list.
+                {isRituals && stepsDone < displaySteps.length
+                  ? `${stepsDone} of ${displaySteps.length} rituals. Tick another one above whenever you do it.`
+                  : 'Ticked on your Today’s practice list.'}
               </ILText>
               <Pressable
                 onPress={() => navigation.goBack()}
@@ -401,7 +413,7 @@ export default function PracticeScreen() {
             </View>
           ) : (
             <Pressable
-              onPress={finish}
+              onPress={submit}
               disabled={!canFinish}
               accessibilityRole="button"
               accessibilityState={{ disabled: !canFinish }}
@@ -422,6 +434,11 @@ export default function PracticeScreen() {
               </ILText>
             </Pressable>
           )}
+          {!done && isRituals && !stepsDone ? (
+            <ILText role="bodySm" color={G.meta} align="center" style={{ marginTop: 10, fontSize: 14, lineHeight: 20 }}>
+              Tick the ones you did. One or two are enough for today.
+            </ILText>
+          ) : null}
           {!done && minWatch && !canFinish ? (
             <ILText role="bodySm" color={G.meta} align="center" style={{ marginTop: 10, fontSize: 12 }}>
               {[
@@ -435,6 +452,30 @@ export default function PracticeScreen() {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+      {isRituals ? (
+        <RitualsAsk
+          visible={ask}
+          doneIds={LEP_FIVE_RITUALS.filter((_, i) => ritualOn(i)).map((r) => r.id)}
+          onClose={() => setAsk(false)}
+          onSave={finish}
+        />
+      ) : (
+        <AskSheet
+          visible={ask}
+          onClose={() => setAsk(false)}
+          icon="self-improvement"
+          title={stepsDone ? `You ticked ${stepsDone} of ${displaySteps.length} steps` : 'Did you practise it?'}
+          body={stepsDone ? 'Do the rest now, or mark today as done with what you did.' : 'No step is ticked yet. It only helps you when you do it.'}
+          yes={{ label: 'I will do it now', onPress: () => setAsk(false) }}
+          no={{
+            label: stepsDone ? 'Mark as done with these' : 'Yes, I did it. Mark as done',
+            onPress: () => {
+              setAsk(false);
+              finish();
+            },
+          }}
+        />
+      )}
     </Page>
   );
 }

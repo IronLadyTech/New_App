@@ -1,17 +1,20 @@
 import React from 'react';
 import { Band, RevealScrollView } from '../../components/il/RevealScroll';
-import { useIsFocused } from '@react-navigation/native';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
+import Pressable from '../../components/il/Press';
 import GuestHeader from '../../components/il/GuestHeader';
+import { TourTarget, useTour } from '../../components/il/Tour';
+import { guestTour } from '../../constants/tours';
 import { G } from '../../constants/guestTheme';
 import {
   FindCta,
   Page,
   SectionHead,
+  SeeAll,
 } from './GuestBits';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import { DailyQuestionCard, KnowYourWorthCard } from './GuestPracticeCards';
@@ -33,17 +36,13 @@ import {
 } from '../../components/guest/HomeMotion';
 import { IRON_STORIES, STORY_FACES } from './guestStories';
 import {
-  COMMUNITY_VIDEOS,
-  CSUITE_HOME,
-  DRILLS,
-  EPISODES,
   HOME_SLIDES,
   QOTD,
 } from './guestData';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import * as Linking from 'expo-linking';
 import { GUEST_KINDS } from '../../constants/cms';
-import { useGuestCms } from '../../hooks/useGuestCms';
+import { useGuestCms, useGuestMedia } from '../../hooks/useGuestCms';
 
 /** A CMS home slide (CMS → Guest app → Home slides) in the shape the pager draws. */
 function slideFromCms(row) {
@@ -69,14 +68,17 @@ import McRecordingsCard from '../../components/guest/McRecordingsCard';
 export default function GuestHomeScreen() {
   const insets = useSafeAreaInsets();
   const headerPad = useGlassHeaderPad();
-  const { findRegistration, goProgram, goDrill, goChallenge, goWatch, goStories, goWomen, goEngageEvents } = useGuestActions();
+  const startTour = useTour({ id: 'guest', steps: guestTour() });
+  const { findRegistration, goProgram, goDrill, goChallenge, goWatch, goStories, goWomen, goEngageEvents, goMediaList } = useGuestActions();
   const cmsSlides = useGuestCms(GUEST_KINDS.HOME_SLIDE, null);
+  const episodes = useGuestMedia(GUEST_KINDS.PODCAST);
+  const talks = useGuestMedia(GUEST_KINDS.CSUITE);
+  const films = useGuestMedia(GUEST_KINDS.COMMUNITY);
+  const drills = useGuestMedia(GUEST_KINDS.DRILL);
   const slides = cmsSlides ? cmsSlides.map(slideFromCms) : HOME_SLIDES;
 
   const openStory = (st) =>
     goWatch({ videoUrl: st.videoUrl, title: st.result, sub: `${st.name} · ${st.role}`, autoPlay: true });
-
-  const focused = useIsFocused();
 
   return (
     <Page>
@@ -107,12 +109,13 @@ export default function GuestHomeScreen() {
           </View>
         </View>
 
+        <TourTarget name="home.deck">
         <ProgrammeDeck
           slides={slides}
-          focused={focused}
           onOpen={(s) => (s.id === 'link' ? s.url && Linking.openURL(s.url).catch(() => {}) : goProgram(s.id))}
           style={{ marginTop: 24 }}
         />
+        </TourTarget>
 
         </Band>
 
@@ -131,8 +134,8 @@ export default function GuestHomeScreen() {
         </Band>
 
         <Band look="pink">
-          <SectionHead title="Must try" sub="Five small habits behind their big results. Free, right here." />
-          <MustTry drills={DRILLS} onStart={goDrill} style={{ marginTop: 14 }} />
+          <SectionHead title="Must try" sub="Small habits behind their big results. Free, right here." />
+          <MustTry drills={drills} onStart={goDrill} style={{ marginTop: 14 }} />
         </Band>
 
         <Band>
@@ -162,7 +165,7 @@ export default function GuestHomeScreen() {
 
         <Band>
           <TopTable
-            items={CSUITE_HOME}
+            items={talks}
             onOpen={(c) => goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
             onSeat={() => goProgram('mc')}
           />
@@ -171,16 +174,17 @@ export default function GuestHomeScreen() {
         <Band>
           <SectionHead title="Iron Lady Speaks" sub="Our podcast. Turn the dial and stop at the one you need." />
           <TuneIn
-            items={EPISODES}
+            items={episodes}
             onOpen={(e) => goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })}
             style={{ marginTop: 16 }}
           />
+          <SeeAll label={`See all ${episodes.length} episodes`} onPress={() => goMediaList('podcast')} />
         </Band>
 
         <Band>
           <SectionHead title="Community videos" sub="Women who were in your place, on film." />
           <FilmStrip
-            items={COMMUNITY_VIDEOS}
+            items={films}
             onOpen={(v) => goWatch({ assetKey: v.assetKey, title: v.title, sub: v.meta })}
             style={{ marginTop: 6 }}
           />
@@ -204,6 +208,15 @@ export default function GuestHomeScreen() {
             body="You can watch and read everything here as a guest. Tell us the number or email you registered with, and your own batch, principles and community open up."
             onPress={findRegistration}
           />
+          <Pressable
+            onPress={startTour}
+            accessibilityRole="button"
+            style={{ marginTop: 14, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <ILText role="label" color={G.cta} style={{ fontSize: 15, lineHeight: 20 }}>
+              Show me around again
+            </ILText>
+          </Pressable>
         </Band>
       </RevealScrollView>
     </Page>

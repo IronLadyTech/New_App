@@ -119,7 +119,7 @@ function pickPrincipleMoment(todayIso, day1Iso) {
  * Priority: fresh CMS post → Army event in the next 3 days → otherwise a new card each day,
  * alternating a podcast episode and a leadership principle.
  */
-export function resolveLepHomeMoment({ todayIso, day1Iso, cmsPosts = [], nextOffline, featured, force = null }) {
+export function resolveLepHomeMoment({ todayIso, day1Iso, cmsPosts = [], nextOffline, featured, force = null, skipPrinciple = false }) {
   // force: the tester preview shows one kind on demand ('cms' | 'army' | 'listen' | 'principle'),
   // using the newest post / next event even when it is outside the usual window.
   const cms =
@@ -184,7 +184,9 @@ export function resolveLepHomeMoment({ todayIso, day1Iso, cmsPosts = [], nextOff
   // Otherwise the card changes every day, in turn: a podcast, a leadership principle, a C-suite
   // story (C-suite was never offered before).
   const t = parseLocalIso(todayIso);
-  const turn = force === 'listen' ? 0 : force === 'principle' ? 1 : force === 'csuite' ? 2 : t ? Math.floor(t.getTime() / 86400000) % 3 : 0;
+  const day = t ? Math.floor(t.getTime() / 86400000) % 3 : 0;
+  // Home already offers today's principle as her practice: a podcast takes its turn.
+  const turn = force === 'listen' ? 0 : force === 'principle' ? 1 : force === 'csuite' ? 2 : skipPrinciple && day === 1 ? 0 : day;
   if (turn === 2) {
     const c = pickCsuiteStory(todayIso);
     if (c) {

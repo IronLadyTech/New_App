@@ -24,6 +24,11 @@ export const GUEST_KINDS = {
   DAILY_QUESTION: 'daily_question',
   /** The next Masterclass on sale: two dates, times, price and booking link. */
   MC_OFFER: 'mc_offer',
+  /** These four join the built-in lists (utils/guestMedia.js), for guests and members. */
+  PODCAST: 'podcast_episode',
+  CSUITE: 'csuite_talk',
+  COMMUNITY: 'community_video',
+  DRILL: 'practice_drill',
 };
 
 /** Where a guest home slide's button goes: a program page, or any link. */

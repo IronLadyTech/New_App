@@ -53,7 +53,19 @@ function durationHours(startTime, endTime) {
   const a = parse(startTime);
   const b = parse(endTime);
   if (a == null || b == null || b <= a) return 1;
-  return Math.max(1, Math.round(b - a));
+  return Math.max(0.5, Math.round((b - a) * 2) / 2); // 7:00 to 8:30 is an hour and a half
+}
+
+/** The calendar link of one batch session. Home and Schedule share it, so a session is never added twice. */
+export function sessionCalendarUrl(s) {
+  const iso = String(s?.date || s?.dateIso || '').slice(0, 10);
+  if (!iso) return '';
+  return lepSessionCalendarUrl({
+    iso,
+    clockLabelText: clockLabel(s.startTime || '') || '9:00 AM',
+    title: `LEP · ${s.title}`,
+    durationHours: durationHours(s.startTime || '', s.endTime || ''),
+  });
 }
 
 /** Orientation + intensive weekend only (registered home / pre–Day 1 My Program). */
@@ -77,16 +89,6 @@ export function buildUpcomingSessionCard(cmsBatch, opts = {}) {
   const sessionCodes = opts.registeredIntensiveOnly ? LEP_REGISTERED_INTENSIVE_CODES : null;
   const coming = upcomingRawCmsSessions(anchor, new Date(), { day1Iso: day1, sessionCodes });
   const raw = coming[0] || null;
-  const sessionCalendarUrl = (s) => {
-    const iso = s?.date ? String(s.date).slice(0, 10) : '';
-    if (!iso) return '';
-    return lepSessionCalendarUrl({
-      iso,
-      clockLabelText: clockLabel(s.startTime || '') || '9:00 AM',
-      title: `LEP · ${s.title}`,
-      durationHours: durationHours(s.startTime || '', s.endTime || ''),
-    });
-  };
   const card = sessionCodes
     ? null
     : nextCmsBatchSession(anchor, new Date(), { day1Iso: day1 });
@@ -111,6 +113,7 @@ export function buildUpcomingSessionCard(cmsBatch, opts = {}) {
     return {
       kicker: 'Next live session',
       title,
+      iso: dateIso,
       when: dateIso ? fmtShort(dateIso) : card?.doneMeta || 'On your schedule',
       hours,
       joinLink,
@@ -145,9 +148,11 @@ export function buildUpcomingSessionCard(cmsBatch, opts = {}) {
     };
   }
 
-  if (day1 && day2) {
+  // Only while the weekend is still ahead: a past one is not something to add to a calendar.
+  if (day1 && day2 && new Date(`${day2}T19:00:00+05:30`) > new Date()) {
     return {
       kicker: 'Live Weekend Boardroom',
+      iso: day1,
       title: cmsBatch?.name || 'Leadership Essentials program',
       when: `${fmtShort(day1)} – ${fmtShort(day2)}`,
       hours: '9:00 AM – 7:00 PM IST (both days)',

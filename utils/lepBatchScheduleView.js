@@ -103,6 +103,8 @@ function sessionToScheduleItem(session, batch, now) {
     dateIso: session.date || '',
     startTime: session.startTime || '',
     endTime: session.endTime || '',
+    startAt: session.startAt || '',
+    endAt: session.endAt || '',
     durationHours: Math.max(1, Math.round(durHrs)),
     live,
     joinLink: session.joinLink || '',

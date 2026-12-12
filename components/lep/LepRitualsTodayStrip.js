@@ -5,6 +5,7 @@ import Pressable from '../il/Press';
 import ILText from '../il/ILText';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G, af } from '../../constants/guestTheme';
+import RitualsSave from './RitualsSave';
 import { WhiteCard } from '../../screens/lep/LepBits';
 import { LEP_FIVE_RITUALS, LEP_RITUAL_DAILY_MARKS_MAX, LEP_RITUAL_WEEKLY_MARKS_MAX } from '../../constants/lepFiveRituals';
 
@@ -45,7 +46,7 @@ function RitualTile({ ritual, marked, onToggle }) {
 }
 
 /** Today’s five rituals — ticks sync with home tracker and weekly consistency. */
-export default function LepRitualsTodayStrip({ todayMarks, weekMarks, grid, today, toggleRitual, unmarkRitual, onOpenFull }) {
+export default function LepRitualsTodayStrip({ todayMarks, weekMarks, grid, today, toggleRitual, unmarkRitual, onOpenFull, save }) {
 
   return (
     <WhiteCard style={{ marginTop: 14, borderRadius: 22, padding: 16 }}>
@@ -84,6 +85,7 @@ export default function LepRitualsTodayStrip({ todayMarks, weekMarks, grid, toda
           );
         })}
       </View>
+      {save ? <RitualsSave {...save} style={{ marginTop: 14 }} /> : null}
     </WhiteCard>
   );
 }

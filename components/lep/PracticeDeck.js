@@ -31,6 +31,7 @@ export default function PracticeDeck({
   onItem,
   note = 'Aligned to your batch calendar',
 }) {
+  const [cardH, setCardH] = useState(164); // the front card's real height: no empty space under a short one
   const [aside, setAside] = useState([]);
   const leftover = items.filter((item) => !item.done);
   const remaining = leftover.filter((item) => !aside.includes(item.id));
@@ -68,7 +69,7 @@ export default function PracticeDeck({
       </View>
 
       {remaining.length ? (
-        <View style={{ marginTop: 14, height: 208 }}>
+        <View style={{ marginTop: 14, height: cardH + (stack.length - 1) * 14 }}>
           {stack
             .slice()
             .reverse()
@@ -79,6 +80,7 @@ export default function PracticeDeck({
                   key={item.id}
                   item={item}
                   slot={slot}
+                  onHeight={setCardH}
                   onPress={() => (onItem ? onItem(item) : onOpen?.())}
                   onSkip={() => setAside((prev) => (prev.includes(item.id) ? prev : [...prev, item.id]))}
                 />
@@ -115,7 +117,7 @@ export default function PracticeDeck({
   );
 }
 
-function DeckCard({ item, slot, onPress, onSkip }) {
+function DeckCard({ item, slot, onPress, onSkip, onHeight }) {
   const place = useSharedValue(slot);
   const dragX = useSharedValue(0);
   const front = slot === 0;
@@ -185,7 +187,10 @@ function DeckCard({ item, slot, onPress, onSkip }) {
 
   return (
     <GestureDetector gesture={gesture}>
-      <Reanimated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0 }, wrapStyle]}>
+      <Reanimated.View
+        onLayout={front ? (e) => onHeight?.(Math.ceil(e.nativeEvent.layout.height)) : undefined}
+        style={[{ position: 'absolute', left: 0, right: 0, top: 0 }, wrapStyle]}
+      >
         <Reanimated.View style={[{ borderRadius: 18, padding: 16, minHeight: 164 }, faceStyle]}>
           <Reanimated.Text
             style={[

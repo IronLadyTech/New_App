@@ -29,7 +29,13 @@ export function useScreenSeen() {
   const [seen, setSeen] = useState(() => !isLaunchRevealPending());
   useEffect(() => {
     if (seen) return undefined;
-    return onLaunchReveal(() => setSeen(true));
+    const off = onLaunchReveal(() => setSeen(true));
+    // Never leave the words hidden: if a phone drops the splash without telling us, show them.
+    const t = setTimeout(() => setSeen(true), 6000);
+    return () => {
+      off();
+      clearTimeout(t);
+    };
   }, [seen]);
   return seen;
 }

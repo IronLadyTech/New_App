@@ -52,11 +52,14 @@ function Reveal({ children }) {
   const style = useAnimatedStyle(() => {
     if (!fx || reduced || y.value < 0) return {};
     const top = (base ? base.value : 0) + y.value;
-    // Starts as the block's top enters at the bottom edge; settles when it is a third of the way
-    // up the screen — long enough to be seen, not just a flicker at the edge.
-    const p = Math.min(1, Math.max(0, (fx.scrollY.value + viewport - top - 10) / (viewport * 0.38)));
+    // What the first screen already shows is simply there. It used to wait for a scroll: on a
+    // short phone the lines under the welcome card stayed faint or unseen until she moved the page.
+    if (top < viewport) return { opacity: 1, transform: [{ translateY: 0 }] };
+    // Every later block is solid again by the time it has come up past the tab bar, so nothing she
+    // is reading looks washed out.
+    const p = Math.min(1, Math.max(0, (fx.scrollY.value + viewport - top) / 130));
     const e = 1 - (1 - p) * (1 - p); // ease out
-    return { opacity: e, transform: [{ translateY: (1 - e) * 64 }, { scale: 0.92 + 0.08 * e }] };
+    return { opacity: e, transform: [{ translateY: (1 - e) * 36 }] };
   });
   return (
     <Reanimated.View

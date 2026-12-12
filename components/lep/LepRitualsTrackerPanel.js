@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
 import { G, af } from '../../constants/guestTheme';
+import RitualsSave from './RitualsSave';
 import { WhiteCard } from '../../screens/lep/LepBits';
 import {
   LEP_RITUAL_DAILY_MARKS_MAX,
@@ -53,6 +54,7 @@ export default function LepRitualsTrackerPanel({
   toggleRitual,
   unmarkRitual,
   showVideoLink = false,
+  save,
 }) {
   const navigation = useNavigation();
   const { grid, todayMarks, weekMarks, weekDays } = model;
@@ -119,6 +121,8 @@ export default function LepRitualsTrackerPanel({
           </View>
         </ScrollView>
       </WhiteCard>
+
+      {save ? <RitualsSave {...save} style={{ marginTop: 14 }} /> : null}
 
       {showVideoLink ? (
         <Pressable

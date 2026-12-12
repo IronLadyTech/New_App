@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState, useTransition } from 'react';
 import { Image, ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -15,15 +15,17 @@ import MasterclassTicket from '../../components/guest/MasterclassTicket';
 import SpeakerPosters from '../../components/guest/SpeakerPosters';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
-import { FindCta, Page } from './GuestBits';
+import { FindCta, Page, SeeAll } from './GuestBits';
 import { useGuestActions } from './useGuestActions';
-import { COMMUNITY_VIDEOS, CSUITE_HOME, EPISODES } from './guestData';
+import { COMMUNITY_VIDEOS } from './guestData';
+import { GUEST_KINDS } from '../../constants/cms';
+import { useGuestMedia } from '../../hooks/useGuestCms';
 import { firstName, womanById } from './womenStories';
 
 const TABS = [
   { id: 'Podcast', icon: 'headset', title: 'Pull one off the shelf', sub: 'Iron Lady Speaks, our podcast with Rajesh Bhat. Tap a name to open it.' },
   { id: 'Events', icon: 'event', title: 'Come and meet us', sub: 'The red days have something on. Tap one.' },
-  { id: 'C-suite', icon: 'co-present', title: 'Ten ideas from the top', sub: 'Short talks by women who run things. Pick the idea you need today.' },
+  { id: 'C-suite', icon: 'co-present', title: 'Ideas from the top', sub: 'Short talks by women who run things. Pick the idea you need today.' },
 ];
 /** Wins to open the page with; each one opens that woman's own story. */
 const WINS = ['gunjan', '429', 'lakshmi', '427', '428', 'rajeshwari', '140', '448', '457', 'rajgeetha'];
@@ -32,8 +34,27 @@ const WINS = ['gunjan', '429', 'lakshmi', '427', '428', 'rajeshwari', '140', '44
 export default function GuestEngageScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const headerPad = useGlassHeaderPad();
-  const { findRegistration, goWatch, goStories, goWomen } = useGuestActions();
-  const [tab, setTab] = useState('Podcast');
+  const { findRegistration, goWatch, goStories, goWomen, goMediaList } = useGuestActions();
+  const episodes = useGuestMedia(GUEST_KINDS.PODCAST);
+  const talks = useGuestMedia(GUEST_KINDS.CSUITE);
+  // `tab` colours the button at once; `shown` is the room, which may take a moment the first time.
+  const [tab, setTabNow] = useState('Podcast');
+  const [shown, setShown] = useState('Podcast');
+  const [built, setBuilt] = useState(['Podcast']);
+  const [, startRoom] = useTransition();
+  const build = (id) => setBuilt((b) => (b.includes(id) ? b : [...b, id]));
+  const setTab = (id) => {
+    setTabNow(id);
+    startRoom(() => {
+      build(id);
+      setShown(id);
+    });
+  };
+  // The other two rooms are made ready while she reads the first, then kept.
+  useEffect(() => {
+    const timers = ['Events', 'C-suite'].map((id, i) => setTimeout(() => startRoom(() => build(id)), 1500 + i * 900));
+    return () => timers.forEach(clearTimeout);
+  }, []);
   // Home's "See all events" opens straight on Events.
   const wanted = route?.params?.tab;
   useEffect(() => {
@@ -42,7 +63,57 @@ export default function GuestEngageScreen({ navigation, route }) {
     navigation.setParams({ tab: undefined });
   }, [wanted, navigation]);
   const room = TABS.find((t) => t.id === tab);
-  const nooyi = COMMUNITY_VIDEOS[1];
+  // Made once: switching rooms only shows and hides them.
+  const rooms = useMemo(() => {
+    const nooyi = COMMUNITY_VIDEOS[1];
+    return {
+      Podcast: (
+        <>
+          <EpisodeShelf
+            items={episodes}
+            onOpen={(e) => goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })}
+            style={{ marginTop: 16 }}
+          />
+          <SeeAll label={`See all ${episodes.length} episodes`} onPress={() => goMediaList('podcast')} />
+          <ILText role="bodySm" color={G.body} style={{ marginTop: 14, fontSize: 14, lineHeight: 20 }}>
+            Also on Apple Podcasts, Amazon Music and iHeart.
+          </ILText>
+        </>
+      ),
+      Events: (
+        <>
+          <EventMonth style={{ marginTop: 16 }} />
+          <Pressable
+            onPress={() => goWatch({ assetKey: nooyi.assetKey, title: nooyi.title, sub: nooyi.meta })}
+            accessibilityRole="button"
+            accessibilityLabel={`Watch ${nooyi.title}`}
+            style={{ marginTop: 34 }}
+          >
+            <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 31, letterSpacing: -0.4 }}>
+              The day Indra Nooyi came
+            </ILText>
+            <View style={{ marginTop: 12, borderRadius: 24, overflow: 'hidden', aspectRatio: 16 / 9, backgroundColor: G.ink }}>
+              <Image source={nooyi.img} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
+              <View style={{ position: 'absolute', right: 14, bottom: 14, width: 52, height: 52, borderRadius: 26, backgroundColor: '#D3151C', alignItems: 'center', justifyContent: 'center' }}>
+                <MaterialIcons name="play-arrow" size={30} color="#FFFFFF" />
+              </View>
+            </View>
+          </Pressable>
+        </>
+      ),
+      'C-suite': (
+        <>
+          <SpeakerPosters
+            items={talks}
+            onOpen={(c) => goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
+            style={{ marginTop: 18 }}
+          />
+          <SeeAll label={`See all ${talks.length} talks`} onPress={() => goMediaList('csuite')} />
+        </>
+      ),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigation, episodes, talks]);
 
   return (
     <Page>
@@ -115,47 +186,13 @@ export default function GuestEngageScreen({ navigation, route }) {
           </ILText>
         </View>
 
-        {tab === 'Podcast' ? (
-          <View key="podcast">
-            <EpisodeShelf
-              items={EPISODES}
-              onOpen={(e) => goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })}
-              style={{ marginTop: 16 }}
-            />
-            <ILText role="bodySm" color={G.body} style={{ marginTop: 14, fontSize: 14, lineHeight: 20 }}>
-              Also on Apple Podcasts, Amazon Music and iHeart.
-            </ILText>
-          </View>
-        ) : null}
-        {tab === 'Events' ? <EventMonth key="events" style={{ marginTop: 16 }} /> : null}
-        {tab === 'Events' ? (
-          <Pressable
-            key="nooyi"
-            onPress={() => goWatch({ assetKey: nooyi.assetKey, title: nooyi.title, sub: nooyi.meta })}
-            accessibilityRole="button"
-            accessibilityLabel={`Watch ${nooyi.title}`}
-            style={{ marginTop: 34 }}
-          >
-            <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 31, letterSpacing: -0.4 }}>
-              The day Indra Nooyi came
-            </ILText>
-            <View style={{ marginTop: 12, borderRadius: 24, overflow: 'hidden', aspectRatio: 16 / 9, backgroundColor: G.ink }}>
-              <Image source={nooyi.img} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
-              <View style={{ position: 'absolute', right: 14, bottom: 14, width: 52, height: 52, borderRadius: 26, backgroundColor: '#D3151C', alignItems: 'center', justifyContent: 'center' }}>
-                <MaterialIcons name="play-arrow" size={30} color="#FFFFFF" />
-              </View>
+        {TABS.map((t) =>
+          built.includes(t.id) ? (
+            <View key={t.id} style={{ display: shown === t.id ? 'flex' : 'none' }}>
+              {rooms[t.id]}
             </View>
-          </Pressable>
-        ) : null}
-        {tab === 'C-suite' ? (
-          <SpeakerPosters
-            key="csuite"
-            items={CSUITE_HOME}
-            onOpen={(c) => goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
-            style={{ marginTop: 18 }}
-          />
-        ) : null}
-
+          ) : null
+        )}
         </Band>
 
         <Band look="dark">

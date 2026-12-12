@@ -80,6 +80,20 @@ export function Kicker({ children, onDark }) {
   );
 }
 
+export function SeeAll({ label, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={{ marginTop: 14, minHeight: 52, borderRadius: 26, borderWidth: 1.5, borderColor: G.ink, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 20 }}>
+        {label}
+      </ILText>
+    </Pressable>
+  );
+}
+
 export function SectionHead({ title, sub, light, accent, onAccent }) {
   if (sub || light)
     return (

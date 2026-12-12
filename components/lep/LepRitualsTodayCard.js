@@ -8,6 +8,7 @@ import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { WhiteCard } from '../../screens/lep/LepBits';
 import { LEP_RITUAL_DAILY_MARKS_MAX } from '../../constants/lepFiveRituals';
 import { ChallengeToday } from './LepChallengeCard';
+import RitualsSave from './RitualsSave';
 import { challengeDayLabel } from './LepChallengeItems';
 
 /**
@@ -35,6 +36,8 @@ export default function LepRitualsTodayCard({
   onOpenTracker,
   onWatchVideo,
   challenge,
+  save,
+  children,
 }) {
   const { grid, todayMarks } = model;
   const allDone = todayMarks >= LEP_RITUAL_DAILY_MARKS_MAX;
@@ -55,7 +58,7 @@ export default function LepRitualsTodayCard({
         <MaterialIcons name="grid-view" size={18} color={G.meta} />
       </View>
 
-      {/* A morning path: five stops joined by a line that fills as she goes. */}
+      {/* A morning path: five stops, in any order; the line turns red when all five are done. */}
       <View style={{ marginTop: 16 }}>
         <View style={{ position: 'absolute', left: '10%', right: '10%', top: 25, height: 3, borderRadius: 2, backgroundColor: G.line }} />
         <View
@@ -66,7 +69,7 @@ export default function LepRitualsTodayCard({
             height: 3,
             borderRadius: 2,
             backgroundColor: RED,
-            width: `${(Math.min(todayMarks, LEP_RITUAL_DAILY_MARKS_MAX) / LEP_RITUAL_DAILY_MARKS_MAX) * 80}%`,
+            width: allDone ? '80%' : 0,
           }}
         />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -125,6 +128,8 @@ export default function LepRitualsTodayCard({
         </View>
       </View>
 
+      {save ? <RitualsSave {...save} style={{ marginTop: 16 }} /> : null}
+
       {/* Week 1 Challenge: Mirror Work and A-Game are rituals 1 and 2, so it lives here. */}
       {challenge ? (
         <View
@@ -149,6 +154,8 @@ export default function LepRitualsTodayCard({
           />
         </View>
       ) : null}
+
+      {children}
 
       {onWatchVideo ? (
         <Pressable onPress={onWatchVideo} accessibilityRole="button" hitSlop={8} style={{ marginTop: 14, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' }}>

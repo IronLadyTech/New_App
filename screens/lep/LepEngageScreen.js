@@ -1,49 +1,37 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import EpisodeFoot from '../../components/learn/EpisodeFoot';
-import { addToCalendar, calendarKeyFromUrl, isCalendarAdded, useCalendarAdded } from '../../utils/calendarAdd';
-import CalendarIconButton from '../../components/il/CalendarIconButton';
+import React, { useEffect, useMemo } from 'react';
 import { RevealScrollView } from '../../components/il/RevealScroll';
 import { Platform, Pressable as RNPressable, StatusBar as RNStatusBar, View } from 'react-native';
-import Pressable from '../../components/il/Press';
-import OneByOneRail from '../../components/il/OneByOneRail';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import TopTable from '../../components/guest/TopTable';
 import EpisodeShelf from '../../components/guest/EpisodeShelf';
-import EventMonth from '../../components/guest/EventMonth';
-import ThenNow from '../../components/guest/ThenNow';
-import { LEP_WOMEN, LEP_WOMEN_COUNT } from '../../components/lep/lepWomen';
+import EventRoad from '../../components/lep/EventRoad';
 import { HeroPiece, PieceHero } from '../../components/il/ChessHero';
 import ILText from '../../components/il/ILText';
 import { G, af } from '../../constants/guestTheme';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import { useAuth } from '../../context/AuthContext';
 import { isLepEnrolled } from '../../utils/lepState';
-import { CoverThumb, LepHeader, Page, RedCta, SoftChip, WhiteCard } from './LepBits';
+import { LepHeader, Page, SoftChip } from './LepBits';
+import { SeeAll } from '../guest/GuestBits';
 import { useLepNav } from './useLepNav';
-import { CSUITE_HOME, EPISODES } from '../guest/guestData';
-import { CIRCLES_LOCKED, PREWORK } from './lepData';
+import { GUEST_KINDS } from '../../constants/cms';
+import { useGuestMedia } from '../../hooks/useGuestCms';
+import { CIRCLES_LOCKED } from './lepData';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import ILGuideWhisperLep from '../../components/il/ILGuideWhisperLep';
 import ILGuideWhisperExtras from '../../components/il/ILGuideWhisperExtras';
 import { IL_GUIDE_SURFACES } from '../../constants/ilGuide';
 import { useLearnerCmsBatch } from '../../hooks/useLearnerCmsBatch';
-import { useLepRitualsUnlocked } from '../../hooks/useLepRitualsUnlocked';
-import { filterLepPrework } from '../../utils/lepRitualsUnlock';
 import { useArmyEventCalendar } from '../../hooks/useArmyEventCalendar';
-import { armyEventCalendarUrl } from '../../utils/armyEventCalendar';
 import CmsEngageFeed from '../../components/lep/CmsEngageFeed';
 import { useNavigation } from '@react-navigation/native';
 import {
   engageIndustryOptions,
   resolveEngageWhisper,
 } from '../../utils/ilGuideProfilePrompts';
-
-const STORY_CARD_W = 220;
-const STORY_THUMB_H = 124;
-const STORY_TITLE_H = 36; // 2 lines @ 18
 
 /** Rounded hero on cream page — avoids Android hairline flicker while scrolling. */
 function EngageHeroShell({ children, style }) {
@@ -87,57 +75,39 @@ function Heading({ title, sub }) {
   );
 }
 
-function SeeAll({ label, onPress }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={{ marginTop: 14, minHeight: 52, borderRadius: 26, borderWidth: 1.5, borderColor: G.ink, alignItems: 'center', justifyContent: 'center' }}
-    >
-      <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 20 }}>
-        {label}
-      </ILText>
-    </Pressable>
-  );
-}
-
-/** Women who did LEP, then and now. */
-function LepStories({ nav }) {
-  return (
-    <View style={{ marginTop: 28 }}>
-      <Heading title="They did LEP too" sub="Pull the line to see then and now." />
-      <ThenNow
-        women={LEP_WOMEN}
-        tone={G.tealMid}
-        onWatch={nav.goWatch}
-        onAll={() => nav.goWomen()}
-        allLabel={`See all ${LEP_WOMEN_COUNT} LEP women`}
-        style={{ marginTop: 14 }}
-      />
-    </View>
-  );
-}
-
 function CsuiteVideos({ nav }) {
+  const talks = useGuestMedia(GUEST_KINDS.CSUITE);
   return (
     <View style={{ marginTop: 36 }}>
       <TopTable
         title="Executive stories"
-        items={CSUITE_HOME}
+        items={talks}
         showSeat={false}
         onOpen={(c) => nav.goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
       />
-      <SeeAll label={`See all ${CSUITE_HOME.length} C-suite talks`} onPress={() => nav.goEngageMediaList('csuite')} />
+      <SeeAll label={`See all ${talks.length} C-suite talks`} onPress={() => nav.goEngageMediaList('csuite')} />
     </View>
   );
 }
 
 function PodcastLibrary({ nav }) {
+  const episodes = useGuestMedia(GUEST_KINDS.PODCAST);
   return (
     <View style={{ marginTop: 36 }}>
       <Heading title="Iron Lady Speaks" sub="Our podcast, on a shelf. Tap a name to open it." />
-      <EpisodeShelf items={EPISODES} onOpen={(e) => nav.goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })} style={{ marginTop: 14 }} />
-      <SeeAll label={`See all ${EPISODES.length} episodes`} onPress={() => nav.goEngageMediaList('podcast')} />
+      <EpisodeShelf items={episodes} onOpen={(e) => nav.goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })} style={{ marginTop: 14 }} />
+      <SeeAll label={`See all ${episodes.length} episodes`} onPress={() => nav.goEngageMediaList('podcast')} />
+    </View>
+  );
+}
+
+/** The only place for events: the road ahead, with its city filter. */
+function LepEvents({ nav }) {
+  const { upcoming, loading } = useArmyEventCalendar();
+  return (
+    <View style={{ marginTop: 36 }}>
+      <Heading title="Come and meet us" sub="Tap a date to see it or save it." />
+      <EventRoad events={upcoming} loading={loading} onMeet={nav.goEventDetail} style={{ marginTop: 14 }} />
     </View>
   );
 }
@@ -184,10 +154,6 @@ export default function LepEngageScreen() {
   );
 }
 
-function openArmyCalendar(event) {
-  addToCalendar(armyEventCalendarUrl(event));
-}
-
 function EnrolledEngage({ nav, topPad }) {
   const navigation = useNavigation();
   const { profile, user } = useAuth();
@@ -195,15 +161,6 @@ function EnrolledEngage({ nav, topPad }) {
   const engageWhisper = useMemo(
     () => resolveEngageWhisper(profile, user?.uid),
     [profile, user?.uid]
-  );
-  const { nextOffline: chapter } = useArmyEventCalendar();
-  const chapterUrl = chapter ? armyEventCalendarUrl(chapter) : '';
-  useCalendarAdded(chapterUrl); // re-render on add
-  const isNext = (ev) => Boolean(ev && !isCalendarAdded(calendarKeyFromUrl(chapterUrl)));
-  const addBar = (ev) => (
-    <View style={{ marginTop: 14 }}>
-      <RedCta label="Add to calendar" icon="event" onPress={() => openArmyCalendar(ev)} />
-    </View>
   );
 
   return (
@@ -244,34 +201,9 @@ function EnrolledEngage({ nav, topPad }) {
       <View style={{ paddingHorizontal: 20 }}>
       <CmsEngageFeed programId="lep" cmsBatch={cmsBatch} navigation={navigation} />
       {/* Order (program team): Executive stories & innovations, Iron Lady Speaks, then events. */}
-      <LepStories nav={nav} />
       <CsuiteVideos nav={nav} />
       <PodcastLibrary nav={nav} />
-      <View style={{ marginTop: 36 }}>
-        <Heading title="Come and meet us" sub="The red days have something on. Tap one." />
-        <EventMonth style={{ marginTop: 14 }} />
-      </View>
-
-      {chapter ? (
-        <WhiteCard
-          style={{ marginTop: 12, borderRadius: 22, padding: 16 }}
-          onPress={() => nav.goEventDetail(chapter)}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <MaterialIcons name="place" size={18} color={G.ink} />
-            <View style={{ flex: 1, marginLeft: 10 }}>
-              <ILText role="label" color={G.ink}>
-                {chapter.city ? `${chapter.city} Chapter` : 'Chapter meetup'}
-              </ILText>
-              <ILText role="bodySm" color={G.meta} style={{ marginTop: 3, fontSize: 12 }} numberOfLines={2}>
-                {chapter.title} · {chapter.whenLabel}
-              </ILText>
-            </View>
-            {isNext(chapter) ? null : <CalendarIconButton event={chapter} color={G.cta} />}
-          </View>
-          {isNext(chapter) ? addBar(chapter) : null}
-        </WhiteCard>
-      ) : null}
+      <LepEvents nav={nav} />
 
       <ILGuideWhisperLep
         surface={IL_GUIDE_SURFACES.COMMUNITY}
@@ -292,14 +224,6 @@ function EnrolledEngage({ nav, topPad }) {
 function RegisteredEngage({ nav, topPad }) {
   const navigation = useNavigation();
   const { batch: cmsBatch } = useLearnerCmsBatch('lep');
-  const { unlocked: ritualsUnlocked } = useLepRitualsUnlocked({ cmsBatch });
-  const ritualsLatch = useRef(ritualsUnlocked);
-  if (ritualsUnlocked) ritualsLatch.current = true;
-  const ritualsEffective = ritualsLatch.current;
-  const prework = useMemo(
-    () => filterLepPrework(PREWORK, ritualsEffective),
-    [ritualsEffective, ritualsUnlocked]
-  );
 
   return (
     <>
@@ -308,46 +232,10 @@ function RegisteredEngage({ nav, topPad }) {
       <View style={{ paddingHorizontal: 20 }}>
       <CmsEngageFeed programId="lep" cmsBatch={cmsBatch} navigation={navigation} />
       {/* Order (program team): Executive stories & innovations, Iron Lady Speaks, then events. */}
-      <LepStories nav={nav} />
       <CsuiteVideos nav={nav} />
       <PodcastLibrary nav={nav} />
 
-      <View style={{ marginTop: 36 }}>
-        <Heading title="Come and meet us" sub="The red days have something on. Tap one." />
-        <EventMonth style={{ marginTop: 14 }} />
-      </View>
-
-      <View style={{ marginTop: 26, flexDirection: 'row', alignItems: 'flex-end' }}>
-        <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 22 }}>
-          Prepare for Day 1
-        </ILText>
-        <ILText role="bodySm" color={G.meta} style={{ fontSize: 12 }}>
-          {prework.length} essentials
-        </ILText>
-      </View>
-      <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 12 }}>
-        Pre-work videos — not in the podcast library above
-      </ILText>
-      {prework.map((item) => (
-        <WhiteCard
-          key={item.practiceId}
-          style={{ marginTop: 10, borderRadius: 18, overflow: 'hidden', flexDirection: 'row', alignItems: 'center' }}
-          onPress={() => nav.goPractice('lep', item.practiceId)}
-        >
-          <View style={{ width: 88, height: 56, backgroundColor: G.dark }}>
-            <CoverThumb source={item.thumb} play time={item.min} />
-          </View>
-          <View style={{ flex: 1, paddingHorizontal: 12, paddingVertical: 10 }}>
-            <ILText role="label" color={G.ink} numberOfLines={1}>
-              {item.title}
-            </ILText>
-            <ILText role="bodySm" color={G.meta} style={{ marginTop: 3, fontSize: 12 }} numberOfLines={2}>
-              {item.sub}
-            </ILText>
-          </View>
-          <MaterialIcons name="chevron-right" size={20} color={G.meta} style={{ marginRight: 10 }} />
-        </WhiteCard>
-      ))}
+      <LepEvents nav={nav} />
 
       <View style={{ marginTop: 26, flexDirection: 'row', alignItems: 'center' }}>
         <ILText role="eyebrow" color={G.meta} style={[af, { flex: 1, fontSize: 10, letterSpacing: 1 }]}>
@@ -396,33 +284,5 @@ function RegisteredEngage({ nav, topPad }) {
       </RNPressable>
       </View>
     </>
-  );
-}
-
-function FreeDot() {
-  return (
-    <View style={{ backgroundColor: G.pink, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-      <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 8 }]}>
-        FREE
-      </ILText>
-    </View>
-  );
-}
-
-function PlayDot({ small }) {
-  const s = small ? 28 : 40;
-  return (
-    <View
-      style={{
-        width: s,
-        height: s,
-        borderRadius: s / 2,
-        backgroundColor: G.cta,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <MaterialIcons name="play-arrow" size={small ? 16 : 22} color="#FFFFFF" />
-    </View>
   );
 }

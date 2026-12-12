@@ -272,7 +272,7 @@ function CalendarPicker({ visible, onClose, onPick }) {
             {cells.map((day, i) => {
               const past = day && startOfDay(day) < today;
               return (
-                <View key={day ? day.toISOString() : `e-${i}`} style={{ width: `${100 / 7}%`, padding: 3 }}>
+                <View key={day ? day.toISOString() : `e-${i}`} style={{ width: '14.28%', padding: 3 }}>
                   {day ? (
                     <Pressable
                       onPress={past ? undefined : () => onPick(day)}

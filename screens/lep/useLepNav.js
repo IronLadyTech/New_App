@@ -64,7 +64,10 @@ export function useLepNav() {
         screen: 'LepProgram',
         ...(tab ? { params: { tab } } : {}),
       }),
-    goLearn: () => navigation.navigate('Learn'),
+    goLearn: (chip) =>
+      typeof chip === 'string'
+        ? navigation.navigate('Learn', { pop: true, screen: 'LepLearn', params: { chip } })
+        : navigation.navigate('Learn'),
     goEngage: () => navigation.navigate('Engage'),
     goEngageMediaList: (kind) => {
       const params = { kind: kind === 'podcast' ? 'podcast' : 'csuite' };

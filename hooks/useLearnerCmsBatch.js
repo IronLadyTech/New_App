@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { subscribeToBatches } from '../services/cms';
 import { resolveLearnerCmsBatch } from '../utils/resolveLearnerCmsBatch';
+import { isLepEnrolled } from '../utils/lepState';
 import { withLearnerGroup } from '../utils/batchGroups';
 
 /** One Firestore listener for all mounted screens — avoids duplicate subs + re-render storms. */
@@ -74,10 +75,14 @@ export function useLearnerCmsBatch(programId = 'lep') {
   const { batches, error, loading } = useSharedBatchRows(active);
 
   // Her batch, carrying her group (Group 1, 2 …) so every Join uses her group's room.
-  const batch = useMemo(
+  const found = useMemo(
     () => (active ? withLearnerGroup(resolveLearnerCmsBatch(batches, { profile, programId }), profile) : null),
     [active, batches, profile, programId]
   );
+
+  // The CMS website's preview (&day1=…) has no batch of its own: that Day 1 stands in for one.
+  const previewDay1 = profile?.cmsPreview && isLepEnrolled(profile) ? profile?.programAccess?.lep?.day1Date || null : null;
+  const batch = useMemo(() => found || (previewDay1 ? { day1Date: previewDay1 } : null), [found, previewDay1]);
 
   const batchKey = batch?.id || '';
   const profileKey = profile?.id || profile?.uid || uid || '';

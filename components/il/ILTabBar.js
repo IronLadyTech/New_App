@@ -4,8 +4,9 @@ import LiquidTabBar, { useLiquidItems } from './LiquidTabBar';
 import { markTabShown, markTabTap } from '../../utils/perfHud';
 
 // Screens with their own bottom composer; the floating bar would cover it.
+// A video page has its own back arrow and colours; the bar sat on top of its "next" card.
 // Task and practice screens have their own back button; the floating bar covered the form.
-const FULL_SCREEN = new Set(['ManagerChat', 'Practice', 'CourseTask', 'CoursePhase', 'LepStories']);
+const FULL_SCREEN = new Set(['ManagerChat', 'Practice', 'CourseTask', 'CoursePhase', 'LepStories', 'Watch']);
 
 const ICONS = {
   Home: { icon: 'home', outline: 'home-outline' },

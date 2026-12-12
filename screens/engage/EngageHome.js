@@ -10,7 +10,8 @@ import { useProgramNav } from '../../context/ProgramNavContext';
 import { DateBadge, PeopleRow, ProgramPage, SoftCard } from '../program/ProgramKit';
 import { CoverThumb } from '../lep/LepBits';
 import { ARMY_STORIES, PODCASTS } from '../lep/lepData';
-import { CSUITE_HOME } from '../guest/guestData';
+import { GUEST_KINDS } from '../../constants/cms';
+import { useGuestMedia } from '../../hooks/useGuestCms';
 import { useLepNav } from '../lep/useLepNav';
 import { LEP_COHORT_SOCIAL } from '../../constants/lepCohortCopy';
 import { useArmyEventCalendar } from '../../hooks/useArmyEventCalendar';
@@ -74,19 +75,20 @@ function ArmyStories({ onWatch }) {
 }
 
 function CsuiteVideos({ onWatch }) {
+  const talks = useGuestMedia(GUEST_KINDS.CSUITE);
   return (
     <>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 22 }}>
         <ILText role="title">The C-suite experience</ILText>
         <ILText role="bodySm" color={IL_BRAND.muted}>
-          {CSUITE_HOME.length} videos
+          {talks.length} videos
         </ILText>
       </View>
       <ILText role="bodySm" color={IL_BRAND.muted} style={{ marginTop: 4 }}>
         Learn from women at the top table
       </ILText>
       <OneByOneRail
-        items={CSUITE_HOME}
+        items={talks}
         keyOf={(c) => c.title}
         inset={IL_SPACE.page}
         style={{ marginTop: 12 }}
@@ -434,6 +436,7 @@ function RegisteredEventsList() {
 }
 
 function RegisteredEngage({ navigation, onWatch }) {
+  const episodes = useGuestMedia(GUEST_KINDS.PODCAST, PODCASTS);
   return (
     <>
       <View style={{ marginTop: 8 }}>
@@ -457,7 +460,7 @@ function RegisteredEngage({ navigation, onWatch }) {
         </ILText>
       </View>
       <OneByOneRail
-        items={PODCASTS}
+        items={episodes}
         keyOf={(ep) => ep.title}
         inset={IL_SPACE.page}
         style={{ marginTop: 12 }}
