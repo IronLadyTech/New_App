@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { addToCalendar } from '../../utils/calendarAdd';
 import { RevealScrollView } from '../../components/il/RevealScroll';
 import { View } from 'react-native';
@@ -60,7 +60,13 @@ export default function LepLearnScreen() {
   const nav = useLepNav();
   const enrolled = isLepEnrolled(profile);
   const chips = enrolled ? LEARN_CHIPS_ENR : LEARN_CHIPS_REG;
-  const [chip, setChip] = useState('For you');
+  const [chip, setChipState] = useState('For you');
+  const page = useRef(null);
+  // Every section opens at its top, wherever she was in the last one.
+  const setChip = (next) => {
+    setChipState(next);
+    page.current?.scrollTo?.({ y: 0, animated: false });
+  };
   const { past, onHero, onScroll } = useHeroBar(headerPad);
   const head = enrolled ? ENR_HEAD[chip] || ENR_HEAD['For you'] : REG_HEAD[chip] || REG_HEAD['For you'];
 
@@ -69,6 +75,7 @@ export default function LepLearnScreen() {
       <StatusBar style={past ? 'dark' : 'light'} />
       <LepHeader floating scrim={past} photoUrl={profile?.photoURL} onNotifications={nav.goNotifications} onProfile={nav.goProfile} onCalendar={nav.goSchedule} />
       <RevealScrollView
+        ref={page}
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         contentContainerStyle={{
