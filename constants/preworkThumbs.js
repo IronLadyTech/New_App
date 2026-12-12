@@ -21,6 +21,7 @@ const P = {
 
 /** Pre-work video thumbnails for LEP home cards and video players. */
 export const PREWORK_THUMBS = {
+  'lep:what-is': require('../assets/il/video/what-is-lep.jpg'),
   'lep-principles-video': require('../assets/il/prework/thumb-27-principles.jpg'),
   'lep-rituals': require('../assets/il/prework/thumb-5-rituals.jpg'),
   'lep-shameless': require('../assets/il/prework/thumb-shameless-pitch.jpg'),

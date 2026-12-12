@@ -24,6 +24,16 @@ export default function EngageStack() {
       <Stack.Screen name="EventDetail" component={LepEventDetailScreen} />
       <Stack.Screen name="EventTicket" component={LepEventTicketScreen} />
       <Stack.Screen name="EngageMediaList" component={LepEngageMediaListScreen} />
+      {/* Not named GuestStories: a video page offers the Masterclass wherever that name exists. */}
+      <Stack.Screen
+        name="LepStories"
+        getComponent={() => require('../screens/guest/GuestStoriesScreen').default}
+        options={{ animation: 'fade' }}
+      />
+      <Stack.Screen
+        name="LepWomen"
+        getComponent={() => require('../screens/guest/GuestWomenScreen').default}
+      />
       <Stack.Screen
         name="Feed"
         getComponent={() => require('../screens/engage/EngageHome').default}

@@ -26,10 +26,13 @@ export function useGuestActions() {
     previewJourney: enterJourneyPreview,
     goPrograms: () => navigation.navigate('Programs'),
     goEngage: () => navigation.navigate('Engage'),
+    goEngageEvents: () => navigation.navigate('Engage', { tab: 'Events' }),
     goHome: () => navigation.navigate('Home'),
     goProgram: (id) => navigateInStack(navigation, 'ProgramDetail', { id }),
     goDrill: (id) => navigateInStack(navigation, 'GuestDrill', { id }),
-    goWatch: (params) => navigateWatch(navigation, params),
+    goStories: (topic, startId) => navigateInStack(navigation, 'GuestStories', { topic, startId }),
+    goWomen: (topic) => navigateInStack(navigation, 'GuestWomen', { topic }),
+    goWatch: (params) => navigateWatch(navigation, { ...params, guest: true }),
     goChallenge: () => {
       const names = navigation.getState?.()?.routeNames;
       if (Array.isArray(names) && names.includes('ChallengeHub')) {

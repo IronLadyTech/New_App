@@ -5,6 +5,7 @@
  * Adding a video to constants/lessonAssets.js? Add its length here too.
  */
 export const VIDEO_SECONDS = {
+  'lep:what-is': 75,
   'lep-principles-video': 10736,
   'lep-principles-video-preview': 10736,
   'lep-shameless': 805,

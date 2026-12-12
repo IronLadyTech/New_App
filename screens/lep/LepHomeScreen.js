@@ -7,6 +7,7 @@ import {
   Platform,
   StatusBar as RNStatusBar,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import Pressable from '../../components/il/Press';
 import { StatusBar } from 'expo-status-bar';
@@ -23,6 +24,7 @@ import {
   resolveLepDay1Iso,
   resolveLepEnrolledCohortPhase,
 } from '../../utils/lepEnrolledCohortPhase';
+import WomenStage from '../../components/lep/WomenStage';
 import LepAlumniGate from './LepAlumniGate';
 import { RevealBlocks, RevealProvider } from '../../components/il/RevealScroll';
 import { useSharedValue } from 'react-native-reanimated';
@@ -350,6 +352,9 @@ function RegisteredHome({ cmsBatch, preview }) {
         }}
       >
         <RegisteredHomeView
+          onWoman={(w) => nav.goStories(w.id)}
+          onMe={nav.goProfile}
+          onAllEpisodes={() => nav.goEngageMediaList('podcast')}
           model={model}
           guideContext={guideContext}
           nudge={enrolNudge}
@@ -360,9 +365,10 @@ function RegisteredHome({ cmsBatch, preview }) {
           onTask={openTask}
           onVideo={() =>
             nav.goWatch({
-              assetKey: 'lep-principles-video',
-              title: '27 Principles',
-              sub: 'Mental models for unflinching leadership',
+              assetKey: 'lep:what-is',
+              title: 'What is LEP?',
+              sub: 'Your month, in 75 seconds',
+              autoPlay: true,
             })
           }
           onStory={(story) => nav.goWatch({ assetKey: story.assetKey, title: story.title, sub: story.meta })}
@@ -549,6 +555,8 @@ function EnrolledHome({ cmsBatch }) {
   const enrolledBhag = String(
     learnerBhagText(profile) || demo.getSubmission('lep', practiceKey('lep-bhag'))?.data?.note || ''
   ).trim();
+  const { width: screenW } = useWindowDimensions();
+  const stageW = Math.round(Math.min(screenW * 0.42, 190));
   const hero = buildLepEnrolledHero(profile, group);
   const heroChip =
     cohortPhase === 'active' && day1Offset != null && day1Offset >= 0
@@ -763,25 +771,25 @@ function EnrolledHome({ cmsBatch }) {
           marginHorizontal: -20,
           borderBottomLeftRadius: 24,
           borderBottomRightRadius: 24,
-          paddingTop: headerPad + 28,
+          paddingTop: headerPad + 10,
           paddingBottom: 22,
           paddingHorizontal: 20,
         }}
       >
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1, paddingRight: 6 }}>
+        <View style={{ alignItems: 'flex-start', gap: 6 }}>
           {hero.programChip ? (
             <SoftChip onDark icon="verified">
               {hero.programChip}
             </SoftChip>
-          ) : (
-            <View />
-          )}
+          ) : null}
           {heroChip ? <SoftChip onDark>{heroChip}</SoftChip> : null}
         </View>
         <ILText
           role="display"
           color="#FFFFFF"
-          style={{ marginTop: 18, fontFamily: IL_FONTS.display, fontSize: 34, lineHeight: 40, letterSpacing: -0.7 }}
+          style={{ marginTop: 12, fontFamily: IL_FONTS.display, fontSize: screenW < 380 ? 26 : 30, lineHeight: screenW < 380 ? 33 : 38, letterSpacing: -0.6 }}
         >
           You’re all set, {name}.
         </ILText>
@@ -790,6 +798,9 @@ function EnrolledHome({ cmsBatch }) {
             {hero.subline}
           </ILText>
         ) : null}
+          </View>
+          <WomenStage width={stageW} height={216} me={name} onOpen={(w) => nav.goStories(w.id)} onMe={nav.goProfile} style={{ marginRight: -8 }} />
+        </View>
         <JourneyRail rail={rail} onOpen={() => nav.goMyProgram()} />
       </View>
 
@@ -803,6 +814,7 @@ function EnrolledHome({ cmsBatch }) {
       {nextSteps.tasks.length || nextSteps.total ? (
         <View style={{ marginTop: 14 }}>
           <NextStepsCard
+            onMore={() => nav.goMyProgram()}
             countText={nextSteps.total ? `${nextSteps.done} of ${nextSteps.total} done` : ''}
             note={nextSteps.note}
             more={nextSteps.more}
@@ -990,6 +1002,12 @@ function EnrolledHome({ cmsBatch }) {
             {upcoming.hours}
           </ILText>
         ) : null}
+        {/* The tear line of a ticket */}
+        <View pointerEvents="none" style={{ height: 22, marginTop: 16, marginHorizontal: -18, justifyContent: 'center' }}>
+          <View style={{ marginHorizontal: 18, borderTopWidth: 2, borderStyle: 'dashed', borderColor: G.dash }} />
+          <View style={{ position: 'absolute', left: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: G.page }} />
+          <View style={{ position: 'absolute', right: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: G.page }} />
+        </View>
         {/* Live: only the Zoom button (adding to the calendar no longer helps). */}
         {upcoming.live ? null : (
           <SessionCalendarAdd url={upcoming.calendarUrl} later={upcoming.later} onFail={nav.goSchedule} />

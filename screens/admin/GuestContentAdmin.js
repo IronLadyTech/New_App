@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { GUEST_KINDS, GUEST_SLIDE_TARGETS } from '../../constants/cms';
+import { MC_OFFER, masterclassRowError, masterclassRowTitle } from '../../constants/masterclassOffer';
 import { ARMY_EVENTS_SHEET_EDIT_URL } from '../../constants/armyEventCalendar';
 import { uploadCmsFile } from '../../services/cms';
 import {
@@ -16,6 +17,7 @@ import { AddBox, Pill, Segmented } from './batchHub/cmsBits';
 import AppPreview from './AppPreview';
 
 const TABS = [
+  { value: GUEST_KINDS.MC_OFFER, label: 'Masterclass dates' },
   { value: GUEST_KINDS.MC_RECORDING, label: 'Masterclass recordings' },
   { value: GUEST_KINDS.HOME_SLIDE, label: 'Home slides' },
   { value: GUEST_KINDS.DAILY_QUESTION, label: 'Daily questions' },
@@ -23,9 +25,50 @@ const TABS = [
 ];
 
 const EMPTY = {
+  [GUEST_KINDS.MC_OFFER]: { title: '', date1: '', date2: '', ...MC_OFFER },
   [GUEST_KINDS.MC_RECORDING]: { title: '', url: '', body: '' },
   [GUEST_KINDS.HOME_SLIDE]: { kicker: '', program: '', title: '', body: '', chips: '', cta: '', target: 'mc', url: '', imageUrl: '' },
   [GUEST_KINDS.DAILY_QUESTION]: { title: '', principle: '', optionA: '', optionB: '', optionC: '', optionD: '', answer: 'A', body: '' },
+};
+
+const BUILT_IN = {
+  [GUEST_KINDS.HOME_SLIDE]: 'slides',
+  [GUEST_KINDS.DAILY_QUESTION]: 'questions',
+  [GUEST_KINDS.MC_RECORDING]: 'recordings',
+};
+
+const ADD_TITLE = {
+  [GUEST_KINDS.MC_OFFER]: 'Add the next Masterclass',
+  [GUEST_KINDS.HOME_SLIDE]: 'New home slide',
+  [GUEST_KINDS.DAILY_QUESTION]: 'New daily question',
+  [GUEST_KINDS.MC_RECORDING]: 'New recording',
+};
+
+/** The browser's own date and time pickers (the CMS is web only). */
+function PickInput({ type, label, value, onChange }) {
+  return React.createElement('input', {
+    type,
+    'aria-label': label,
+    value: value || '',
+    onChange: (e) => onChange(e.target.value),
+    style: {
+      border: `1px solid ${A.line}`,
+      borderRadius: 8,
+      padding: '9px 10px',
+      fontFamily: 'inherit',
+      fontSize: 14,
+      color: A.ink,
+      background: '#fff',
+      minHeight: 40,
+      boxSizing: 'border-box',
+      width: type === 'date' ? 170 : 120,
+    },
+  });
+}
+
+const dayAfter = (iso) => {
+  const t = Date.parse(`${iso}T00:00:00Z`);
+  return Number.isFinite(t) ? new Date(t + 86400000).toISOString().slice(0, 10) : '';
 };
 
 const ANSWER_OPTIONS = ['A', 'B', 'C', 'D'].map((k) => ({ value: k, label: `Option ${k}` }));
@@ -79,7 +122,17 @@ export default function GuestContentAdmin({ canEdit }) {
   };
 
   const save = () => {
-    if (!draft.title.trim()) {
+    const isDates = kind === GUEST_KINDS.MC_OFFER;
+    if (isDates) {
+      const wrong = masterclassRowError(draft);
+      if (wrong) return setMsg({ tone: 'error', text: wrong });
+      const mine = `${draft.date1} ${draft.start1}`;
+      const dated = new Date(`${draft.date1}T${draft.start1}:00+05:30`).getTime();
+      if (dated <= Date.now()) return setMsg({ tone: 'error', text: 'That Masterclass has already started. Pick a coming date.' });
+      if (rows.some((r) => r.id !== draft.id && `${r.date1} ${r.start1}` === mine)) {
+        return setMsg({ tone: 'error', text: 'This date is already in the list. Edit that one instead.' });
+      }
+    } else if (!draft.title.trim()) {
       return setMsg({ tone: 'error', text: kind === GUEST_KINDS.DAILY_QUESTION ? 'Write the question first.' : 'Give it a title first.' });
     }
     if (kind === GUEST_KINDS.DAILY_QUESTION) {
@@ -105,7 +158,7 @@ export default function GuestContentAdmin({ canEdit }) {
         ...draft,
         kind,
         order,
-        title: draft.title.trim(),
+        title: isDates ? masterclassRowTitle(draft) : draft.title.trim(),
         url: String(draft.url || '').trim(),
         ...(chips ? { chips } : {}),
       });
@@ -121,6 +174,11 @@ export default function GuestContentAdmin({ canEdit }) {
     if (other) run(() => swapGuestOrder(rows[i], other), 'Order saved.');
   };
 
+  // Dates list themselves, latest first; everything else keeps the order CX chose.
+  const list =
+    kind === GUEST_KINDS.MC_OFFER
+      ? [...rows].sort((a, b) => `${b.date1} ${b.start1}`.localeCompare(`${a.date1} ${a.start1}`))
+      : rows;
   const builtIn = kind ? guestDefaults(kind) : [];
 
   return (
@@ -154,15 +212,18 @@ export default function GuestContentAdmin({ canEdit }) {
             </Card>
           ) : (
             <>
-              {!rows.length ? (
+              {kind === GUEST_KINDS.MC_OFFER ? (
                 <Notice tone="neutral">
-                  {`The app is showing its ${builtIn.length} built-in ${
-                    tab === GUEST_KINDS.HOME_SLIDE ? 'slides' : tab === GUEST_KINDS.DAILY_QUESTION ? 'questions' : 'recordings'
-                  }.`}
+                  The app sells the soonest Masterclass below that has not started, and moves to the next one by itself.
+                  With none entered, it shows the next weekly class (Tuesday and Wednesday, or Friday and Saturday) at {MC_OFFER.price}. If a batch does not run or moves, add the right dates here. Keep the booking page the same: this does not change that page.
+                </Notice>
+              ) : !rows.length ? (
+                <Notice tone="neutral">
+                  {`The app is showing its ${builtIn.length} built-in ${BUILT_IN[kind]}.`}
                   {canEdit ? ' Start from those to edit them, or add your own — once you add any, the app shows only yours.' : ''}
                 </Notice>
               ) : null}
-              {canEdit && !rows.length ? (
+              {canEdit && !rows.length && kind !== GUEST_KINDS.MC_OFFER ? (
                 <Btn
                   label="Start from what's in the app"
                   kind="ghost"
@@ -178,14 +239,40 @@ export default function GuestContentAdmin({ canEdit }) {
                   title={
                     draft.id
                       ? 'Edit'
-                      : tab === GUEST_KINDS.HOME_SLIDE
-                        ? 'New home slide'
-                        : tab === GUEST_KINDS.DAILY_QUESTION
-                          ? 'New daily question'
-                          : 'New recording'
+                      : ADD_TITLE[kind]
                   }
                 >
-                  {kind === GUEST_KINDS.DAILY_QUESTION ? (
+                  {kind === GUEST_KINDS.MC_OFFER ? (
+                    <>
+                      {[1, 2].map((n) => (
+                        <Field key={n} label={`Evening ${n}`} hint={n === 2 ? 'India time' : undefined}>
+                          <Row gap={8} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                            <PickInput
+                              type="date"
+                              label={`Evening ${n} date`}
+                              value={draft[`date${n}`]}
+                              // Evening 2 is nearly always the next day, so fill it in.
+                              onChange={(v) => set(n === 1 ? { date1: v, date2: dayAfter(v) } : { date2: v })}
+                            />
+                            <PickInput type="time" label={`Evening ${n} starts`} value={draft[`start${n}`]} onChange={(v) => set({ [`start${n}`]: v })} />
+                            <T size={13} color={A.muted}>to</T>
+                            <PickInput type="time" label={`Evening ${n} ends`} value={draft[`end${n}`]} onChange={(v) => set({ [`end${n}`]: v })} />
+                          </Row>
+                        </Field>
+                      ))}
+                      <Row gap={12} style={{ flexWrap: 'wrap' }}>
+                        <Field label="Price" style={{ flex: 1, minWidth: 140 }}>
+                          <Input value={draft.price} onChangeText={(v) => set({ price: v })} placeholder="₹129" />
+                        </Field>
+                        <Field label="Old price, crossed out (optional)" style={{ flex: 1, minWidth: 200 }}>
+                          <Input value={draft.was} onChangeText={(v) => set({ was: v })} placeholder="₹499" />
+                        </Field>
+                      </Row>
+                      <Field label="Booking link" hint="Where “Book my seat” takes her">
+                        <Input value={draft.url} onChangeText={(v) => set({ url: v })} placeholder="https://…" autoCapitalize="none" />
+                      </Field>
+                    </>
+                  ) : kind === GUEST_KINDS.DAILY_QUESTION ? (
                     <>
                       <T size={12} color={A.muted} style={{ marginBottom: 10, lineHeight: 17 }}>
                         Guests get one question a day, in this list's order (top first), then it starts again. A right
@@ -280,7 +367,7 @@ export default function GuestContentAdmin({ canEdit }) {
                 </AddBox>
               ) : null}
 
-              {rows.map((r, i) => (
+              {list.map((r, i) => (
                 <Card key={r.id} style={{ marginBottom: 8, padding: 12, opacity: r.published === false ? 0.55 : 1 }}>
                   <Row gap={8} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
                     <T size={12} color={A.muted}>{i + 1}.</T>
@@ -289,16 +376,24 @@ export default function GuestContentAdmin({ canEdit }) {
                       <T size={12} color={A.muted} numberOfLines={1}>
                         {kind === GUEST_KINDS.HOME_SLIDE
                           ? `${r.program || ''} · button: ${r.cta || '—'} → ${GUEST_SLIDE_TARGETS.find((t) => t.value === r.target)?.label || r.target}`
-                          : kind === GUEST_KINDS.DAILY_QUESTION
-                            ? `${r.principle || 'Principle'} · answer ${r.answer || '?'}`
+                          : kind === GUEST_KINDS.MC_OFFER
+                            ? `${r.price || MC_OFFER.price} · ${r.start1}–${r.end1}, then ${r.start2}–${r.end2} · ${r.url || MC_OFFER.url}`
+                            : kind === GUEST_KINDS.DAILY_QUESTION
+                              ? `${r.principle || 'Principle'} · answer ${r.answer || '?'}`
                             : r.url}
                       </T>
                     </View>
-                    {r.published === false ? <Pill label="Hidden" tone="lock" /> : <Pill label="Live" tone="ok" />}
+                    {kind === GUEST_KINDS.MC_OFFER && new Date(`${r.date1}T${r.start1}:00+05:30`).getTime() <= Date.now() ? (
+                      <Pill label="Over" tone="lock" />
+                    ) : r.published === false ? <Pill label="Hidden" tone="lock" /> : <Pill label="Live" tone="ok" />}
                     {canEdit ? (
                       <>
-                        <Btn label="↑" kind="ghost" small disabled={i === 0} onPress={() => move(i, -1)} />
-                        <Btn label="↓" kind="ghost" small disabled={i === rows.length - 1} onPress={() => move(i, 1)} />
+                        {kind === GUEST_KINDS.MC_OFFER ? null : (
+                          <>
+                            <Btn label="↑" kind="ghost" small disabled={i === 0} onPress={() => move(i, -1)} />
+                            <Btn label="↓" kind="ghost" small disabled={i === rows.length - 1} onPress={() => move(i, 1)} />
+                          </>
+                        )}
                         <Btn label="Edit" kind="ghost" small onPress={() => edit(r)} />
                         <Btn
                           label={r.published === false ? 'Show' : 'Hide'}

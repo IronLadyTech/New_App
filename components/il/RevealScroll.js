@@ -1,9 +1,11 @@
 import React, { createContext, useContext, useMemo } from 'react';
+import BrandBackdrop from '../guest/BrandBackdrop';
 import { View, useWindowDimensions } from 'react-native';
 import Reanimated, {
   runOnJS,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
 } from 'react-native-reanimated';
@@ -22,6 +24,15 @@ import Reanimated, {
  */
 const Fx = createContext(null);
 const Offset = createContext(null);
+const Entered = createContext(null);
+
+/**
+ * How many pixels of the surrounding block have come up past the bottom of the screen, as a
+ * shared value: what a block's own parts read to move with her finger. Null outside a page.
+ */
+export function useBlockEntered() {
+  return useContext(Entered);
+}
 
 export function RevealProvider({ scrollY, children }) {
   const { height } = useWindowDimensions();
@@ -35,6 +46,9 @@ function Reveal({ children }) {
   const reduced = useReducedMotion();
   const y = useSharedValue(-1);
   const viewport = fx?.viewportH || 800;
+  const entered = useDerivedValue(() =>
+    fx && y.value >= 0 ? fx.scrollY.value + viewport - (base ? base.value : 0) - y.value : 0
+  );
   const style = useAnimatedStyle(() => {
     if (!fx || reduced || y.value < 0) return {};
     const top = (base ? base.value : 0) + y.value;
@@ -51,7 +65,7 @@ function Reveal({ children }) {
       }}
       style={style}
     >
-      {children}
+      <Entered.Provider value={entered}>{children}</Entered.Provider>
     </Reanimated.View>
   );
 }
@@ -81,8 +95,49 @@ function wrapBlocks(children, depth = 0) {
   if (list.length === 1 && depth < 2 && React.isValidElement(list[0]) && list[0].type === View) {
     return <OffsetView element={list[0]} depth={depth} />;
   }
-  return list.map((child, i) => <Reveal key={child.key ?? i}>{child}</Reveal>);
+  // A colour band holds still (its edges must keep touching); the things on it rise instead.
+  return list.map((child, i) =>
+    child.type?.isBand ? React.cloneElement(child, { key: child.key ?? i }) : <Reveal key={child.key ?? i}>{child}</Reveal>
+  );
 }
+
+/**
+ * One section of a page. The page is one clean surface, so sections are set apart by space; only a
+ * full-width picture brings its own `color`. A few sections stand on a brand background instead:
+ * `look` is dark, pink or red. Each child is a block.
+ */
+export function Band({ color, look, inset = 20, first = false, last = false, style, children }) {
+  const parent = useContext(Offset);
+  const at = useSharedValue(0);
+  return (
+    <View
+      onLayout={(e) => {
+        at.value = (parent ? parent.value : 0) + e.nativeEvent.layout.y;
+      }}
+      style={[
+        {
+          backgroundColor: color,
+          paddingHorizontal: inset,
+          paddingTop: first || color ? 0 : 18,
+          paddingBottom: 18,
+          marginVertical: color ? 18 : 0,
+        },
+        look ? { paddingTop: 34, paddingBottom: 36, marginVertical: 16 } : null,
+        style,
+      ]}
+    >
+      {look ? <BrandBackdrop look={look} /> : null}
+      <Offset.Provider value={at}>
+        {React.Children.toArray(children)
+          .filter(Boolean)
+          .map((child, i) => (
+            <Reveal key={child.key ?? i}>{child}</Reveal>
+          ))}
+      </Offset.Provider>
+    </View>
+  );
+}
+Band.isBand = true;
 
 /** The blocks of a page; use inside RevealProvider (RevealScrollView does this for you). */
 export function RevealBlocks({ children }) {
@@ -94,6 +149,8 @@ export function RevealScrollView({ children, onScroll, scrollEventThrottle, ...p
   const scrollY = useSharedValue(0);
   const forward = onScroll;
   const handler = useAnimatedScrollHandler((e) => {
+    // A page hidden behind another one reports 0 with no height; its place has not changed.
+    if (e.layoutMeasurement?.height === 0) return;
     scrollY.value = e.contentOffset.y;
     if (forward) runOnJS(forward)({ nativeEvent: { contentOffset: { x: e.contentOffset.x, y: e.contentOffset.y } } });
   });

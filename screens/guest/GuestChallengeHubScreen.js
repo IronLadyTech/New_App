@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import Pressable from '../../components/il/Press';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -18,12 +18,15 @@ import {
   startChallenge,
   useGuestChallenge,
 } from '../../services/guestChallenge';
+import { FourPanes } from '../../components/guest/ChallengePicture';
 import { CHALLENGE_DAYS_CONTENT, CHALLENGE_LENGTH } from './challengeContent';
 
 export default function GuestChallengeHubScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { progress, ready, now } = useGuestChallenge();
   const [name, setName] = useState('');
+  const { width: screen } = useWindowDimensions();
+  const [looking, setLooking] = useState(null);
 
   useEffect(() => {
     guestGreetingFirstName().then(setName).catch(() => {});
@@ -57,50 +60,43 @@ export default function GuestChallengeHubScreen({ navigation }) {
           paddingBottom: LIQUID_TAB_PAD + Math.max(insets.bottom, 8),
         }}
       >
-        <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 11 }]}>
+        <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 12 }]}>
           {progress.startedAt ? `You’re in${name ? `, ${name}` : ''}.` : `Welcome${name ? `, ${name}` : ''}.`}
         </ILText>
         <ILText
           role="display"
           color={G.ink}
-          style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 30, lineHeight: 36, letterSpacing: -0.5 }}
+          style={{ marginTop: 8, fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 36, letterSpacing: -0.5 }}
         >
           Four days. Four principles. One Leadership Card.
         </ILText>
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 8, fontSize: 13, lineHeight: 19 }}>
+        <ILText role="bodySm" color={G.meta} style={{ marginTop: 8, fontSize: 14, lineHeight: 19 }}>
           From the Iron Lady Masterclass. About 15 minutes a day. A new day opens each morning, and
           every day stays open once it does.
         </ILText>
 
-        {/* Progress: one segment per day — filled when done, so a skipped day shows as a gap. */}
-        <View style={{ flexDirection: 'row', marginTop: 16 }}>
-          {CHALLENGE_DAYS_CONTENT.map((d, i) => {
-            const st = dayState(progress, d.n, now);
-            return (
-              <View
-                key={d.n}
-                style={{
-                  flex: 1,
-                  height: 4,
-                  borderRadius: 2,
-                  marginRight: i < CHALLENGE_LENGTH - 1 ? 6 : 0,
-                  backgroundColor: G.cta,
-                  opacity: st === 'done' ? 1 : st === 'open' ? 0.45 : 0.15,
-                }}
-              />
-            );
-          })}
+        {/* One picture in four parts: a finished day opens its part, so a skipped day shows as a gap. */}
+        <View style={{ marginTop: 18, alignItems: 'center' }}>
+          <FourPanes
+            width={Math.min(screen - 40, 420)}
+            looking={looking}
+            onLook={(i) => {
+              setLooking(i);
+              if (progress.startedAt && dayState(progress, i + 1, now) !== 'locked') openDay(i + 1);
+            }}
+            states={CHALLENGE_DAYS_CONTENT.map((d) => dayState(progress, d.n, now))}
+          />
         </View>
 
         {finished ? (
           <View style={{ marginTop: 18, backgroundColor: G.dark, borderRadius: 24, padding: 20 }}>
-            <ILText role="eyebrow" color={G.pink} style={[af, { fontSize: 10 }]}>
+            <ILText role="eyebrow" color={G.pink} style={[af, { fontSize: 12 }]}>
               All four days done
             </ILText>
             <ILText
               role="title"
               color="#FFFFFF"
-              style={{ marginTop: 10, fontFamily: IL_FONTS.display, fontSize: 24, lineHeight: 30 }}
+              style={{ marginTop: 10, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 30 }}
             >
               Your Leadership Card is ready.
             </ILText>
@@ -126,7 +122,7 @@ export default function GuestChallengeHubScreen({ navigation }) {
           <View style={{ marginTop: 18, backgroundColor: G.dark, borderRadius: 24, padding: 20 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View style={{ backgroundColor: G.cta, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-                <ILText role="eyebrow" color="#FFFFFF" style={[af, { fontSize: 9 }]}>
+                <ILText role="eyebrow" color="#FFFFFF" style={[af, { fontSize: 12 }]}>
                   Day {focusN} · {focusState === 'locked' ? 'Next' : 'Open now'}
                 </ILText>
               </View>
@@ -139,11 +135,11 @@ export default function GuestChallengeHubScreen({ navigation }) {
             <ILText
               role="title"
               color="#FFFFFF"
-              style={{ marginTop: 14, fontFamily: IL_FONTS.display, fontSize: 24, lineHeight: 30 }}
+              style={{ marginTop: 14, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 30 }}
             >
               {focus.title}
             </ILText>
-            <ILText role="bodySm" color="rgba(255,255,255,0.72)" style={{ marginTop: 8, fontSize: 13, lineHeight: 19 }}>
+            <ILText role="bodySm" color="rgba(255,255,255,0.72)" style={{ marginTop: 8, fontSize: 14, lineHeight: 19 }}>
               {focus.intro}
             </ILText>
             {focusState !== 'locked' && ready ? (
@@ -168,7 +164,7 @@ export default function GuestChallengeHubScreen({ navigation }) {
           </View>
         )}
 
-        <ILText role="eyebrow" color={G.meta} style={[af, { marginTop: 22, fontSize: 10 }]}>
+        <ILText role="eyebrow" color={G.meta} style={[af, { marginTop: 22, fontSize: 12 }]}>
           Your four days
         </ILText>
         {CHALLENGE_DAYS_CONTENT.map((d) => {
@@ -225,7 +221,7 @@ export default function GuestChallengeHubScreen({ navigation }) {
 
         {!finished && done > 0 ? (
           <Pressable onPress={() => navigation.navigate('ChallengeDone')} style={{ marginTop: 16, alignSelf: 'center' }}>
-            <ILText role="label" color={G.cta} style={{ fontSize: 13 }}>
+            <ILText role="label" color={G.cta} style={{ fontSize: 14 }}>
               See my Leadership Card so far →
             </ILText>
           </Pressable>

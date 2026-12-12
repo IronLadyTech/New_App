@@ -41,7 +41,7 @@ import { useCmsSessionRecordings } from '../../hooks/useCmsLearnerItems';
 import { useLearnerCmsBatch } from '../../hooks/useLearnerCmsBatch';
 import CourseCurriculum from './CourseCurriculum';
 import {
-  FACE,
+  GUIDE_FACE,
   QUIZ_Q,
   ROAD,
 } from './lepData';
@@ -534,7 +534,7 @@ export function LepMilestoneScreen() {
           Personal Transformation, all six tasks. You’re 3 phases into 11 — Day 2 unlocks tonight at 6:30.
         </ILText>
         <WhiteCard style={{ marginTop: 22, borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center' }}>
-          <Image source={FACE} style={{ width: 36, height: 36, borderRadius: 18 }} />
+          <Image source={GUIDE_FACE} style={{ width: 36, height: 36, borderRadius: 18 }} />
           <ILText role="bodySm" color={G.body} style={{ flex: 1, marginLeft: 10, fontSize: 13, lineHeight: 18 }}>
             “Crucibles of Leadership was the hardest one. You did it on a Monday night.” — IL Guide
           </ILText>

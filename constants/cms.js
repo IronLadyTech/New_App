@@ -22,6 +22,8 @@ export const GUEST_KINDS = {
   HOME_SLIDE: 'home_slide',
   /** Guest home "Question of the day": one a day, rotating through these in order. */
   DAILY_QUESTION: 'daily_question',
+  /** The next Masterclass on sale: two dates, times, price and booking link. */
+  MC_OFFER: 'mc_offer',
 };
 
 /** Where a guest home slide's button goes: a program page, or any link. */

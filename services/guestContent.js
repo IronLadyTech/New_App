@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
 import { CMS, GUEST_KINDS } from '../constants/cms';
+import { MC_OFFER, automaticRows, masterclassRowTitle } from '../constants/masterclassOffer';
 import { MC_RECORDINGS } from '../constants/masterclassRecordings';
 import { HOME_SLIDES } from '../screens/guest/guestData';
 import { DAILY_QUESTIONS } from '../screens/guest/guestPractice';
@@ -81,6 +82,10 @@ export function guestDefaults(kind) {
       url: r.videoUrl,
       body: 'Plays here in the app',
     }));
+  }
+  if (kind === GUEST_KINDS.MC_OFFER) {
+    const dates = automaticRows()[0];
+    return [{ kind, order: 0, title: masterclassRowTitle(dates), ...MC_OFFER, ...dates }];
   }
   if (kind === GUEST_KINDS.HOME_SLIDE) {
     return HOME_SLIDES.map((s, i) => ({

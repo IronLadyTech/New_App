@@ -36,7 +36,7 @@ export default function McRecordingsCard({ onWatch }) {
     <WhiteCard style={{ marginTop: 16, borderRadius: 22, padding: 16 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <MaterialIcons name="ondemand-video" size={18} color={G.cta} />
-        <ILText role="eyebrow" color={G.cta} style={{ marginLeft: 8, fontSize: 11 }}>
+        <ILText role="eyebrow" color={G.cta} style={{ marginLeft: 8, fontSize: 12 }}>
           YOUR MASTERCLASS RECORDINGS
         </ILText>
       </View>

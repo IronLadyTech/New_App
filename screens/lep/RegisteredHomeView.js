@@ -1,16 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { addToCalendar, calendarKeyFromUrl, isCalendarAdded, useCalendarAdded } from '../../utils/calendarAdd';
 import { InCalendarChip } from '../../components/il/AddToCalendarButton';
-import { videoLength } from '../../constants/videoDurations';
-import { Image, Linking, View } from 'react-native';
+import { Image, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { openMeetingUrl, resolveMeetingJoinUrl } from '../../utils/openMeetingUrl';
 import { useIsFocused } from '@react-navigation/native';
 import Pressable from '../../components/il/Press';
-import OneByOneRail from '../../components/il/OneByOneRail';
 import Reanimated, {
   Easing,
+  Extrapolation,
+  interpolate,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
@@ -18,6 +19,12 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
 import { af } from '../../constants/guestTheme';
+import WomenStage from '../../components/lep/WomenStage';
+import SpeakStack from '../../components/lep/SpeakStack';
+import { videoLength } from '../../constants/videoDurations';
+import { PREWORK_THUMBS } from '../../constants/preworkThumbs';
+import BrandBackdrop from '../../components/guest/BrandBackdrop';
+import { useBlockEntered } from '../../components/il/RevealScroll';
 import ILGuideWhisperLep from '../../components/il/ILGuideWhisperLep';
 import { IL_GUIDE_SURFACES } from '../../constants/ilGuide';
 import { GuideFace } from './LepBits';
@@ -25,6 +32,8 @@ import { PODCASTS } from './lepData';
 import { ROLE_OPTIONS } from '../../utils/registeredHomeData';
 import { recordSessionJoin } from '../../services/activityTracking';
 import { isLoudNudge } from '../../utils/lepNudgePlan';
+
+const SPEAKS = PODCASTS.map((ep) => ({ key: ep.assetKey, img: ep.img, title: ep.title, who: ep.who, time: videoLength(ep.assetKey) }));
 
 const T = {
   bg: '#F4F1E8',
@@ -118,8 +127,23 @@ function Fact({ label, value }) {
   );
 }
 
+/** The line from one step to the next: it draws itself as the card scrolls up. */
+function PathLine({ i, done }) {
+  const entered = useBlockEntered();
+  const reduced = useReducedMotion();
+  const draw = useAnimatedStyle(() => ({
+    transform: [{ scaleY: reduced || !entered ? 1 : interpolate(entered.value, [110 + i * 62, 190 + i * 62], [0, 1], Extrapolation.CLAMP) }],
+  }));
+  return (
+    <Reanimated.View
+      pointerEvents="none"
+      style={[{ position: 'absolute', left: 12, top: '50%', height: '120%', width: 2, borderRadius: 1, backgroundColor: done ? T.done : '#E9B4B0', transformOrigin: 'center top' }, draw]}
+    />
+  );
+}
+
 /** "Your next steps" — the same card on the registered and the enrolled home. */
-export function NextStepsCard({ countText, note, tasks, onTask, title = 'Your next steps', more = 0 }) {
+export function NextStepsCard({ countText, note, tasks, onTask, title = 'Your next steps', more = 0, onMore }) {
   return (
     <View style={{ backgroundColor: T.surface, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 18 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
@@ -133,7 +157,7 @@ export function NextStepsCard({ countText, note, tasks, onTask, title = 'Your ne
       <ILText role="bodySm" color={T.muted} style={{ marginTop: 4, fontSize: 12.5, lineHeight: 18 }}>
         {note}
       </ILText>
-      {tasks.map((task) => (
+      {tasks.map((task, i) => (
         <Pressable
           key={task.id}
           accessibilityRole="button"
@@ -146,12 +170,13 @@ export function NextStepsCard({ countText, note, tasks, onTask, title = 'Your ne
             gap: 12,
             paddingVertical: 12,
             minHeight: 44,
-            borderTopWidth: 1,
-            borderTopColor: T.line,
-            marginTop: 6,
+            marginTop: i ? 0 : 8,
           }}
         >
-          <StatusIcon state={task.state} />
+          {i < tasks.length - 1 ? <PathLine i={i} done={task.state === 'done'} /> : null}
+          <View style={{ borderRadius: 13, backgroundColor: T.surface }}>
+            <StatusIcon state={task.state} />
+          </View>
           <View style={{ flex: 1 }}>
             <ILText role="label" color={task.state === 'done' ? T.muted : T.ink} style={{ fontSize: 14.5 }}>
               {task.title}
@@ -179,9 +204,17 @@ export function NextStepsCard({ countText, note, tasks, onTask, title = 'Your ne
         </Pressable>
       ))}
       {more > 0 ? (
-        <ILText role="bodySm" color={T.muted} style={{ marginTop: 10, fontSize: 12.5 }}>
-          {`+${more} more in My Program`}
-        </ILText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${more} more steps. Open My Program`}
+          onPress={onMore}
+          style={{ minHeight: 44, marginTop: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <ILText role="label" color={T.redText} style={{ fontSize: 14, lineHeight: 19 }}>
+            {`See ${more} more in My Program`}
+          </ILText>
+          <MaterialIcons name="chevron-right" size={20} color={T.redText} />
+        </Pressable>
       ) : null}
     </View>
   );
@@ -340,6 +373,9 @@ export default function RegisteredHomeView({
   nudge,
   onEnrol,
   onJourney,
+  onWoman,
+  onAllEpisodes,
+  onMe,
 }) {
   return (
     <View style={{ gap: 16 }}>
@@ -350,8 +386,8 @@ export default function RegisteredHomeView({
           marginHorizontal: -20,
           borderBottomLeftRadius: 24,
           borderBottomRightRadius: 24,
-          paddingTop: topPad + 28,
-          paddingBottom: 36,
+          paddingTop: topPad + 10,
+          paddingBottom: 20,
         }}
       >
         <PhaseSlider
@@ -359,6 +395,8 @@ export default function RegisteredHomeView({
           phases={model.phases || []}
           lockerStep={model.lockerStep ?? 0}
           onPhaseCta={onPhaseCta || onCta}
+          onWoman={onWoman}
+          onMe={onMe}
         />
       </View>
 
@@ -487,91 +525,33 @@ export default function RegisteredHomeView({
           <Fact label="ON COMPLETION" value="Certification" />
         </View>
         <ILText role="body" color={T.ink} style={{ marginTop: 12, fontSize: 14, lineHeight: 21 }}>
-          The 27 Principles are the leadership ideas the whole program is built on — like your B-HAG, shameless pitching and differentiated branding. You learn all of them in the 2-day intensive; this short video is a head start.
+          The 27 Principles are the leadership ideas the whole program is built on, like your B-HAG, shameless pitching and differentiated branding. Here is how your month goes.
         </ILText>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Watch 27 Principles, ${videoLength('lep-principles-video')}, optional`}
+          accessibilityLabel="Play What is LEP, 75 seconds"
           onPress={onVideo}
-          style={{ backgroundColor: T.teal, borderRadius: 16, padding: 16, marginTop: 12 }}
+          style={{ marginTop: 14, borderRadius: 18, overflow: 'hidden', backgroundColor: '#C8161D' }}
         >
-          <ILText role="display" color="#FFFFFF" style={{ fontFamily: IL_FONTS.display, fontSize: 30, lineHeight: 34 }}>
-            27 Principles
-          </ILText>
-          <ILText role="bodySm" color="#C9D6DA" style={{ marginTop: 6, fontSize: 12 }}>
-            Mental models for unflinching leadership
-          </ILText>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 18 }}>
-            <View style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
-              <ILText role="label" color="#FFFFFF" style={{ fontSize: 12 }}>
-                {`${videoLength('lep-principles-video')} · optional pre-watch`}
-              </ILText>
-            </View>
-            <View
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 20,
-                backgroundColor: T.red,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <MaterialIcons name="play-arrow" size={22} color="#FFFFFF" />
+          <View style={{ width: '100%', aspectRatio: 16 / 9 }}>
+            <Image source={PREWORK_THUMBS['lep:what-is']} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} resizeMode="cover" />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingLeft: 16, paddingRight: 8, backgroundColor: T.teal }}>
+            <ILText role="label" color="#FFFFFF" style={{ flex: 1, fontSize: 16, lineHeight: 21 }}>
+              Watch, 75 seconds
+            </ILText>
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: T.red, alignItems: 'center', justifyContent: 'center' }}>
+              <MaterialIcons name="play-arrow" size={24} color="#FFFFFF" />
             </View>
           </View>
         </Pressable>
       </View>
 
-      <ILText
-        role="title"
-        color={T.ink}
-        style={{ fontFamily: IL_FONTS.display, fontSize: 21, lineHeight: 26 }}
-      >
-        Welcome to Iron Lady Speaks
-      </ILText>
-      <OneByOneRail
-        items={PODCASTS.slice(0, 3)}
-        keyOf={(ep) => ep.assetKey}
-        inset={20}
-        renderItem={(ep) => (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={ep.title}
-              onPress={() =>
-                onStory?.({
-                  assetKey: ep.assetKey,
-                  title: ep.title,
-                  meta: ep.meta || ep.who,
-                })
-              }
-            >
-              <View style={{ aspectRatio: 16 / 9, borderRadius: 16, overflow: 'hidden', backgroundColor: '#1D4A57' }}>
-                <Image source={ep.img} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 10,
-                    bottom: 10,
-                    backgroundColor: 'rgba(0,0,0,0.35)',
-                    borderRadius: 6,
-                    paddingHorizontal: 7,
-                    paddingVertical: 3,
-                  }}
-                >
-                  <ILText role="label" color="#FFFFFF" style={{ fontSize: 12 }}>
-                    {ep.meta || 'Listen'}
-                  </ILText>
-                </View>
-              </View>
-              <ILText role="label" color={T.ink} style={{ marginTop: 8, fontSize: 14 }}>
-                {ep.title}
-              </ILText>
-              <ILText role="bodySm" color={T.muted} style={{ marginTop: 2, fontSize: 12.5 }}>
-                {ep.who}
-              </ILText>
-            </Pressable>
-        )}
+      <SpeakStack
+        title="Iron Lady Speaks"
+        items={SPEAKS}
+        onOpen={(ep) => onStory?.({ assetKey: ep.key, title: ep.title, meta: ep.who })}
+        onAll={onAllEpisodes}
       />
 
       {upcomingSession ? <JoinChecklist /> : null}
@@ -595,35 +575,35 @@ export default function RegisteredHomeView({
 /** Her B-HAG — last card on Home, registered and enrolled alike. */
 export function BhagHomeCard({ bhag, onBhag, style }) {
   return (
-    <View style={[{ backgroundColor: T.surface, borderRadius: 22, padding: 18 }, style]}>
-      <ILText role="eyebrow" color={T.redText} style={[af, { fontSize: 10, letterSpacing: 0.6 }]}>
-        YOUR B-HAG (BIG HAIRY AUDACIOUS GOAL)
+    <View style={[{ borderRadius: 24, padding: 22 }, style]}>
+      <BrandBackdrop look="pink" radius={24} />
+      <ILText role="label" color={T.ink} style={{ fontSize: 14, lineHeight: 19 }}>
+        Your B-HAG (Big Hairy Audacious Goal)
       </ILText>
       <ILText
         role="title"
         color={T.ink}
-        style={{ marginTop: 10, fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 28 }}
+        style={{ marginTop: 10, fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 36 }}
       >
         {bhag || 'Name the goal big enough to scare you'}
       </ILText>
-      <ILText role="bodySm" color={T.muted} style={{ marginTop: 8, fontSize: 13, lineHeight: 18 }}>
+      <ILText role="bodySm" color={T.ink} style={{ marginTop: 8, fontSize: 13, lineHeight: 18 }}>
         {bhag
           ? 'Calibrated during your initial leadership assessment'
           : 'Write it in one sentence. We build on it together on Day 2.'}
       </ILText>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}>
-          <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: T.red, marginRight: 8 }} />
-          <ILText role="bodySm" color={T.redText} style={{ fontSize: 12 }}>
-            Primary LEP Focus Track
-          </ILText>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Refine B-HAG" onPress={onBhag} hitSlop={8}>
-          <ILText role="label" color={T.redText} style={{ fontSize: 14 }}>
-            Refine it →
-          </ILText>
-        </Pressable>
-      </View>
+      {/* On the left: the guide's round button floats over the right edge of Home. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={bhag ? 'Refine your B-HAG' : 'Write your B-HAG'}
+        onPress={onBhag}
+        style={{ alignSelf: 'flex-start', minHeight: 46, marginTop: 16, paddingLeft: 20, paddingRight: 14, borderRadius: 23, backgroundColor: '#D3151C', flexDirection: 'row', alignItems: 'center' }}
+      >
+        <ILText role="label" color="#FFFFFF" style={{ fontSize: 15, lineHeight: 20 }}>
+          {bhag ? 'Refine it' : 'Write it'}
+        </ILText>
+        <MaterialIcons name="chevron-right" size={22} color="#FFFFFF" />
+      </Pressable>
     </View>
   );
 }
@@ -842,7 +822,9 @@ const PHASE_HOLD_MS = 90 * 1000;
 /** The card moves on to the next phase by itself this often (paused while a tapped one is held). */
 const PHASE_AUTO_MS = 6000;
 
-function PhaseSlider({ firstName, phases, lockerStep, onPhaseCta }) {
+function PhaseSlider({ firstName, phases, lockerStep, onPhaseCta, onWoman, onMe }) {
+  const { width: screen } = useWindowDimensions();
+  const stageW = Math.round(Math.min(screen * 0.42, 190));
   const count = Math.max(phases.length, 1);
   const [index, setIndex] = useState(lockerStep);
   const [trackW, setTrackW] = useState(0);
@@ -912,6 +894,8 @@ function PhaseSlider({ firstName, phases, lockerStep, onPhaseCta }) {
 
   return (
     <View style={{ paddingHorizontal: 20, gap: 8 }}>
+      <View style={{ minHeight: 216, justifyContent: 'center' }}>
+      <View style={{ marginRight: stageW, gap: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <View
           style={{
@@ -926,19 +910,16 @@ function PhaseSlider({ firstName, phases, lockerStep, onPhaseCta }) {
           {registeredDone ? (
             <MaterialIcons name="check-circle" size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
           ) : null}
-          <ILText role="label" color="#FFFFFF" style={[af, { fontSize: 11, letterSpacing: 1.2 }]}>
-            Registered
+          <ILText role="label" color="#FFFFFF" style={[af, { fontSize: 11, letterSpacing: 0.4 }]}>
+            LEP registered
           </ILText>
         </View>
-        <ILText role="bodySm" color="#C9D6DA" style={{ fontSize: 12 }}>
-          Leadership Essentials
-        </ILText>
       </View>
 
       <ILText
         role="display"
         color="#FFFFFF"
-        style={{ fontFamily: IL_FONTS.display, fontSize: 27, lineHeight: 32 }}
+        style={{ fontFamily: IL_FONTS.display, marginTop: 2, fontSize: screen < 380 ? 24 : 27, lineHeight: screen < 380 ? 31 : 35 }}
       >
         {`${dayGreeting()}, ${firstName}.`}
       </ILText>
@@ -956,8 +937,11 @@ function PhaseSlider({ firstName, phases, lockerStep, onPhaseCta }) {
           </ILText>
         )}
       />
+      </View>
+      <WomenStage width={stageW} height={216} me={firstName} onOpen={onWoman} onMe={onMe} style={{ position: 'absolute', right: -8, bottom: 0 }} />
+      </View>
 
-      <View>
+      <View style={{ marginTop: 6 }}>
         <View
           onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}
           style={{ height: 5, justifyContent: 'center' }}

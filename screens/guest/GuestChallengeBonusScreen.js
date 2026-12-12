@@ -60,13 +60,13 @@ export default function GuestChallengeBonusScreen({ navigation, route }) {
               <MaterialIcons name="check" size={16} color="#FFFFFF" />
             </View>
             <View style={{ flex: 1 }}>
-              <ILText role="label" color={G.ink} style={{ fontSize: 15 }}>
+              <ILText role="label" color={G.ink} style={{ fontSize: 16 }}>
                 {day.cardLabel} is on your card.
               </ILText>
               <ILText
                 role="body"
                 color={G.meta}
-                style={{ marginTop: 6, fontFamily: IL_FONTS.displayItalic, fontSize: 15, lineHeight: 22 }}
+                style={{ marginTop: 6, fontFamily: IL_FONTS.displayBold, fontSize: 16, lineHeight: 22 }}
               >
                 “{mine}”
               </ILText>
@@ -74,31 +74,31 @@ export default function GuestChallengeBonusScreen({ navigation, route }) {
           </WhiteCard>
         ) : null}
 
-        <ILText role="eyebrow" color={G.cta} style={[af, { marginTop: 22, fontSize: 10, letterSpacing: 1.1 }]}>
+        <ILText role="eyebrow" color={G.cta} style={[af, { marginTop: 22, fontSize: 12, letterSpacing: 0.6 }]}>
           Your bonus
         </ILText>
         <ILText
           role="display"
           color={G.ink}
-          style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 30, lineHeight: 36, letterSpacing: -0.5 }}
+          style={{ marginTop: 8, fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 36, letterSpacing: -0.5 }}
         >
           {day.bonus.title}
         </ILText>
         {day.bonus.lines.map((l) => (
-          <ILText key={l} role="body" color={G.body} style={{ marginTop: 12, fontSize: 15, lineHeight: 23 }}>
+          <ILText key={l} role="body" color={G.body} style={{ marginTop: 12, fontSize: 16, lineHeight: 23 }}>
             {l}
           </ILText>
         ))}
 
         {next && !all ? (
           <>
-            <ILText role="eyebrow" color={G.cta} style={[af, { marginTop: 26, fontSize: 10, letterSpacing: 1.1 }]}>
+            <ILText role="eyebrow" color={G.cta} style={[af, { marginTop: 26, fontSize: 12, letterSpacing: 0.6 }]}>
               Day {next.n} · {opensLabel(progress, next.n, now)}
             </ILText>
             <ILText
               role="title"
               color={G.ink}
-              style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 24, lineHeight: 30 }}
+              style={{ marginTop: 8, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 30 }}
             >
               {next.title}
             </ILText>

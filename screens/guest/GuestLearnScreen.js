@@ -71,8 +71,8 @@ export default function GuestLearnScreen() {
             color="#FFFFFF"
             style={{
               marginTop: 8,
-              fontFamily: IL_FONTS.display,
-              fontSize: 21,
+              fontFamily: IL_FONTS.displayBold,
+              fontSize: 22,
               lineHeight: 26,
             }}
           >
@@ -81,7 +81,7 @@ export default function GuestLearnScreen() {
           <ILText
             role="bodySm"
             color="rgba(255,255,255,0.70)"
-            style={{ marginTop: 8, fontSize: 12.5, lineHeight: 18 }}
+            style={{ marginTop: 8, fontSize: 12, lineHeight: 18 }}
           >
             Drills, reels and a first look at the 27 Principles — watch, try, come back for more.
           </ILText>
@@ -107,14 +107,14 @@ export default function GuestLearnScreen() {
                   <ILText
                     role="label"
                     color={G.ink}
-                    style={[af, { marginTop: 6, fontSize: 12.5, lineHeight: 16 }]}
+                    style={[af, { marginTop: 6, fontSize: 12, lineHeight: 16 }]}
                   >
                     {d.title}
                   </ILText>
                   <ILText
                     role="bodySm"
                     color={G.meta}
-                    style={[af, { marginTop: 4, fontSize: 10.5, lineHeight: 14 }]}
+                    style={[af, { marginTop: 4, fontSize: 12, lineHeight: 14 }]}
                   >
                     {d.meta}
                   </ILText>
@@ -140,7 +140,7 @@ export default function GuestLearnScreen() {
                     role="label"
                     color={G.meta}
                     align="center"
-                    style={[af, { marginTop: 4, fontSize: 11, lineHeight: 15 }]}
+                    style={[af, { marginTop: 4, fontSize: 12, lineHeight: 15 }]}
                   >
                     More drills unlock once you join
                   </ILText>
@@ -208,14 +208,14 @@ export default function GuestLearnScreen() {
                     marginRight: 10,
                   }}
                 >
-                  <ILText role="label" color={G.cta} style={[af, { fontSize: 11, lineHeight: 14 }]}>
+                  <ILText role="label" color={G.cta} style={[af, { fontSize: 12, lineHeight: 14 }]}>
                     {p.n}
                   </ILText>
                 </View>
                 <ILText
                   role="label"
                   color={G.ink}
-                  style={[af, { flex: 1, fontSize: 13, lineHeight: 18, marginRight: 8 }]}
+                  style={[af, { flex: 1, fontSize: 14, lineHeight: 18, marginRight: 8 }]}
                   numberOfLines={1}
                 >
                   {p.title}
@@ -252,11 +252,11 @@ export default function GuestLearnScreen() {
               <ILText
                 role="label"
                 color={G.meta}
-                style={[af, { flex: 1, fontSize: 13, lineHeight: 18 }]}
+                style={[af, { flex: 1, fontSize: 14, lineHeight: 18 }]}
               >
                 25 more principles
               </ILText>
-              <ILText role="label" color={G.meta} style={[af, { fontSize: 11, lineHeight: 14 }]}>
+              <ILText role="label" color={G.meta} style={[af, { fontSize: 12, lineHeight: 14 }]}>
                 Locked
               </ILText>
             </WhiteCard>

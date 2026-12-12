@@ -74,7 +74,7 @@ export default function GuestChallengeDoneScreen({ navigation }) {
         <ILText
           role="eyebrow"
           color={G.cta}
-          style={[af, { marginTop: 8, fontSize: 13, textAlign: 'center', letterSpacing: 0 }]}
+          style={[af, { marginTop: 8, fontSize: 14, textAlign: 'center', letterSpacing: 0 }]}
         >
           {complete ? 'Four days. Done.' : 'Filling in as you go'}
         </ILText>
@@ -83,7 +83,7 @@ export default function GuestChallengeDoneScreen({ navigation }) {
           color={G.ink}
           style={{
             marginTop: 8,
-            fontFamily: IL_FONTS.display,
+            fontFamily: IL_FONTS.displayBold,
             fontSize: 34,
             lineHeight: 40,
             letterSpacing: -0.6,
@@ -98,7 +98,7 @@ export default function GuestChallengeDoneScreen({ navigation }) {
         <View style={{ marginTop: 22, backgroundColor: G.dark, borderRadius: 28, padding: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Image source={LOGO} style={{ width: 22, height: 22, borderRadius: 4, marginRight: 8 }} />
-            <ILText role="label" color="#FFFFFF" style={{ fontSize: 13 }}>
+            <ILText role="label" color="#FFFFFF" style={{ fontSize: 14 }}>
               Leadership Card
             </ILText>
           </View>
@@ -106,7 +106,7 @@ export default function GuestChallengeDoneScreen({ navigation }) {
             <ILText
               role="title"
               color="#FFFFFF"
-              style={{ marginTop: 18, fontFamily: IL_FONTS.display, fontSize: 28, lineHeight: 34 }}
+              style={{ marginTop: 18, fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 34 }}
             >
               {name}
             </ILText>
@@ -121,13 +121,13 @@ export default function GuestChallengeDoneScreen({ navigation }) {
                 borderTopColor: 'rgba(255,255,255,0.12)',
               }}
             >
-              <ILText role="eyebrow" color={G.pink} style={[af, { fontSize: 10, letterSpacing: 1.1 }]}>
+              <ILText role="eyebrow" color={G.pink} style={[af, { fontSize: 12, letterSpacing: 0.6 }]}>
                 {row.k}
               </ILText>
               <ILText
                 role="body"
                 color={row.v ? '#FFFFFF' : 'rgba(255,255,255,0.45)'}
-                style={{ marginTop: 6, fontSize: 15, lineHeight: 22, fontStyle: row.v ? 'normal' : 'italic' }}
+                style={{ marginTop: 6, fontSize: 16, lineHeight: 22, fontStyle: row.v ? 'normal' : 'italic' }}
               >
                 {row.v || `Day ${row.day}`}
               </ILText>
@@ -157,17 +157,17 @@ export default function GuestChallengeDoneScreen({ navigation }) {
 
         {complete ? (
           <View style={{ marginTop: 16, backgroundColor: G.pink, borderRadius: 28, padding: 20 }}>
-            <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10, letterSpacing: 1.1 }]}>
+            <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 12, letterSpacing: 0.6 }]}>
               What’s next
             </ILText>
             <ILText
               role="display"
               color={G.ink}
-              style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 26, lineHeight: 32, letterSpacing: -0.4 }}
+              style={{ marginTop: 8, fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 32, letterSpacing: -0.4 }}
             >
               You worked through 4 principles. There are 27.
             </ILText>
-            <ILText role="body" color={G.body} style={{ marginTop: 10, fontSize: 15, lineHeight: 22 }}>
+            <ILText role="body" color={G.body} style={{ marginTop: 10, fontSize: 16, lineHeight: 22 }}>
               The Leadership Essentials Program (LEP) takes you through all 27, with a cohort of
               women at your level, mentors, and certification.
             </ILText>

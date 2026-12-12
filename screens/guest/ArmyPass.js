@@ -3,6 +3,7 @@ import { Animated, Platform, View } from 'react-native';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
 import { G, af } from '../../constants/guestTheme';
+import { RollingNumber, useScreenSeen } from '../../components/guest/HomeMotion';
 import { cachedGuestPassNo, fetchGuestPassNo, guestGreetingFirstName } from '../../services/appGuest';
 
 /** 78001 → "78,001"; 100001 → "1,00,001" (Indian grouping). */
@@ -16,12 +17,14 @@ function formatPassNo(n) {
 
 const PAPER = '#FFFDF7';
 const STUB_W = 74;
+// Phones shrink a long name to fit (adjustsFontSizeToFit); browsers cannot, so start smaller there.
+const NAME = Platform.OS === 'web' ? 31 : 40;
 const NOTCH = 22;
 
 const STATS = [
-  ['78,000+', 'women trained', G.ink],
-  ['191', 'now ₹1Cr earners', G.cta],
-  ['4.9★', 'average rating', G.ink],
+  ['78,000+', 'trained', G.ink],
+  ['191', 'at ₹1Cr+', G.cta],
+  ['4.9★', 'rating', G.ink],
 ];
 
 function greeting(date = new Date()) {
@@ -57,6 +60,7 @@ export default function ArmyPass() {
   const [name, setName] = useState('');
   const [passNo, setPassNo] = useState(null);
   const drop = useRef(new Animated.Value(0)).current;
+  const seen = useScreenSeen();
 
   useEffect(() => {
     let alive = true;
@@ -66,19 +70,24 @@ export default function ArmyPass() {
       if (alive && n) setPassNo(n);
       if (!n) fetchGuestPassNo().then((fresh) => alive && fresh && setPassNo(fresh));
     });
-    Animated.spring(drop, { toValue: 1, damping: 11, stiffness: 120, mass: 0.8, useNativeDriver: true }).start();
     return () => {
       alive = false;
     };
-  }, [drop]);
+  }, []);
+
+  // The pass drops in when the splash lifts, not underneath it.
+  useEffect(() => {
+    if (!seen) return;
+    Animated.spring(drop, { toValue: 1, damping: 9, stiffness: 110, mass: 0.9, useNativeDriver: true }).start();
+  }, [seen, drop]);
 
   return (
     <Animated.View
       style={{
         opacity: drop.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
         transform: [
-          { translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) },
-          { rotate: drop.interpolate({ inputRange: [0, 1], outputRange: ['-6deg', '-1.5deg'] }) },
+          { translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-140, 0] }) },
+          { rotate: drop.interpolate({ inputRange: [0, 1], outputRange: ['-16deg', '-1.5deg'] }) },
         ],
       }}
     >
@@ -102,13 +111,13 @@ export default function ArmyPass() {
       >
         {/* Main part of the pass. */}
         <View style={{ flex: 1, paddingLeft: 20, paddingRight: 18, paddingTop: 18, paddingBottom: 16 }}>
-          <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10, letterSpacing: 1.6 }]}>
+          <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10, letterSpacing: 0.6 }]}>
             WELCOME TO THE IRON LADY ARMY
           </ILText>
           <ILText
             role="title"
             color={G.meta}
-            style={{ marginTop: 14, fontFamily: IL_FONTS.displayItalic, fontSize: 17, lineHeight: 22 }}
+            style={{ marginTop: 14, fontFamily: IL_FONTS.displayBold, fontSize: 16, lineHeight: 22 }}
           >
             {greeting()}
           </ILText>
@@ -117,10 +126,10 @@ export default function ArmyPass() {
             color={G.ink}
             numberOfLines={1}
             adjustsFontSizeToFit
-            style={{ fontFamily: IL_FONTS.display, fontSize: 40, lineHeight: 48, letterSpacing: -0.8 }}
+            style={{ fontFamily: IL_FONTS.displayBold, fontSize: NAME, lineHeight: 48, letterSpacing: -0.8 }}
           >
             {name || 'future leader'}
-            <ILText role="display" color={G.cta} style={{ fontFamily: IL_FONTS.display, fontSize: 40, lineHeight: 48 }}>
+            <ILText role="display" color={G.cta} style={{ fontFamily: IL_FONTS.displayBold, fontSize: NAME, lineHeight: 48 }}>
               .
             </ILText>
           </ILText>
@@ -128,11 +137,9 @@ export default function ArmyPass() {
           <View style={{ height: 1, backgroundColor: G.line, marginTop: 14, marginBottom: 12 }} />
           <View style={{ flexDirection: 'row' }}>
             {STATS.map(([n, l, c], i) => (
-              <View key={l} style={{ flex: 1, paddingLeft: i ? 10 : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: G.line }}>
-                <ILText role="display" color={c} style={{ fontFamily: IL_FONTS.display, fontSize: 18, lineHeight: 22 }}>
-                  {n}
-                </ILText>
-                <ILText role="bodySm" color={G.meta} numberOfLines={1} style={{ marginTop: 2, fontSize: 10 }}>
+              <View key={l} style={{ flex: i ? 1 : 1.25, paddingLeft: i ? 8 : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: G.line }}>
+                <RollingNumber value={n} size={16} color={c} font={IL_FONTS.displayBold} />
+                <ILText role="bodySm" color={G.meta} numberOfLines={1} style={{ marginTop: 2, fontSize: 12 }}>
                   {l}
                 </ILText>
               </View>
@@ -156,17 +163,17 @@ export default function ArmyPass() {
           }}
         >
           <View style={{ width: 170, alignItems: 'center', transform: [{ rotate: '-90deg' }] }}>
-            <ILText role="eyebrow" color="rgba(255,255,255,0.75)" style={[af, { fontSize: 9, letterSpacing: 2 }]}>
+            <ILText role="eyebrow" color="rgba(255,255,255,0.75)" style={[af, { fontSize: 12, letterSpacing: 0.6 }]}>
               GUEST PASS
             </ILText>
             <ILText
               role="display"
               color="#FFFFFF"
-              style={{ marginTop: 2, fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 26 }}
+              style={{ marginTop: 2, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 26 }}
             >
               {passNo ? `No. ${formatPassNo(passNo)}` : 'You’re in'}
             </ILText>
-            <ILText role="bodySm" color="rgba(255,255,255,0.8)" style={{ fontSize: 10 }}>
+            <ILText role="bodySm" color="rgba(255,255,255,0.8)" style={{ fontSize: 12 }}>
               {passNo ? 'that’s you' : 'welcome'}
             </ILText>
           </View>

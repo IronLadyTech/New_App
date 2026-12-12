@@ -1,25 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Reanimated, {
   FadeIn,
   LinearTransition,
   runOnJS,
-  useAnimatedReaction,
-  useAnimatedRef,
   useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
-  withDelay,
-  withRepeat,
-  withTiming,
-  Easing,
 } from 'react-native-reanimated';
-import { Image, View, useWindowDimensions } from 'react-native';
+import { Image, Linking, View, useWindowDimensions } from 'react-native';
 import Pressable from '../../components/il/Press';
 import { StatusBar } from 'expo-status-bar';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
-import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
@@ -28,19 +18,30 @@ import {
   FindCta,
   GuestBackBar,
   Page,
-  PinkDisc,
-  QuarterNum,
-  SerifTitle,
   StatNum,
-  StepNum,
   WhiteCard,
-  YearRing,
-  fillAbs,
 } from './GuestBits';
 import { useGuestActions } from './useGuestActions';
+import { womanById, womenFor } from './womenStories';
+import { Band, RevealBlocks, RevealProvider } from '../../components/il/RevealScroll';
+import { DayPath } from '../../components/guest/HomeMotion';
+import { BoardTable, ClimbSteps, EveningSky, MonthPage } from '../../components/guest/ProgramHeroes';
+import ProgramTicket from '../../components/guest/ProgramTicket';
+import ChessBoard, { ChessSet, KnightPath } from '../../components/guest/ChessBoard';
+import SuvarnaQuote from '../../components/guest/SuvarnaQuote';
+import PrincipleWall from '../../components/guest/PrincipleWall';
+import ThenNow from '../../components/guest/ThenNow';
+import { FloatingBar, HeroProvider, HeroTop, useBackBarPad, useHeroBar } from '../../components/il/ChessHero';
+import TopTable from '../../components/guest/TopTable';
+import DrillStage from '../../components/guest/DrillStage';
+import VideoNotes, { NOTES } from '../../components/guest/VideoNotes';
+import { useMasterclassOffer } from '../../hooks/useMasterclassOffer';
+import { SUPPORT_CONTACTS } from '../../constants/supportContacts';
 import { useLepNav } from '../lep/useLepNav';
-import { EPISODES, FACE } from './guestData';
-import { COVER } from '../lep/lepData';
+import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
+import MasterclassTicket from '../../components/guest/MasterclassTicket';
+import { ForYou, HowItRuns, HowYouGetIn, InTheirWords, Inside, TwoEvenings, YouLeaveWith } from '../../components/guest/ProgramFacts';
+import { CSUITE_HOME, EPISODES } from './guestData';
 
 const META = {
   mc: { title: 'Masterclass (MC)', sub: 'Start here · two live evenings' },
@@ -52,684 +53,413 @@ const META = {
 export default function GuestProgramDetailScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const member = route?.params?.member === true;
-  const { findRegistration, goWatch } = useGuestActions();
+  const { findRegistration, goWatch, goStories, goWomen, goDrill, goProgram } = useGuestActions();
   const lepNav = useLepNav();
-  const onFind = member ? () => lepNav.goEnroll() : findRegistration;
   const id = route?.params?.id || 'mc';
+  // Each program opens its own payment (the 100BM page used to open the LEP one).
+  const onFind = member ? () => lepNav.goEnrollIn(id === 'mc' ? 'lep' : id) : findRegistration;
+  // Enrolled learners open this page too: the guest-only screens are not in their app.
+  const guest = member ? null : { goStories, goWomen, goDrill, goProgram };
   const meta = META[id] || META.mc;
 
-  // Scroll position on the UI thread: drives the MBW page's parallax, reveals and reading line.
-  const { height: viewportH } = useWindowDimensions();
+  const pad = useBackBarPad();
+  const { past, onHero, onScroll: heroScroll } = useHeroBar(pad);
   const scrollY = useSharedValue(0);
-  const contentH = useSharedValue(1);
   const onScroll = useAnimatedScrollHandler((e) => {
+    // Hidden behind a video it reports 0 with no height; its place has not changed.
+    if (e.layoutMeasurement?.height === 0) return;
     scrollY.value = e.contentOffset.y;
+    runOnJS(heroScroll)({ nativeEvent: { contentOffset: { y: e.contentOffset.y } } });
   });
-  const readLine = useAnimatedStyle(() => {
-    const room = Math.max(1, contentH.value - viewportH * 0.8);
-    return { width: `${Math.min(100, Math.max(0, (scrollY.value / room) * 100))}%` };
-  });
-  const fx = React.useMemo(() => ({ scrollY, viewportH }), [scrollY, viewportH]);
 
   return (
     <Page>
-      <StatusBar style="dark" />
-      <View style={{ paddingTop: Math.max(insets.top, 8) }}>
-        <GuestBackBar title={meta.title} sub={meta.sub} onBack={() => navigation.goBack()} />
-      </View>
-      {id === 'mbw' ? (
-        <View style={{ height: 2, backgroundColor: G.line }}>
-          <Reanimated.View style={[{ height: 2, backgroundColor: G.cta }, readLine]} />
-        </View>
-      ) : null}
-      <ScrollFx.Provider value={fx}>
+      <StatusBar style={past ? 'dark' : 'light'} />
+      <RevealProvider scrollY={scrollY}>
       <Reanimated.ScrollView
         showsVerticalScrollIndicator={false}
         onScroll={onScroll}
         scrollEventThrottle={16}
-        onContentSizeChange={(w, h) => {
-          contentH.value = h;
-        }}
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + (member ? LIQUID_TAB_PAD : 0) }}
       >
+        <HeroProvider pad={pad} onHero={onHero}>
         {id === 'lep' ? (
-          <LepBody onFind={onFind} />
+          <LepBody onFind={onFind} onWatch={goWatch} guest={guest} />
         ) : id === '100bm' ? (
-          <BmBody onFind={onFind} member={member} />
+          <BmBody onFind={onFind} member={member} onWatch={goWatch} guest={guest} onWoman={(w) => lepNav.goStories(w, 'p:100bm')} />
         ) : id === 'mbw' ? (
-          <MbwBody onFind={onFind} onWatch={goWatch} />
+          <MbwBody onFind={onFind} onWatch={goWatch} guest={guest} />
         ) : (
-          <McBody onFind={onFind} />
+          <McBody onFind={onFind} member={member} onWatch={goWatch} guest={guest} />
         )}
+        </HeroProvider>
       </Reanimated.ScrollView>
-      </ScrollFx.Provider>
+      </RevealProvider>
+      <FloatingBar past={past}>
+        <GuestBackBar title={meta.title} sub={meta.sub} onBack={() => navigation.goBack()} />
+      </FloatingBar>
     </Page>
   );
 }
 
-/** The page column of every programme page: its blocks rise into place as she scrolls. */
-function Pad({ children, style }) {
-  return <RevealPad style={style}>{children}</RevealPad>;
-}
-
-function McBody({ onFind }) {
+function McBody({ onFind, member, onWatch, guest }) {
+  const offer = useMasterclassOffer();
   const practise = [
-    ['01', 'BHAG', 'Name the goal that scares you — the first step of every Iron Lady journey.'],
-    ['02', 'Differentiated branding', 'The image you create in other people’s minds, built on strengths.'],
-    ['03', 'Shameless pitching', 'Ask for what you deserve, confidently and unapologetically.'],
-    ['04', 'The art of negotiation', 'You get what you negotiate for — not just what you deserve.'],
+    ['Your big goal', 'Name the goal that scares you. It is the first step of every Iron Lady journey.', G.pink, G.ink],
+    ['Your brand', 'The picture of you in other people’s minds, built on your strengths.', '#EDA9A5', G.ink],
+    ['Your shameless pitch', 'Ask for what you deserve, confidently and without apology.', '#C8161D', '#FFFFFF'],
+    ['Your negotiation', 'You get what you negotiate for, not just what you deserve.', G.dark, '#FFFFFF'],
   ];
   return (
     <View>
-      <View style={{ backgroundColor: G.dark, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 28 }}>
-        <KickerPill>Live · twice every week</KickerPill>
+      <HeroTop color={G.tealMid}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>
         <Headline light lines={['Two evenings.', 'A different career.']} accentLast />
-        <ILText role="body" color="rgba(255,255,255,0.78)" style={{ marginTop: 10, fontSize: 15, lineHeight: 22 }}>
-          The live on-ramp to the Iron Lady method. Four of the 27 principles, practised in the room — not just heard.
+        <ILText role="body" color="#FFFFFF" style={{ marginTop: 10, fontSize: 16, lineHeight: 23 }}>
+          Log in from home after work. You don’t just listen: you practice four big ideas, live.
         </ILText>
-        <McArt />
       </View>
+      <EveningSky offer={offer} />
+      </HeroTop>
 
-      <Pad>
-      <Section title="Pick your two evenings" sub="Same content, two slots every week" />
-      <View
-        style={{
-          marginTop: 12,
-          backgroundColor: G.dark,
-          borderRadius: 20,
-          padding: 16,
-          borderWidth: 2,
-          borderColor: G.cta,
-        }}
-      >
-        <SlotRow dark a="Tue" as="7:00 PM · Evening 1" b="Wed" bs="6:30 PM · Evening 2" label="Weekday slot" />
-      </View>
-      <WhiteCard style={{ marginTop: 10, borderRadius: 20, padding: 16 }}>
-        <SlotRow a="Fri" as="7:00 PM · Evening 1" b="Sat" bs="5:00 PM · Evening 2" label="Weekend slot" />
-      </WhiteCard>
-
-      <Section title="What you’ll practise" sub="4 of the 27 principles" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8, marginHorizontal: -6 }}>
-        {practise.map((p) => (
-          <View key={p[0]} style={{ width: '50%', padding: 6 }}>
-            <WhiteCard style={{ borderRadius: 18, padding: 14, minHeight: 148 }}>
-              <StepNum size={20}>{p[0]}</StepNum>
-              <SerifTitle size={16} style={{ marginTop: 8 }}>
-                {p[1]}
-              </SerifTitle>
-              <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 12, lineHeight: 17 }}>
-                {p[2]}
-              </ILText>
+      <RevealBlocks>
+        <Band>
+        {member ? (
+          <View>
+            <Section title="Pick your two evenings" sub="Same content, two slots every week" />
+            <View style={{ marginTop: 12, backgroundColor: G.dark, borderRadius: 20, padding: 16, borderWidth: 2, borderColor: G.cta }}>
+              <SlotRow dark a="Tue" as="7:00 PM · Evening 1" b="Wed" bs="6:30 PM · Evening 2" label="Weekday slot" />
+            </View>
+            <WhiteCard style={{ marginTop: 10, borderRadius: 20, padding: 16 }}>
+              <SlotRow a="Fri" as="7:00 PM · Evening 1" b="Sat" bs="5:00 PM · Evening 2" label="Weekend slot" />
             </WhiteCard>
           </View>
-        ))}
-      </View>
+        ) : null}
 
-      <View style={{ marginTop: 16, backgroundColor: G.dark, borderRadius: 22, padding: 20 }}>
-        <ILText
-          role="title"
-          color="#FFFFFF"
-          style={{ fontFamily: IL_FONTS.displayItalic, fontSize: 20, lineHeight: 28 }}
-        >
-          “Leadership is not defined by the position you hold but by the courage to take the next bold step.”
-        </ILText>
-        <ILText role="bodySm" color="rgba(255,255,255,0.7)" style={{ marginTop: 10, fontSize: 12 }}>
-          Suvarna Hegde · Co-Founder & CEO, Iron Lady
-        </ILText>
-      </View>
-
-      <StatRow
-        items={[
-          ['78,000+', 'trained'],
-          ['191', 'earn ₹1Cr+'],
-          ['1M', 'women · our goal'],
-        ]}
-      />
-      <RedCta label="See Masterclass dates" onPress={onFind} />
-      <AdvisorNote />
-      </Pad>
-    </View>
-  );
-}
-
-function Sunset({ fill, day, time }) {
-  return (
-    <View style={{ alignItems: 'center', marginRight: 10 }}>
-      <Svg width={56} height={32}>
-        <Path d="M6 28 A22 22 0 0 1 50 28 Z" fill={fill} />
-        <Path d="M0 29 H56" stroke={G.ink} strokeWidth={1.5} strokeLinecap="round" />
-      </Svg>
-      <ILText role="label" color={G.ink} style={[af, { marginTop: 4, fontSize: 12 }]}>
-        {day}
-      </ILText>
-      <ILText role="bodySm" color={G.meta} style={[af, { fontSize: 10 }]}>
-        {time}
-      </ILText>
-    </View>
-  );
-}
-
-function McArt() {
-  const steps = [
-    ['01', 'BHAG', 26],
-    ['02', 'Brand', 42],
-    ['03', 'Pitch', 58],
-    ['04', 'Ask', 74],
-  ];
-  return (
-    <View style={{ marginTop: 18, borderRadius: 20, overflow: 'hidden' }}>
-      <LinearGradient colors={['#FFF6EC', '#F8D6D4']} style={fillAbs} />
-      <View style={{ padding: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-          <Sunset fill={G.cta} day="Tue" time="7 PM" />
-          <Sunset fill="#F28B6B" day="Wed" time="6:30 PM" />
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', marginLeft: 6 }}>
-            {steps.map(([n, label, h], i) => (
-              <View key={n} style={{ flex: 1, alignItems: 'center', marginLeft: i ? 3 : 0 }}>
-                {i === steps.length - 1 ? (
-                  <Svg width={18} height={22} style={{ marginBottom: 2 }}>
-                    <Path d="M3 22 V2" stroke={G.ink} strokeWidth={1.5} />
-                    <Path d="M3 2 L16 7 L3 12 Z" fill={G.cta} />
-                  </Svg>
-                ) : null}
-                <View
-                  style={{
-                    width: '100%',
-                    height: h,
-                    borderTopLeftRadius: 8,
-                    borderTopRightRadius: 8,
-                    backgroundColor: G.dark,
-                    opacity: 0.55 + i * 0.15,
-                    alignItems: 'center',
-                    paddingTop: 5,
-                  }}
-                >
-                  <StatNum color="#FFFFFF" size={11}>
-                    {n}
-                  </StatNum>
-                </View>
-                <ILText role="bodySm" color={G.ink} style={[af, { marginTop: 4, fontSize: 10 }]}>
-                  {label}
-                </ILText>
-              </View>
-            ))}
-          </View>
-        </View>
-        <ILText
-          role="title"
-          color={G.ink}
-          style={{ marginTop: 14, fontFamily: IL_FONTS.displayItalic, fontSize: 18, lineHeight: 24 }}
-        >
-          “Knowledge alone is not enough.”
-        </ILText>
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 12 }}>
-          Two evenings · four principles, practised live
-        </ILText>
-      </View>
-    </View>
-  );
-}
-
-function LepBody({ onFind }) {
-  const steps = [
-    ['01', 'Pre-Program Preparation', 'VIA Survey, photograph, CoDeSeF sheet'],
-    ['03', 'Day 1 — Personal Transformation', 'A-Game Self Awareness, Crucibles of Leadership, ERRC Table'],
-    ['04', 'Day 2 — Strategies and Tactics', 'CoDeSeF, Maximise Key Relationships, Purpose Peg Table'],
-    ['05', 'Weeks 1–4 · Practice & profile', '0.5% League Roadmap, LinkedIn & resume, Shameless Pitch'],
-    ['11', 'Certificate', 'LEP Certification & the Iron Lady Alumni'],
-  ];
-  const weeks = [
-    { k: 'W0', on: true, t: 'The 2-day intensive', when: 'Sat + Sun · 9 AM – 7 PM', d: 'All 27 principles, live, in one weekend.' },
-    { k: 'W1', t: 'Differentiated brand', when: 'Tue 7 PM · Sat 9 AM', d: 'Completion review, then your brand statement.' },
-    { k: 'W2', t: 'Shameless pitching', when: 'Sat 6:30 PM', d: 'Pitch it out loud — to your cohort first.' },
-    { k: 'W3', t: 'Leadership habits', when: 'Wed 7 PM · Sat 9 AM', d: 'Progress Q&A and the daily rituals that stick.' },
-    { k: 'W4', t: 'Certification', when: 'Sat 7:30 PM', d: 'Graduate — and join the alumni.' },
-  ];
-
-  return (
-    <View>
-      <View style={{ backgroundColor: '#4A1520', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 28 }}>
-        <View
-          style={{
-            alignSelf: 'flex-start',
-            backgroundColor: 'rgba(255,255,255,0.12)',
-            borderRadius: 999,
-            paddingHorizontal: 10,
-            paddingVertical: 5,
-          }}
-        >
-          <ILText role="eyebrow" color="#FFFFFF" style={[af, { fontSize: 9 }]}>
-            Starts every Saturday
-          </ILText>
-        </View>
-        <Headline light lines={['All 27 principles.', 'One month.', 'A new trajectory.']} />
-        <ILText role="body" color="rgba(255,255,255,0.75)" style={{ marginTop: 10, fontSize: 15, lineHeight: 22 }}>
-          For women who are ready to stop waiting to be noticed.
-        </ILText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 18, marginHorizontal: -3 }}>
-          {Array.from({ length: 27 }, (_, i) => (
-            <View
-              key={i}
-              style={{
-                width: 32,
-                height: 32,
-                borderRadius: 16,
-                margin: 3,
-                backgroundColor: i < 4 ? G.pink : 'rgba(255,255,255,0.12)',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <StatNum color={i < 4 ? G.cta : '#FFFFFF'} size={11}>
-                {i + 1}
-              </StatNum>
-            </View>
-          ))}
-        </View>
-        <ILText role="bodySm" color="rgba(255,255,255,0.65)" style={{ marginTop: 8, fontSize: 12 }}>
-          1–4 you meet in the Masterclass · all 27 open in LEP
-        </ILText>
-      </View>
-
-      <Pad>
-        <Section title="11 steps · one transformation" sub="Unlock in order" />
-        <ILText role="body" color={G.ink} style={{ marginTop: 10, fontSize: 15, lineHeight: 22 }}>
-          <ILText role="label" color={G.ink}>
-            The 2 days that change how you show up.{' '}
-          </ILText>
-          A short, structured cohort — live Day 1 and Day 2, then four weeks of practice, closing on your certificate.
-        </ILText>
-        <WhiteCard style={{ marginTop: 14, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 6 }}>
-          {steps.map((s, i) => (
-            <View
-              key={s[0]}
-              style={{
-                flexDirection: 'row',
-                paddingVertical: 14,
-                borderTopWidth: i ? 1 : 0,
-                borderTopColor: G.line,
-              }}
-            >
-              <StepNum size={18} style={{ width: 40 }}>
-                {s[0]}
-              </StepNum>
-              <View style={{ flex: 1 }}>
-                <SerifTitle size={16}>{s[1]}</SerifTitle>
-                <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 12, lineHeight: 17 }}>
-                  {s[2]}
-                </ILText>
-              </View>
-            </View>
-          ))}
-        </WhiteCard>
-
-        <WhiteCard
-          style={{
-            marginTop: 14,
-            borderRadius: 20,
-            padding: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          <PinkDisc name="play-arrow" size={36} />
-          <View style={{ marginLeft: 12, flex: 1 }}>
-            <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 9 }]}>
-              Try it free right now
-            </ILText>
-            <ILText role="label" color={G.ink} style={{ marginTop: 4, fontSize: 15 }}>
-              A first look at the 27 Principles
-            </ILText>
-            <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 12 }}>
-              Two open, watch free right now
-            </ILText>
-          </View>
-        </WhiteCard>
-
-        <Section title="The shift" sub="Where the month takes you" />
-        <View style={{ flexDirection: 'row', marginTop: 12 }}>
-          <WhiteCard style={{ flex: 1, marginRight: 6, borderRadius: 18, padding: 14 }}>
-            <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 9 }]}>
-              Before
-            </ILText>
-            <ILText role="bodySm" color={G.ink} style={{ marginTop: 8, fontSize: 13, lineHeight: 19 }}>
-              Doing 99% of the work, pointing at the 1% still pending.
-            </ILText>
-            <ILText role="bodySm" color={G.ink} style={{ marginTop: 8, fontSize: 13, lineHeight: 19 }}>
-              Waiting for the work to speak.
-            </ILText>
-          </WhiteCard>
-          <View
-            style={{
-              flex: 1,
-              marginLeft: 6,
-              borderRadius: 18,
-              padding: 14,
-              backgroundColor: G.dark,
-            }}
-          >
-            <ILText role="eyebrow" color={G.pink} style={[af, { fontSize: 9 }]}>
-              After
-            </ILText>
-            <ILText role="bodySm" color="#FFFFFF" style={{ marginTop: 8, fontSize: 13, lineHeight: 19 }}>
-              Projecting what you deliver, in one clear line.
-            </ILText>
-            <ILText role="bodySm" color="#FFFFFF" style={{ marginTop: 8, fontSize: 13, lineHeight: 19 }}>
-              Asking — and negotiating — for what you’re worth.
-            </ILText>
-          </View>
-        </View>
-
-        <Section title="Your four weeks" sub="Live sessions with your cohort" />
-        <WhiteCard style={{ marginTop: 12, borderRadius: 22, padding: 16 }}>
-          {weeks.map((w, i) => (
-            <View key={w.k} style={{ flexDirection: 'row', marginTop: i ? 16 : 0 }}>
-              <View style={{ alignItems: 'center', marginRight: 12 }}>
-                <View
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 18,
-                    backgroundColor: w.on ? G.cta : G.white,
-                    borderWidth: w.on ? 0 : 1.5,
-                    borderColor: G.ink,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <ILText role="label" color={w.on ? '#FFFFFF' : G.ink} style={[af, { fontSize: 11 }]}>
-                    {w.k}
-                  </ILText>
-                </View>
-                {i < weeks.length - 1 ? (
-                  <View style={{ width: 1, flex: 1, minHeight: 18, backgroundColor: G.line, marginTop: 4 }} />
-                ) : null}
-              </View>
-              <View style={{ flex: 1, paddingBottom: 4 }}>
-                <SerifTitle size={16}>{w.t}</SerifTitle>
-                <View
-                  style={{
-                    alignSelf: 'flex-start',
-                    marginTop: 6,
-                    backgroundColor: '#F3F0E4',
-                    borderRadius: 8,
-                    paddingHorizontal: 8,
-                    paddingVertical: 3,
-                  }}
-                >
-                  <ILText role="bodySm" color={G.ink} style={{ fontSize: 11 }}>
-                    {w.when}
-                  </ILText>
-                </View>
-                <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 12, lineHeight: 17 }}>
-                  {w.d}
-                </ILText>
-              </View>
-            </View>
-          ))}
-        </WhiteCard>
-
-        <Section title="Your community, every Thursday" sub="8–9 PM · after the month ends too" />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
-          {['YUKTI', 'DISHA', 'UDAAN', 'Visibility Platform'].map((c) => (
-            <View
-              key={c}
-              style={{
-                marginRight: 8,
-                marginBottom: 8,
-                borderWidth: 1,
-                borderColor: G.line,
-                backgroundColor: G.white,
-                borderRadius: 999,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-              }}
-            >
-              <ILText role="label" color={G.ink} style={{ fontSize: 12 }}>
-                {c}
-              </ILText>
-            </View>
-          ))}
-        </View>
-
-        <Section title="She did it" />
-        <PodcastRow
-          kicker="Iron Lady Speaks · 36 min"
-          title="“My Work Will Speak for Me” — the biggest myth she broke after 21 years"
-          person="Mohini Hanwate · Global Quality Lead"
-        />
-
-        <View style={{ marginTop: 14, backgroundColor: G.pink, borderRadius: 22, padding: 18, flexDirection: 'row' }}>
-          <StatNum color={G.cta} size={36}>
-            191
-          </StatNum>
-          <ILText
-            role="bodySm"
-            color={G.cta}
-            style={{ flex: 1, marginLeft: 12, fontSize: 14, lineHeight: 20, paddingTop: 4 }}
-          >
-            women in the Iron Lady community now earn ₹1 crore or more a year.
-          </ILText>
-        </View>
-
-        <FindCta
-          kicker="Ready to start?"
-          title="Your Day 1 could be two weeks away"
-          body="Find your registration, or pick a batch date if you haven’t signed up yet."
-          onPress={onFind}
-        />
-        <GhostCta label="Talk to an advisor" />
-        <AdvisorNote />
-      </Pad>
-    </View>
-  );
-}
-
-function BmBody({ onFind, member }) {
-  const arc = [
-    ['S', 'Onboarding', true],
-    ['1', 'Foundation', false],
-    ['2', 'Pitch &\nStrategy', false],
-    ['3', 'Board\nReady', false],
-    ['4', 'Challenge', false],
-    ['F', 'Graduation', true],
-  ];
-  return (
-    <View>
-      <View style={{ backgroundColor: G.dark, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 28, alignItems: 'center' }}>
-        <View
-          style={{
-            backgroundColor: 'rgba(255,255,255,0.1)',
-            borderRadius: 999,
-            paddingHorizontal: 10,
-            paddingVertical: 5,
-          }}
-        >
-          <ILText role="eyebrow" color="#FFFFFF" style={[af, { fontSize: 9 }]}>
-            6 months · online · starts every month
-          </ILText>
-        </View>
-        <Headline
-          light
-          accentLast
-          lines={['There’s a seat at the board.', 'It has your name on it.']}
-        />
-        <BoardDots />
-        <ILText
-          role="bodySm"
-          color="rgba(255,255,255,0.7)"
-          align="center"
-          style={{ marginTop: 16, fontSize: 13, lineHeight: 19 }}
-        >
-          100 Board Members prepares senior women for board roles — image, capability, pitch and network.
-        </ILText>
-      </View>
-
-      <Pad>
-        <Section title="Board-ready, one phase at a time" sub="Six months · fully online" />
-        <ILText role="body" color={G.meta} style={{ marginTop: 8, fontSize: 15, lineHeight: 22 }}>
-          No in-person days — live weekly Q&A, real practice drills, and a profile a board actually notices.
-        </ILText>
-        <WhiteCard style={{ marginTop: 14, borderRadius: 22, padding: 16 }}>
-          <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 9 }]}>
-            Your 6-month arc
-          </ILText>
-          <View style={{ flexDirection: 'row', marginTop: 14, justifyContent: 'space-between' }}>
-            {arc.map(([n, l, red]) => (
-              <View key={n} style={{ alignItems: 'center', width: 52 }}>
-                <View
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 14,
-                    backgroundColor: red ? G.cta : G.ink,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <StepNum color="#FFFFFF" size={12}>
-                    {n}
-                  </StepNum>
-                </View>
-                <ILText
-                  role="bodySm"
-                  color={G.ink}
-                  align="center"
-                  style={{ marginTop: 6, fontSize: 9, lineHeight: 12 }}
-                >
-                  {l}
-                </ILText>
-              </View>
-            ))}
-          </View>
-        </WhiteCard>
-
-        <Section title="The six-month climb" />
-        <WhiteCard style={{ marginTop: 12, borderRadius: 22, padding: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-            <View
-              style={{
-                backgroundColor: G.pink,
-                borderRadius: 8,
-                paddingHorizontal: 8,
-                paddingVertical: 3,
-                marginRight: 10,
-              }}
-            >
-              <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 8 }]}>
-                Pre
-              </ILText>
-            </View>
-            <View style={{ flex: 1 }}>
-              <ILText role="label" color={G.ink}>
-                Your core story
-              </ILText>
-              <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 12 }}>
-                Plus your milestone table, practised before session 1
-              </ILText>
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, marginHorizontal: -4 }}>
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <View key={n} style={{ width: '33.33%', padding: 4 }}>
-                <View
-                  style={{
-                    borderRadius: 14,
-                    padding: 10,
-                    minHeight: 88,
-                    backgroundColor: n === 1 ? G.dark : G.white,
-                    borderWidth: n === 1 ? 0 : 1,
-                    borderColor: G.line,
-                  }}
-                >
-                  <StepNum color={n === 1 ? '#FFFFFF' : G.ink} size={18}>
-                    {n}
-                  </StepNum>
-                  <ILText
-                    role="label"
-                    color={n === 1 ? '#FFFFFF' : G.ink}
-                    style={{ marginTop: 4, fontSize: 12 }}
-                  >
-                    Core session
-                  </ILText>
-                  <ILText
-                    role="bodySm"
-                    color={n === 1 ? 'rgba(255,255,255,0.7)' : G.meta}
-                    style={{ marginTop: 2, fontSize: 10 }}
-                  >
-                    Sat 9:00–12:30
-                  </ILText>
-                </View>
-              </View>
-            ))}
-          </View>
-          <ILText role="bodySm" color={G.meta} style={{ marginTop: 10, fontSize: 12, lineHeight: 17 }}>
-            Each with a working session before and after · Sat 8:00–8:45 AM
-          </ILText>
-        </WhiteCard>
-
-        <Section title="Nine practice drills" sub="Rehearse the rooms before you’re in them" />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
-          {['LinkedIn', 'SuperPower statement', 'ERRC grid', 'Role plays', 'Read like a leader', 'AI speech', '+3 more'].map(
-            (c) => (
+        <View style={{ marginTop: member ? 32 : 0 }}>
+          <Head title="You walk out with four things" />
+          <View style={{ marginTop: 16 }}>
+            {practise.map(([t, d, bg, ink], i) => (
               <View
-                key={c}
+                key={t}
                 style={{
-                  marginRight: 8,
-                  marginBottom: 8,
-                  borderWidth: 1,
-                  borderColor: G.line,
-                  backgroundColor: c.startsWith('+') ? '#F3F0E4' : G.white,
-                  borderRadius: 999,
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
+                  marginLeft: i * 14,
+                  marginRight: (3 - i) * 14,
+                  marginTop: i ? -10 : 0,
+                  backgroundColor: bg,
+                  borderRadius: 22,
+                  padding: 18,
+                  paddingBottom: i < 3 ? 28 : 20,
                 }}
               >
-                <ILText role="label" color={G.ink} style={{ fontSize: 12 }}>
+                <ILText role="title" color={ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 29 }}>
+                  {t}
+                </ILText>
+                <ILText role="body" color={ink} style={{ marginTop: 4, fontSize: 16, lineHeight: 22 }}>
+                  {d}
+                </ILText>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        </Band>
+
+        <Band look="dark">
+          <ForYou id="mc" light />
+        </Band>
+
+        <Band>
+          <TwoEvenings />
+        </Band>
+
+        <Band>
+        <Voices
+          id="mc"
+          title="It began with two evenings"
+          sub="Each of them started with this Masterclass. Pull the line to see what came next."
+          onWatch={onWatch}
+          guest={guest}
+          allLabel={(n) => `See all ${n} women who began here`}
+        />
+
+        </Band>
+
+        <Band>
+          <Head title="Hear it from them" />
+          <VideoNotes items={NOTES.mc} onWatch={onWatch} style={{ marginTop: 16 }} />
+        </Band>
+
+        <SuvarnaQuote />
+
+        <Band last>
+
+        {member ? (
+          <RedCta label="See Masterclass dates" onPress={onFind} />
+        ) : (
+          <MasterclassTicket from="masterclass" />
+        )}
+
+        <StatRow
+          items={[
+            ['78,000+', 'women trained'],
+            ['191', 'earn ₹1Cr+'],
+            ['1M', 'is our goal'],
+          ]}
+        />
+        <AdvisorNote />
+        </Band>
+      </RevealBlocks>
+    </View>
+  );
+}
+
+/** days: 0 is Monday. */
+const LEP_WEEKS = [
+  { k: 'First weekend', days: [5, 6], t: 'The 2-day intensive', when: 'Sat and Sun, 9 AM to 7 PM', d: 'All 27 principles, live, in one weekend.' },
+  { k: 'Week 1', days: [1, 5], t: 'Your brand', when: 'Tue 7 PM and Sat 9 AM', d: 'Review what you learned, then write your brand statement.' },
+  { k: 'Week 2', days: [5], t: 'Your shameless pitch', when: 'Sat 6:30 PM', d: 'Pitch it out loud, to your batch first.' },
+  { k: 'Week 3', days: [2, 5], t: 'Habits that stay', when: 'Wed 7 PM and Sat 9 AM', d: 'Ask your questions, and set the daily rituals.' },
+  { k: 'Week 4', days: [5], t: 'Your certificate', when: 'Sat 7:30 PM', d: 'You graduate and join the alumni.' },
+];
+const LEP_PATH = [
+  { n: 1, t: 'Before you start', d: 'A strengths survey, your photo, your first sheet' },
+  { n: 2, t: 'Day 1: you', d: 'See what you are already great at, and what holds you back' },
+  { n: 3, t: 'Day 2: your strategy', d: 'Key relationships, politics and purpose' },
+  { n: 4, t: 'Four weeks of practice', d: 'LinkedIn, resume and your pitch, with feedback' },
+  { n: 5, t: 'Certified', d: 'Your LEP certificate, and the Iron Lady alumni' },
+];
+
+function LepBody({ onFind, onWatch, guest }) {
+  const mohini = EPISODES[3];
+  return (
+    <View>
+      <HeroTop color={G.tealMid}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24 }}>
+        <Headline light lines={['One month.', 'A new trajectory.']} accentLast />
+        <ILText role="body" color="#FFFFFF" style={{ marginTop: 10, fontSize: 16, lineHeight: 23 }}>
+          For women who are ready to stop waiting to be noticed. A new batch starts every Saturday.
+        </ILText>
+        <MonthPage weeks={LEP_WEEKS} />
+      </View>
+      </HeroTop>
+
+      <RevealBlocks>
+        <Band look="pink">
+          <ForYou id="lep" />
+        </Band>
+
+        <Band>
+          <Voices
+            id="lep"
+            title="What one month did"
+            sub="They all took LEP. Pull the line to see then and now."
+            tone={G.tealMid}
+            onWatch={onWatch}
+            guest={guest}
+            allLabel={(n) => `See all ${n} LEP women`}
+          />
+        </Band>
+
+        <Band>
+          <Head title="Hear it from them" />
+          <VideoNotes items={NOTES.lep} onWatch={onWatch} style={{ marginTop: 16 }} />
+        </Band>
+
+        <Band look="dark">
+          <HowItRuns id="lep" title="How the month runs" light />
+        </Band>
+
+        <Band>
+          <YouLeaveWith id="lep" />
+        </Band>
+
+        <Band>
+          <PrincipleWall lepPage onTry={guest ? () => guest.goDrill('pitch') : null} />
+        </Band>
+
+        <Band>
+          <View style={{ backgroundColor: G.dark, borderRadius: 26, padding: 20, paddingBottom: 14 }}>
+            <ILText role="title" color="#FFFFFF" accessibilityRole="header" style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 32 }}>
+              From first task to certificate
+            </ILText>
+            <DayPath days={LEP_PATH} base={90} />
+          </View>
+        </Band>
+
+        <SuvarnaQuote />
+
+        <Band>
+          <Head title="Every Thursday, your community" sub="8 to 9 PM, and it goes on after the month ends." />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14 }}>
+            {['YUKTI', 'DISHA', 'UDAAN', 'Visibility Platform'].map((c, i) => (
+              <View
+                key={c}
+                style={{ marginRight: 8, marginBottom: 8, backgroundColor: [G.pink, '#FFFDF7', G.dark, '#C8161D'][i], borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12 }}
+              >
+                <ILText role="label" color={i > 1 ? '#FFFFFF' : G.ink} style={{ fontSize: 16, lineHeight: 20 }}>
                   {c}
                 </ILText>
               </View>
-            )
-          )}
+            ))}
+          </View>
+          <View style={{ marginTop: 10, backgroundColor: G.pink, borderRadius: 22, padding: 18, flexDirection: 'row', alignItems: 'center' }}>
+            <StatNum color="#C8161D" size={44}>
+              191
+            </StatNum>
+            <ILText role="body" color={G.ink} style={{ flex: 1, marginLeft: 16, fontSize: 16, lineHeight: 23 }}>
+              women in the Iron Lady community now earn ₹1 crore or more a year.
+            </ILText>
+          </View>
+        </Band>
+
+        <Band>
+          <PodcastRow episode={mohini} onPlay={onWatch} />
+        </Band>
+
+        {guest ? (
+          <Band>
+            <ProgramTicket id="lep" />
+          </Band>
+        ) : null}
+
+        <Band last style={{ paddingTop: 0 }}>
+          <FindCta
+            title="Your first day could be two weeks away"
+            body="Find your registration, or pick a batch date if you haven’t signed up yet."
+            onPress={onFind}
+          />
+          {guest ? null : <AdvisorCta />}
+          <AdvisorNote />
+        </Band>
+      </RevealBlocks>
+    </View>
+  );
+}
+
+function BmBody({ onFind, member, onWatch, guest, onWoman }) {
+  const lakshmi = EPISODES[4];
+  return (
+    <View>
+      <HeroTop color={G.dark}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 26 }}>
+        <Headline light accentLast lines={['There’s a seat at the board.', 'It has your name on it.']} />
+        <ILText role="body" color="#FFFFFF" style={{ marginTop: 10, fontSize: 16, lineHeight: 23 }}>
+          Six months, fully online. Your profile, your pitch and your network, made ready for a board.
+        </ILText>
+        <BoardTable
+          onSeat={member ? onFind : () => guest.goProgram('mc')}
+          onWoman={(w) => (guest ? guest.goStories('p:100bm', w) : onWoman?.(w))}
+        />
+      </View>
+      </HeroTop>
+
+      <RevealBlocks>
+        <Band>
+        <View>
+          <Head title="Six months, one staircase" sub="You climb it with a batch of senior women." />
+          <ClimbSteps />
+          <View style={{ marginTop: 16 }}>
+            {[
+              ['6', 'core sessions', 'Saturdays, 9:00 AM to 12:30 PM'],
+              ['1', 'working session before each', 'Saturdays, 8:00 to 8:45 AM'],
+            ].map(([n, t, d], i) => (
+              <View key={t} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: G.dash }}>
+                <StatNum color="#C8161D" size={34} style={{ width: 46 }}>
+                  {n}
+                </StatNum>
+                <View style={{ flex: 1 }}>
+                  <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 22 }}>
+                    {t}
+                  </ILText>
+                  <ILText role="bodySm" color={G.body} style={{ fontSize: 14, lineHeight: 20 }}>
+                    {d}
+                  </ILText>
+                </View>
+              </View>
+            ))}
+            <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: G.dash }}>
+              <View style={{ width: 46 }}>
+                <MaterialIcons name="forum" size={28} color="#C8161D" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 22 }}>
+                  Live questions, every week
+                </ILText>
+                <ILText role="bodySm" color={G.body} style={{ fontSize: 14, lineHeight: 20 }}>
+                  Bring your own situation
+                </ILText>
+              </View>
+            </View>
+          </View>
         </View>
 
-        <Section title="Practice you can preview" sub="1 free now" />
-        <WhiteCard
-          style={{
-            marginTop: 12,
-            borderRadius: 18,
-            padding: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          <PinkDisc name="share" size={36} />
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <ILText role="label" color={G.ink}>
-              LinkedIn Optimization
-            </ILText>
-            <ILText role="bodySm" color={G.meta} style={{ fontSize: 12, marginTop: 2 }}>
-              Open now, free preview drill
-            </ILText>
-          </View>
-          <ILText role="label" color={G.cta} style={{ fontSize: 13 }}>
-            Start
-          </ILText>
-        </WhiteCard>
-        <WhiteCard
-          dashed
-          style={{ marginTop: 10, borderRadius: 18, padding: 14, flexDirection: 'row', alignItems: 'center' }}
-        >
-          <MaterialIcons name="lock-outline" size={16} color={G.meta} />
-          <View style={{ flex: 1, marginLeft: 10 }}>
-            <ILText role="label" color={G.ink} style={{ fontSize: 13 }}>
-              SuperPower Statement, ERRC Grid + 6 more
-            </ILText>
-            <ILText role="bodySm" color={G.meta} style={{ fontSize: 12, marginTop: 2 }}>
-              Unlocks a phase at a time, once you join
-            </ILText>
-          </View>
-        </WhiteCard>
+        </Band>
+
+        <Band look="pink">
+          <ForYou id="100bm" />
+        </Band>
+
+        <Band>
+          <Inside id="100bm" title="Inside the six months" />
+        </Band>
+
+        <Band>
+        <Voices
+          id="100bm"
+          title="They took a chair"
+          sub="Women of 100 Board Members. Pull the line to see then and now."
+          tone={G.dark}
+          onWatch={onWatch}
+          guest={guest}
+          allLabel={(n) => `See all ${n} women of 100BM`}
+        />
+
+        </Band>
+
+        <Band look="dark">
+          <InTheirWords id="100bm" />
+        </Band>
+
+        <Band>
+        <WideVideo
+          img={require('../../assets/il/stories/notes/graduation.webp')}
+          title="See them graduate"
+          sub="100 Board Members, graduation ceremony 2023"
+          time="48 min"
+          onPress={() =>
+            onWatch({
+              videoUrl: 'https://www.youtube.com/watch?v=V4ZKDl-gcI0',
+              title: '100 Board Members graduation ceremony',
+              sub: 'The batch of 2023',
+              autoPlay: true,
+            })
+          }
+        />
+
+        </Band>
+
+        <Band>
+        <Head title="Practice drills" sub="Rehearse the rooms before you’re in them." />
+        <DrillStage style={{ marginTop: 16 }} />
+
+        {guest ? (
+          <Pressable
+            onPress={() => guest.goDrill('pitch')}
+            accessibilityRole="button"
+            style={{ marginTop: 12, minHeight: 64, borderRadius: 20, backgroundColor: G.pink, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center' }}
+          >
+            <View style={{ flex: 1 }}>
+              <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 22 }}>
+                Try one now: the 60-second pitch
+              </ILText>
+              <ILText role="bodySm" color={G.ink} style={{ fontSize: 14, lineHeight: 20 }}>
+                Free, right here in the app
+              </ILText>
+            </View>
+            <MaterialIcons name="arrow-forward" size={20} color={G.ink} />
+          </Pressable>
+        ) : null}
 
         <StatRow
           items={[
@@ -739,32 +469,58 @@ function BmBody({ onFind, member }) {
           ]}
         />
 
-        <Section title="Your champions" />
-        <Champion name="Rekha Nagaraj" role="National 100 Board Members Champion, Iron Lady" />
-        <Champion name="Charu Sharma" role="National Board Readiness Leader, Iron Lady" photo={COVER.speaks04c} />
+        </Band>
 
-        <Section title="From the boardroom" />
-        <PodcastRow
-          kicker="Iron Lady Speaks · 72 min"
-          title="From invisible legal head to global board member"
-          person="Lakshmi Nayak · senior director and board member, global MNC"
-          img={COVER.speaks02}
-        />
+        <Band>
+          <HowYouGetIn id="100bm" />
+        </Band>
 
-        <FindCta
-          kicker={member ? 'Your next program' : 'Ready to start?'}
-          title={member ? 'Register for 100 Board Members' : 'Onboarding opens as soon as you register'}
-          body={
-            member
-              ? 'You finished LEP — 100BM is the six-month board journey. Open enrollment to register or complete payment.'
-              : 'Find your registration, or pick a batch date if you haven’t signed up yet.'
-          }
-          onPress={onFind}
-          ctaLabel={member ? 'Enrollment & payment' : 'Find my registration'}
-        />
-        {!member ? <GhostCta label="Talk to an advisor" /> : null}
-        {!member ? <AdvisorNote /> : null}
-      </Pad>
+        <Band>
+          <Head title="Your champions" sub="Tap to meet them." />
+          <ChampionCard
+            name="Rekha Nagaraj"
+            role="National 100 Board Members Champion, Iron Lady"
+            photo={womanById('rekha').photo}
+            about={`Vice President, HR & Admin. ${womanById('rekha').about}`}
+            onWatch={() => watchWoman('rekha', onWatch)}
+            time={womanById('rekha').time}
+          />
+          <ChampionCard
+            name="Charu Sharma"
+            role="National Board Readiness Leader, Iron Lady"
+            photo={womanById('charu').photo}
+            about={`Global technology leader, and a top voice in security and privacy. ${womanById('charu').about}`}
+            onWatch={() => watchWoman('charu', onWatch)}
+            time={womanById('charu').time}
+          />
+        </Band>
+
+        <Band>
+          <Head title="From the boardroom" />
+          <View style={{ height: 16 }} />
+          <PodcastRow episode={lakshmi} onPlay={onWatch} />
+        </Band>
+
+        {guest ? (
+          <Band>
+            <ProgramTicket id="100bm" />
+          </Band>
+        ) : null}
+
+        <Band last style={{ paddingTop: 0 }}>
+          <FindCta
+            title={member ? 'Register for 100 Board Members' : 'Onboarding opens as soon as you register'}
+            body={
+              member
+                ? 'After LEP, 100BM is the six-month board journey. Open enrollment to register or complete payment.'
+                : 'Find your registration, or pick a batch date if you haven’t signed up yet.'
+            }
+            onPress={onFind}
+            ctaLabel={member ? 'Enrollment & payment' : 'Find my registration'}
+          />
+          {!member ? <AdvisorNote /> : null}
+        </Band>
+      </RevealBlocks>
     </View>
   );
 }
@@ -805,612 +561,223 @@ const MBW_QUARTERS = [
   },
 ];
 
+/** Her six pieces: what each one does on the board is what it does for her. */
 const MBW_BUILD = [
-  {
-    icon: 'workspace-premium',
-    title: 'A C-suite profile',
-    line: 'The story the market and your board remember you by.',
-    how: 'Built in Q1: your strengths, wins and positioning turned into a profile you use in every room.',
-  },
-  {
-    icon: 'shield',
-    title: 'Business war tactics',
-    line: 'Win without fighting — out-think, don’t out-shout.',
-    how: 'Competitor-centric moves for politics, bias and turf — practised on your own situations each session.',
-  },
-  {
-    icon: 'insights',
-    title: 'Board-level judgement',
-    line: 'P&L, markets and competitors, read like a CEO.',
-    how: 'Built in Q3: you take one business decision apart the way a board would — numbers, market, risk.',
-  },
-  {
-    icon: 'record-voice-over',
-    title: 'Influence without a title',
-    line: 'Decisions move because you shaped them first.',
-    how: 'Built in Q2: pitching, negotiation and the alliances that carry your ideas before the meeting starts.',
-  },
-  {
-    icon: 'flag',
-    title: 'A 12-month game plan',
-    line: 'Your route to the C-suite and the ₹1 Crore+ band.',
-    how: 'Built in Q4: the role, the timing and the next three moves — written, reviewed, and yours to run.',
-  },
-  {
-    icon: 'groups',
-    title: 'A closed senior circle',
-    line: 'Peers who pressure-test your moves — and play to win.',
-    how: 'One cohort for the whole year, kept small, so the people who hear your plan are the ones who challenge it.',
-  },
+  { piece: 'queen', title: 'A C-suite profile', line: 'The queen is the piece everyone watches.', how: 'Your strengths, wins and positioning become the story the market and your board remember you by. Built in Q1.' },
+  { piece: 'bishop', title: 'Influence without a title', line: 'The bishop moves things from far away.', how: 'Pitching, negotiation and the alliances that carry your ideas before the meeting starts. Built in Q2.' },
+  { piece: 'rook', title: 'Board-level judgement', line: 'The rook sees the whole line.', how: 'You take one business decision apart the way a board would: the numbers, the market, the risk. Built in Q3.' },
+  { piece: 'knight', title: 'Business war tactics', line: 'The knight makes the move no one saw coming.', how: 'Win without fighting. Moves for politics, bias and turf, practised on your own situations in each session.' },
+  { piece: 'king', title: 'A 12-month game plan', line: 'The king is what the whole game is for.', how: 'The role, the timing and your next three moves, written and reviewed. Your route to the C-suite and the ₹1 crore+ band. Built in Q4.' },
+  { piece: 'pawn', title: 'A closed senior circle', line: 'Pawns hold each other’s ground.', how: 'One cohort for the whole year, kept small. The women who hear your plan are the ones who test it.' },
 ];
 
-/**
- * Scroll-driven motion for the MBW page (patterns from Apple product pages, Airbnb, MasterClass
- * and the App Store "Today" cards): the hero recedes in parallax, each block rises into place as
- * it enters the screen (tied to the finger, so it reverses on the way back up), and the year is
- * a swipeable deck of quarter cards. Everything runs on the UI thread (Reanimated); reduced
- * motion turns the scroll effects off.
- */
-const ScrollFx = React.createContext(null);
-const RevealOffset = React.createContext(null);
+const MBW_STEPS = [
+  ['Apply', 'Tell us where you lead today and the role you want next.'],
+  ['Talk to us', 'A senior advisor looks at your scope, your ambition and your plan for the next 2 to 3 years.'],
+  ['Take your seat', 'About five batches a year, each one kept small on purpose.'],
+];
 
-/** The page column; every direct child rises into place as it scrolls into view. */
-function RevealPad({ children, style }) {
-  const padY = useSharedValue(0);
+/** Women who took this program: then and now, and (for guests) the way to all of them. */
+function Voices({ id, title, sub, tone, onWatch, guest, allLabel }) {
+  const all = womenFor(`p:${id}`);
+  const women = all.filter((w) => w.photo || w.cut).slice(0, 8);
   return (
-    <View
-      style={[{ paddingHorizontal: 20 }, style]}
-      onLayout={(e) => {
-        padY.value = e.nativeEvent.layout.y;
-      }}
-    >
-      <RevealOffset.Provider value={padY}>
-        {React.Children.map(children, (child, i) => (child ? <Reveal key={child.key ?? i}>{child}</Reveal> : child))}
-      </RevealOffset.Provider>
+    <View>
+      <Head title={title} sub={sub} />
+      <ThenNow
+        women={women}
+        tone={tone}
+        onWatch={onWatch}
+        onAll={guest && all.length > women.length ? () => guest.goWomen(`p:${id}`) : null}
+        allLabel={allLabel?.(all.length)}
+        style={{ marginTop: 16 }}
+      />
     </View>
   );
 }
 
-function Reveal({ children }) {
-  const fx = React.useContext(ScrollFx);
-  const padY = React.useContext(RevealOffset);
-  const reduced = useReducedMotion();
-  const y = useSharedValue(-1);
-  const viewport = fx?.viewportH || 800;
-  const style = useAnimatedStyle(() => {
-    if (!fx || reduced || y.value < 0) return {};
-    const top = (padY ? padY.value : 0) + y.value;
-    const p = Math.min(1, Math.max(0, (fx.scrollY.value + viewport - top - 10) / (viewport * 0.38)));
-    const e = 1 - (1 - p) * (1 - p);
-    return { opacity: e, transform: [{ translateY: (1 - e) * 64 }, { scale: 0.92 + 0.08 * e }] };
-  });
+function Head({ title, sub }) {
   return (
-    <Reanimated.View
-      onLayout={(e) => {
-        y.value = e.nativeEvent.layout.y;
-      }}
-      style={style}
-    >
-      {children}
-    </Reanimated.View>
-  );
-}
-
-/** The year as swipeable cards: the centred quarter is full size, its neighbours recede. */
-/** Auto-slide pace, and how long a tapped or swiped quarter stays put so she can read it. */
-const QUARTER_AUTO_MS = 6000;
-const QUARTER_HOLD_MS = 20000;
-
-function QuarterDeck({ active, onChange }) {
-  const { width } = useWindowDimensions();
-  const cardW = Math.min(width - 64, 380);
-  const gap = 12;
-  const snap = cardW + gap;
-  const side = (width - cardW) / 2;
-  const x = useSharedValue(0);
-  // While the deck slides to a quarter chosen elsewhere, the cards it passes are not "chosen".
-  const target = useSharedValue(-1);
-  const ref = useAnimatedRef();
-
-  const touching = useSharedValue(0);
-  // Last time she touched the deck (tap or swipe): auto-slide waits HOLD_MS after it.
-  const pausedAt = React.useRef(0);
-  const hold = () => {
-    pausedAt.current = Date.now();
-  };
-  const onScroll = useAnimatedScrollHandler({
-    onScroll: (e) => {
-      x.value = e.contentOffset.x;
-    },
-    onBeginDrag: () => {
-      target.value = -1;
-      touching.value = 1;
-    },
-    onEndDrag: () => {
-      touching.value = 0;
-      runOnJS(hold)();
-    },
-  });
-  const reduced = useReducedMotion();
-  // Auto-slide to the next quarter every few seconds (Q4 goes back to Q1). A swipe takes over;
-  // it starts again a few seconds after she lets go. Reduced motion: no auto-slide.
-  useEffect(() => {
-    if (reduced) return undefined;
-    const t = setInterval(() => {
-      if (touching.value || Date.now() - pausedAt.current < QUARTER_HOLD_MS) return;
-      const now = Math.max(0, Math.min(MBW_QUARTERS.length - 1, Math.round(x.value / snap)));
-      const next = (now + 1) % MBW_QUARTERS.length;
-      slideToRef.current(next);
-      onChange(next);
-    }, QUARTER_AUTO_MS);
-    return () => clearInterval(t);
-  }, [snap, reduced]);
-  // The card in the centre becomes the selected quarter (ring + text follow).
-  useAnimatedReaction(
-    () => Math.max(0, Math.min(MBW_QUARTERS.length - 1, Math.round(x.value / snap))),
-    (i, prev) => {
-      if (target.value >= 0) {
-        if (i === target.value) target.value = -1;
-        return;
-      }
-      if (prev !== null && i !== prev) runOnJS(onChange)(i);
-    },
-    [snap]
-  );
-  const slideTo = (i) => {
-    if (Math.round(x.value / snap) === i) return;
-    target.value = i;
-    ref.current?.scrollTo?.({ x: i * snap, animated: true });
-  };
-  const slideToRef = React.useRef(slideTo);
-  slideToRef.current = slideTo;
-
-  return (
-    <View style={{ marginHorizontal: -20, marginTop: 12 }}>
-      <Reanimated.ScrollView
-        ref={ref}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        snapToInterval={snap}
-        decelerationRate="fast"
-        disableIntervalMomentum
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        contentContainerStyle={{ paddingHorizontal: side - gap / 2 }}
+    <>
+      <ILText
+        role="title"
+        color={G.ink}
+        accessibilityRole="header"
+        style={{ fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 35, letterSpacing: -0.5 }}
       >
-        {MBW_QUARTERS.map((q, i) => (
-          <QuarterCard
-            key={q.q}
-            q={q}
-            i={i}
-            x={x}
-            snap={snap}
-            width={cardW}
-            gap={gap}
-            onPress={() => {
-              hold();
-              slideTo(i);
-              onChange(i);
-            }}
-          />
-        ))}
-      </Reanimated.ScrollView>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 14 }}>
-        {MBW_QUARTERS.map((q, i) => (
-          <DeckDot key={q.q} i={i} x={x} snap={snap} />
-        ))}
-      </View>
-    </View>
+        {title}
+      </ILText>
+      {sub ? (
+        <ILText role="bodySm" color={G.body} style={{ marginTop: 6, fontSize: 16, lineHeight: 22 }}>
+          {sub}
+        </ILText>
+      ) : null}
+    </>
   );
 }
 
-function QuarterCard({ q, i, x, snap, width, gap, onPress }) {
-  const style = useAnimatedStyle(() => {
-    const d = Math.min(1, Math.abs(x.value - i * snap) / snap);
-    return { opacity: 1 - 0.45 * d, transform: [{ scale: 1 - 0.08 * d }] };
-  });
-  return (
-    <Reanimated.View style={[{ width, marginHorizontal: gap / 2 }, style]}>
-      <Pressable
-        onPress={onPress}
-        pressFeedback={false}
-        accessibilityRole="button"
-        accessibilityLabel={`${q.q}, ${q.title}, ${q.weeks}`}
-        style={{ backgroundColor: G.dark, borderRadius: 26, padding: 22, minHeight: 236, overflow: 'hidden' }}
-      >
-        <ILText
-          role="display"
-          color="rgba(248,214,212,0.16)"
-          style={{
-            position: 'absolute',
-            right: -6,
-            top: -18,
-            fontFamily: IL_FONTS.display,
-            fontSize: 132,
-            lineHeight: 150,
-            letterSpacing: -4,
-          }}
-        >
-          {q.q}
-        </ILText>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: G.cta, marginRight: 8 }} />
-          <ILText role="label" color="rgba(255,255,255,0.72)" style={{ fontSize: 12 }}>
-            {`Quarter ${i + 1} of 4 · ${q.weeks}`}
-          </ILText>
-        </View>
-        <ILText
-          role="display"
-          color="#FFFFFF"
-          style={{ marginTop: 34, fontFamily: IL_FONTS.display, fontSize: 28, lineHeight: 33, letterSpacing: -0.5 }}
-        >
-          {q.title}
-        </ILText>
-        <ILText role="body" color="rgba(255,255,255,0.8)" style={{ marginTop: 10, fontSize: 14.5, lineHeight: 21 }}>
-          {q.about}
-        </ILText>
-      </Pressable>
-    </Reanimated.View>
-  );
-}
-
-function DeckDot({ i, x, snap }) {
-  const style = useAnimatedStyle(() => {
-    const d = Math.min(1, Math.abs(x.value - i * snap) / snap);
-    return { width: 8 + 18 * (1 - d), opacity: 0.35 + 0.65 * (1 - d) };
-  });
-  return (
-    <Reanimated.View style={[{ height: 8, borderRadius: 4, backgroundColor: G.cta, marginHorizontal: 4 }, style]} />
-  );
-}
-
-/**
- * One outcome card. The box floats (its colour, edge and shadow drift gently on their own rhythm)
- * while the words stay perfectly still on top, so they are always sharp and easy to read. An open
- * card stops floating. UI thread only (Reanimated).
- */
-function FloatingCard({ item, i }) {
-  const reduced = useReducedMotion();
-  const drift = useSharedValue(0);
-  useEffect(() => {
-    if (reduced) return;
-    drift.value = withDelay(
-      i * 260,
-      withRepeat(withTiming(1, { duration: 3200 + (i % 3) * 500, easing: Easing.inOut(Easing.sin) }), -1, true)
-    );
-  }, [reduced]);
-  const dark = i % 3 === 0;
-  const [open, setOpen] = useState(false);
-  const boxStyle = useAnimatedStyle(
-    () => ({
-      transform: [{ translateY: open ? 0 : -3 + 6 * drift.value }, { scale: open ? 1 : 1 + 0.012 * drift.value }],
-      shadowOpacity: open ? 0.12 : 0.08 + 0.08 * drift.value,
-    }),
-    [open]
-  );
-  return (
-    <Reanimated.View
-      layout={LinearTransition.duration(220)}
-      style={{ width: open ? '100%' : '50%', padding: 4, paddingVertical: 8 }}
-    >
-      <Pressable
-        onPress={() => setOpen(!open)}
-        pressFeedback={false}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        style={{ padding: 15, minHeight: 158 }}
-      >
-        {/* The floating box, behind the words. */}
-        <Reanimated.View
-          pointerEvents="none"
-          style={[
-            {
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              borderRadius: 18,
-              backgroundColor: dark ? G.dark : G.white,
-              borderWidth: dark ? 0 : 1,
-              borderColor: G.line,
-              shadowColor: '#0E2A31',
-              shadowRadius: 12,
-              shadowOffset: { width: 0, height: 8 },
-              elevation: 3,
-            },
-            boxStyle,
-          ]}
-        />
-        <View
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 17,
-            backgroundColor: dark ? G.cta : G.dark,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <MaterialIcons name={item.icon} size={18} color="#FFFFFF" />
-        </View>
-        <ILText role="label" color={dark ? '#FFFFFF' : G.ink} style={{ marginTop: 10, fontSize: 15, lineHeight: 20 }}>
-          {item.title}
-        </ILText>
-        <ILText
-          role="body"
-          color={dark ? 'rgba(255,255,255,0.92)' : G.ink}
-          style={{ marginTop: 5, fontSize: 13.5, lineHeight: 19, opacity: dark ? 1 : 0.82 }}
-        >
-          {item.line}
-        </ILText>
-        {open ? (
-          <Reanimated.View entering={FadeIn.duration(220)} style={{ marginTop: 10 }}>
-            <ILText role="body" color={dark ? '#FFFFFF' : G.ink} style={{ fontSize: 15, lineHeight: 22 }}>
-              {item.how}
-            </ILText>
-          </Reanimated.View>
-        ) : null}
-      </Pressable>
-    </Reanimated.View>
-  );
+/** Plays a woman's own video in the app. */
+function watchWoman(id, onWatch) {
+  const w = womanById(id);
+  onWatch({ videoUrl: w.videoUrl, title: w.after, sub: `${w.name} · ${w.role}`, autoPlay: true });
 }
 
 /** The champion: tap to read what she does for the cohort, and talk to her. */
-function ChampionCard({ name, role, about, photo }) {
+function ChampionCard({ name, role, about, photo, onWatch, time }) {
   const [open, setOpen] = useState(false);
   return (
-    <Reanimated.View layout={LinearTransition.duration(220)}>
-      <Pressable
-        onPress={() => setOpen(!open)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        style={{
-          marginTop: 10,
-          borderRadius: 18,
-          padding: 12,
-          backgroundColor: open ? G.dark : G.white,
-          borderWidth: open ? 0 : 1,
-          borderColor: G.line,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Image source={photo || FACE} style={{ width: 48, height: 48, borderRadius: 24 }} />
-          <View style={{ marginLeft: 12, flex: 1 }}>
-            <ILText role="label" color={open ? '#FFFFFF' : G.ink}>
+    <Reanimated.View
+      layout={LinearTransition.duration(220)}
+      style={{ marginTop: 10, borderRadius: 22, backgroundColor: open ? G.dark : '#FFFDF7', overflow: 'hidden' }}
+    >
+        <Pressable
+          onPress={() => setOpen(!open)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          style={{ padding: 14, flexDirection: 'row', alignItems: 'center' }}
+        >
+          <Portrait photo={photo} name={name} size={60} />
+          <View style={{ marginLeft: 14, flex: 1 }}>
+            <ILText role="label" color={open ? '#FFFFFF' : G.ink} style={{ fontSize: 16, lineHeight: 23 }}>
               {name}
             </ILText>
-            <ILText role="bodySm" color={open ? 'rgba(255,255,255,0.7)' : G.meta} style={{ marginTop: 2, fontSize: 12 }}>
+            <ILText role="bodySm" color={open ? '#FFFFFF' : G.body} style={{ marginTop: 1, fontSize: 14, lineHeight: 19 }}>
               {role}
             </ILText>
           </View>
-          <MaterialIcons name={open ? 'expand-less' : 'expand-more'} size={22} color={open ? '#FFFFFF' : G.meta} />
-        </View>
+          <MaterialIcons name={open ? 'expand-less' : 'expand-more'} size={26} color={open ? '#FFFFFF' : G.ink} />
+        </Pressable>
         {open ? (
-          <Reanimated.View entering={FadeIn.duration(220)} style={{ marginTop: 12 }}>
-            <ILText role="body" color="rgba(255,255,255,0.86)" style={{ fontSize: 14, lineHeight: 21 }}>
+          <Reanimated.View entering={FadeIn.duration(220)} style={{ paddingHorizontal: 16, paddingBottom: 18 }}>
+            <ILText role="body" color={open ? '#FFFFFF' : G.ink} style={{ fontSize: 16, lineHeight: 24 }}>
               {about}
             </ILText>
+            {onWatch ? (
+              <Pressable
+                onPress={onWatch}
+                accessibilityRole="button"
+                style={{ alignSelf: 'flex-start', marginTop: 14, minHeight: 48, borderRadius: 24, paddingLeft: 14, paddingRight: 18, backgroundColor: '#D3151C', flexDirection: 'row', alignItems: 'center' }}
+              >
+                <MaterialIcons name="play-arrow" size={22} color="#FFFFFF" />
+                <ILText role="label" color="#FFFFFF" style={{ marginLeft: 5, fontSize: 16, lineHeight: 20 }}>
+                  {`Watch her story, ${time}`}
+                </ILText>
+              </Pressable>
+            ) : null}
           </Reanimated.View>
         ) : null}
-      </Pressable>
     </Reanimated.View>
   );
 }
 
-/** The featured Iron Lady Speaks episode: cover, play, and it plays in the app. */
-function EpisodeCard({ episode, onPlay }) {
-  if (!episode) return null;
-  return (
-    <Pressable
-      onPress={() => onPlay?.({ assetKey: episode.assetKey, title: episode.title, sub: episode.person })}
-      accessibilityRole="button"
-      accessibilityLabel={`Play: ${episode.title}`}
-      style={{ marginTop: 12, borderRadius: 20, overflow: 'hidden', backgroundColor: G.dark }}
-    >
-      <View style={{ height: 170 }}>
-        <Image source={episode.img} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-        <View style={[fillAbs, { backgroundColor: 'rgba(14,42,49,0.35)', alignItems: 'center', justifyContent: 'center' }]}>
-          <View
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 28,
-              backgroundColor: G.cta,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <MaterialIcons name="play-arrow" size={32} color="#FFFFFF" />
-          </View>
-        </View>
-      </View>
-      <View style={{ padding: 14 }}>
-        <ILText role="label" color="rgba(255,255,255,0.7)" style={{ fontSize: 12 }}>
-          {`Iron Lady Speaks · ${episode.min}`}
-        </ILText>
-        <ILText role="label" color="#FFFFFF" style={{ marginTop: 4, fontSize: 15, lineHeight: 20 }}>
-          {episode.title}
-        </ILText>
-        <ILText role="bodySm" color="rgba(255,255,255,0.7)" style={{ marginTop: 3, fontSize: 12 }}>
-          {episode.person}
-        </ILText>
-      </View>
-    </Pressable>
-  );
-}
-
-function MbwBody({ onFind, onWatch }) {
+function MbwBody({ onFind, onWatch, guest }) {
   const [quarter, setQuarter] = useState(0);
-  const fx = React.useContext(ScrollFx);
-  const reduced = useReducedMotion();
-  // Parallax: the hero drifts up slower than the page, fades, and the ring recedes.
-  const heroStyle = useAnimatedStyle(() => {
-    if (!fx || reduced) return {};
-    const s = Math.max(0, fx.scrollY.value);
-    return { transform: [{ translateY: s * 0.38 }], opacity: Math.max(0, 1 - s / 520) };
-  });
-  const ringStyle = useAnimatedStyle(() => {
-    if (!fx || reduced) return {};
-    const s = Math.max(0, fx.scrollY.value);
-    return { transform: [{ scale: Math.max(0.78, 1 - s / 1400) }, { rotate: `${Math.min(24, s / 18)}deg` }] };
-  });
   return (
     <View>
-      <View style={{ backgroundColor: G.dark, overflow: 'hidden' }}>
-        <Reanimated.View
-          style={[{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 28, alignItems: 'center' }, heroStyle]}
-        >
-          <View
-            style={{
-              backgroundColor: 'rgba(255,255,255,0.1)',
-              borderRadius: 999,
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-            }}
-          >
-            <ILText role="eyebrow" color="#FFFFFF" style={[af, { fontSize: 9 }]}>
-              C-Suite League · 1 year · by application
+      <HeroTop color={G.dark}>
+        <View style={{ paddingTop: 10, paddingBottom: 26, overflow: 'hidden' }}>
+          <View style={{ paddingHorizontal: 20 }}>
+            <Headline light accentLast lines={['Every queen', 'was once a pawn.']} />
+            <ILText role="body" color="#FFFFFF" style={{ marginTop: 10, fontSize: 16, lineHeight: 23 }}>
+              One year, four quarters, a closed circle of senior women. Enter the C-suite, and hold your place there.
             </ILText>
           </View>
-          <Headline light accentLast lines={['Master of Business Warfare.', 'From capability to command.']} />
-          <Reanimated.View style={ringStyle}>
-            <YearRing active={quarter} />
-          </Reanimated.View>
-          <ILText
-            role="bodySm"
-            color="rgba(255,255,255,0.7)"
-            align="center"
-            style={{ marginTop: 16, fontSize: 13, lineHeight: 19 }}
-          >
-            One year to not just enter the C-suite, but hold it — four quarters with a closed circle of senior women.
+          <ChessBoard quarters={MBW_QUARTERS} active={quarter} onSelect={setQuarter} />
+        </View>
+      </HeroTop>
+
+      <RevealBlocks>
+        <Band>
+          <Head title="Built for the top table" />
+          <ILText role="body" color={G.body} style={{ marginTop: 8, fontSize: 16, lineHeight: 24 }}>
+            Not a course. A war room. A year of strategy built around your market and your competitors, until the move to the C-suite is a plan with a date on it.
           </ILText>
-        </Reanimated.View>
-      </View>
-
-      <RevealPad>
-        <Section title="Built for the top table" />
-        <ILText role="body" color={G.meta} style={{ marginTop: 8, fontSize: 15, lineHeight: 22 }}>
-          Not a course — a war room. A year of competitor-centric, market-centric strategy, so the move to the C-suite stops
-          being a distant dream and becomes a plan with a date on it.
-        </ILText>
-        <View style={{ flexDirection: 'row', marginTop: 14 }}>
-          {[
-            ['100+', 'Iron Ladies past ₹1 Crore a year'],
-            ['78,000+', 'women in the Iron Lady network'],
-          ].map(([n, label], i) => (
-            <WhiteCard key={n} style={{ flex: 1, borderRadius: 18, padding: 14, marginLeft: i ? 8 : 0 }}>
-              <StatNum color={G.cta} size={24}>
-                {n}
-              </StatNum>
-              <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 12, lineHeight: 16 }}>
-                {label}
-              </ILText>
-            </WhiteCard>
-          ))}
-        </View>
-
-        <Section title="Your year" />
-        <QuarterDeck active={quarter} onChange={setQuarter} />
-
-        <Section title="What you walk out with" />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10, marginHorizontal: -4 }}>
-          {MBW_BUILD.map((b, i) => (
-            <FloatingCard key={b.title} item={b} i={i} />
-          ))}
-        </View>
-
-        <Section title="How you get in" />
-        <WhiteCard style={{ marginTop: 12, borderRadius: 22, padding: 16 }}>
-          {[
-            ['1', 'Apply', 'Tell us where you lead today and the role you are going for next.'],
-            ['2', 'A conversation, not a form', 'A senior advisor looks at your scope, your ambition and your 2–3 year plan.'],
-            ['3', 'Take your seat', 'A closed cohort — about five batches a year, kept small on purpose.'],
-          ].map((s, i) => (
-            <View key={s[0]} style={{ flexDirection: 'row', marginTop: i ? 16 : 0 }}>
-              <View
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 14,
-                  backgroundColor: i === 0 ? G.cta : G.mutedFill,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginRight: 12,
-                }}
-              >
-                <StatNum color={i === 0 ? '#FFFFFF' : G.ink} size={14}>
-                  {s[0]}
+          <View style={{ flexDirection: 'row', marginTop: 18 }}>
+            {[
+              ['100+', 'Iron Ladies past ₹1 crore a year'],
+              ['78,000+', 'women in the Iron Lady network'],
+            ].map(([n, label], i) => (
+              <View key={n} style={{ flex: 1, marginLeft: i ? 10 : 0, borderRadius: 20, padding: 16, backgroundColor: '#FFFDF7' }}>
+                <StatNum color="#C8161D" size={28}>
+                  {n}
                 </StatNum>
-              </View>
-              <View style={{ flex: 1 }}>
-                <ILText role="label" color={G.ink}>
-                  {s[1]}
-                </ILText>
-                <ILText role="bodySm" color={G.meta} style={{ marginTop: 3, fontSize: 12 }}>
-                  {s[2]}
+                <ILText role="bodySm" color={G.ink} style={{ marginTop: 2, fontSize: 16, lineHeight: 21 }}>
+                  {label}
                 </ILText>
               </View>
-            </View>
-          ))}
-        </WhiteCard>
+            ))}
+          </View>
+        </Band>
 
+        <Band look="dark">
+          <ForYou id="mbw" light />
+        </Band>
 
-        <Section title="If life gets in the way" />
-        <WhiteCard style={{ marginTop: 12, borderRadius: 22, padding: 16 }}>
-          {[
-            ['60 days’ notice', '₹5,000 to reschedule'],
-            ['30 days’ notice', '₹7,000 to reschedule'],
-            ['10 days’ notice', '₹10,000 to reschedule'],
-          ].map((r, i) => (
-            <View
-              key={r[0]}
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                paddingVertical: 10,
-                borderTopWidth: i ? 1 : 0,
-                borderTopColor: G.line,
-              }}
-            >
-              <ILText role="label" color={G.ink} style={{ fontSize: 13 }}>
-                {r[0]}
-              </ILText>
-              <ILText role="label" color={G.ink} style={{ fontSize: 13 }}>
-                {r[1]}
-              </ILText>
-            </View>
-          ))}
-          <ILText role="bodySm" color={G.meta} style={{ marginTop: 8, fontSize: 12, lineHeight: 17 }}>
-            Under 15 days’ notice, the session fee is forfeited — the room is small on purpose, and every seat is held for you.
-          </ILText>
-        </WhiteCard>
+        <Band>
+          <Head title="What you walk out with" sub="Six pieces, one game. Touch each one." />
+          <ChessSet items={MBW_BUILD} style={{ marginTop: 4 }} />
+        </Band>
 
-        <Section title="Your champion" />
-        <ChampionCard
-          name="Bavani Sivam"
-          role="National C-Suite Champion, Iron Lady"
-          about="She walks with every MBW cohort for the whole year — from your admissions conversation to your C-suite game plan in Q4. Bring her your toughest move; that is what she is there for."
-        />
+        <Band>
+          <TopTable items={CSUITE_HOME} onOpen={(c) => onWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })} showSeat={false} />
+        </Band>
 
-        <Section title="Watch first" />
-        <EpisodeCard episode={EPISODES[0]} onPlay={onWatch} />
+        <Band>
+          <Voices
+            id="mbw"
+            title="They made the move"
+            sub="Both took MBW. Pull the line to see then and now."
+            tone={G.tealMid}
+            onWatch={onWatch}
+            guest={guest}
+          />
+        </Band>
 
-        <FindCta
-          kicker="Your next move"
-          title="Is the C-suite your next move?"
-          body="100+ Iron Ladies have crossed the ₹1 Crore band. Tell us where you lead today — we’ll show you the fastest route to the top table."
-          onPress={onFind}
-          ctaLabel="Apply for MBW"
-        />
-        <GhostCta label="Talk to an advisor" />
-        <AdvisorNote />
-      </RevealPad>
+        <Band look="pink">
+          <HowItRuns id="mbw" title="How the year runs" />
+        </Band>
+
+        <Band>
+          <Head title="How you get in" sub="Two knight’s moves, and you are at the board." />
+          <KnightPath steps={MBW_STEPS} style={{ marginTop: 20 }} />
+        </Band>
+
+        <Band>
+          <Head title="Your champion" sub="Tap to meet her." />
+          <ChampionCard
+            name="Bavani Sivam"
+            role="National C-Suite Champion, Iron Lady"
+            about="She walks with every MBW cohort for the whole year, from your admission conversation to your C-suite game plan in Q4. Bring her your toughest move. That is what she is there for."
+          />
+        </Band>
+
+        <Band>
+          <PodcastRow episode={EPISODES[0]} onPlay={onWatch} />
+        </Band>
+
+        {guest ? (
+          <Band>
+            <ProgramTicket id="mbw" />
+          </Band>
+        ) : null}
+
+        <Band last style={{ paddingTop: 0 }}>
+          <FindCta
+            title="Is the C-suite your next move?"
+            body="Tell us where you lead today. We’ll show you the fastest route to the top table."
+            onPress={onFind}
+            ctaLabel="Apply for MBW"
+          />
+          {guest ? null : <AdvisorCta />}
+          <AdvisorNote />
+        </Band>
+      </RevealBlocks>
     </View>
   );
 }
 
 function Headline({ lines, accentLast, light }) {
+  const { width } = useWindowDimensions();
   return (
     <View style={{ marginTop: 12 }}>
       {lines.map((line, i) => {
@@ -1421,8 +788,8 @@ function Headline({ lines, accentLast, light }) {
             role="display"
             color={accent ? (light ? G.pink : G.cta) : light ? '#FFFFFF' : G.ink}
             style={{
-              fontFamily: accent ? IL_FONTS.displayItalic : IL_FONTS.display,
-              fontSize: 32,
+              fontFamily: accent ? IL_FONTS.displayBold : IL_FONTS.displayBold,
+              fontSize: width < 380 ? 28 : 34,
               lineHeight: 38,
               letterSpacing: -0.6,
             }}
@@ -1435,32 +802,14 @@ function Headline({ lines, accentLast, light }) {
   );
 }
 
-function KickerPill({ children }) {
-  return (
-    <View
-      style={{
-        alignSelf: 'flex-start',
-        backgroundColor: G.pink,
-        borderRadius: 999,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-      }}
-    >
-      <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 9 }]}>
-        {children}
-      </ILText>
-    </View>
-  );
-}
-
 function Section({ title, sub }) {
   return (
     <View style={{ marginTop: 24 }}>
-      <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}>
+      <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 18, lineHeight: 26 }}>
         {title}
       </ILText>
       {sub ? (
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 12 }}>
+        <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 14, lineHeight: 20 }}>
           {sub}
         </ILText>
       ) : null}
@@ -1474,7 +823,7 @@ function SlotRow({ label, a, as, b, bs, dark }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       <View style={{ flex: 1 }}>
-        <ILText role="eyebrow" color={dark ? G.pink : G.cta} style={[af, { fontSize: 9 }]}>
+        <ILText role="eyebrow" color={dark ? G.pink : G.cta} style={[af, { fontSize: 12 }]}>
           {label}
         </ILText>
         <View style={{ flexDirection: 'row', marginTop: 8 }}>
@@ -1482,7 +831,7 @@ function SlotRow({ label, a, as, b, bs, dark }) {
             <StatNum color={color} size={22}>
               {a}
             </StatNum>
-            <ILText role="bodySm" color={meta} style={{ fontSize: 11 }}>
+            <ILText role="bodySm" color={meta} style={{ fontSize: 12 }}>
               {as}
             </ILText>
           </View>
@@ -1490,7 +839,7 @@ function SlotRow({ label, a, as, b, bs, dark }) {
             <StatNum color={color} size={22}>
               {b}
             </StatNum>
-            <ILText role="bodySm" color={meta} style={{ fontSize: 11 }}>
+            <ILText role="bodySm" color={meta} style={{ fontSize: 12 }}>
               {bs}
             </ILText>
           </View>
@@ -1503,23 +852,14 @@ function SlotRow({ label, a, as, b, bs, dark }) {
 
 function StatRow({ items }) {
   return (
-    <View style={{ flexDirection: 'row', marginTop: 16 }}>
+    <View style={{ flexDirection: 'row', marginTop: 18 }}>
       {items.map((s, i) => (
-        <WhiteCard
-          key={s[1]}
-          style={{
-            flex: 1,
-            marginRight: i < items.length - 1 ? 8 : 0,
-            borderRadius: 16,
-            paddingVertical: 14,
-            alignItems: 'center',
-          }}
-        >
-          <StatNum size={s[0] === 'Weekly' ? 18 : 20}>{s[0]}</StatNum>
-          <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 11 }} align="center">
+        <View key={s[1]} style={{ flex: 1, marginLeft: i ? 8 : 0, borderRadius: 18, paddingVertical: 14, paddingLeft: 9, paddingRight: 4, backgroundColor: '#FFFDF7' }}>
+          <StatNum size={20}>{s[0]}</StatNum>
+          <ILText role="bodySm" color={G.body} style={{ marginTop: 2, fontSize: 14, lineHeight: 19 }}>
             {s[1]}
           </ILText>
-        </WhiteCard>
+        </View>
       ))}
     </View>
   );
@@ -1547,159 +887,86 @@ function RedCta({ label, onPress }) {
   );
 }
 
-function DarkCta({ label, onPress }) {
+/** A person to call: the same course-support number the app already shows to learners. */
+function AdvisorCta() {
+  const who = SUPPORT_CONTACTS[0];
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => Linking.openURL(`tel:${who.tel}`).catch(() => {})}
+      accessibilityRole="button"
+      accessibilityLabel={`Talk to an advisor. Calls ${who.name}`}
       style={{
-        marginTop: 12,
-        backgroundColor: G.dark,
+        marginTop: 10,
+        minHeight: 52,
+        borderWidth: 1.5,
+        borderColor: G.ink,
         borderRadius: 999,
-        paddingVertical: 14,
-        alignItems: 'center',
         flexDirection: 'row',
+        alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <ILText role="label" color="#FFFFFF">
-        {label}
+      <MaterialIcons name="call" size={18} color={G.ink} />
+      <ILText role="label" color={G.ink} style={{ marginLeft: 8, fontSize: 16, lineHeight: 20 }}>
+        Talk to an advisor
       </ILText>
-      <MaterialIcons name="arrow-forward" size={16} color="#FFFFFF" style={{ marginLeft: 6 }} />
     </Pressable>
   );
 }
 
-function GhostCta({ label }) {
+/** A photo, or the initial when we have none: never someone else's face. */
+function Portrait({ photo, name, size }) {
+  if (photo) return <Image source={photo} style={{ width: size, height: size, borderRadius: size / 2 }} />;
   return (
-    <View
-      style={{
-        marginTop: 10,
-        borderWidth: 1,
-        borderColor: G.ink,
-        borderRadius: 999,
-        paddingVertical: 13,
-        alignItems: 'center',
-      }}
-    >
-      <ILText role="label" color={G.ink}>
-        {label}
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: G.pink, alignItems: 'center', justifyContent: 'center' }}>
+      <ILText role="title" color={G.ink} maxFontSizeMultiplier={1} style={{ fontFamily: IL_FONTS.displayBold, fontSize: size * 0.42, lineHeight: size * 0.6 }}>
+        {name[0]}
       </ILText>
     </View>
+  );
+}
+
+/** One wide video with its title under it. */
+function WideVideo({ img, title, sub, time, onPress }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`Play ${title}. ${time}`} style={{ width: '100%', borderRadius: 24, overflow: 'hidden', backgroundColor: '#C8161D' }}>
+      <View style={{ width: '100%', aspectRatio: 16 / 9, overflow: 'hidden', backgroundColor: '#000000' }}>
+        <Image source={img} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', padding: 16 }}>
+        <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+          <MaterialIcons name="play-arrow" size={28} color="#C8161D" />
+        </View>
+        <View style={{ flex: 1, marginLeft: 14 }}>
+          <ILText role="title" color="#FFFFFF" style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 28 }}>
+            {title}
+          </ILText>
+          <ILText role="bodySm" color="#FFFFFF" style={{ fontSize: 14, lineHeight: 20 }}>
+            {sub}, {time}
+          </ILText>
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
 function AdvisorNote() {
   return (
-    <ILText role="bodySm" color={G.meta} align="center" style={{ marginTop: 14, fontSize: 12 }}>
+    <ILText role="bodySm" color={G.meta} align="center" style={{ marginTop: 14, fontSize: 14, lineHeight: 18 }}>
       LMS access · 1 year free community · scholarships available
     </ILText>
   );
 }
 
-function Champion({ name, role, photo }) {
+/** One Iron Lady Speaks episode; it plays in the app. */
+function PodcastRow({ episode, onPlay }) {
   return (
-    <WhiteCard
-      style={{
-        marginTop: 10,
-        borderRadius: 18,
-        padding: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
-      }}
-    >
-      <Image source={photo || FACE} style={{ width: 44, height: 44, borderRadius: 22 }} />
-      <View style={{ marginLeft: 12, flex: 1 }}>
-        <ILText role="label" color={G.ink}>
-          {name}
-        </ILText>
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 12 }}>
-          {role}
-        </ILText>
-      </View>
-    </WhiteCard>
-  );
-}
-
-function PodcastRow({ kicker, title, person, img }) {
-  return (
-    <WhiteCard
-      style={{
-        marginTop: 12,
-        borderRadius: 18,
-        padding: 14,
-        flexDirection: 'row',
-        alignItems: 'center',
-      }}
-    >
-      {img ? (
-        <View style={{ width: 72, height: 40, borderRadius: 10, overflow: 'hidden', backgroundColor: G.dark, marginRight: 12 }}>
-          <Image source={img} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-        </View>
-      ) : (
-      <View
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 12,
-          backgroundColor: G.cta,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginRight: 12,
-        }}
-      >
-        <MaterialIcons name="mic" size={22} color="#FFFFFF" />
-      </View>
-      )}
-      <View style={{ flex: 1 }}>
-        <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 8 }]}>
-          {kicker}
-        </ILText>
-        <ILText role="label" color={G.ink} style={{ marginTop: 4, fontSize: 13, lineHeight: 18 }}>
-          {title}
-        </ILText>
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 3, fontSize: 11 }}>
-          {person}
-        </ILText>
-      </View>
-    </WhiteCard>
-  );
-}
-
-function BoardDots() {
-  const spots = [
-    [0, -52],
-    [36, -38],
-    [52, 0],
-    [36, 38],
-    [0, 52],
-    [-36, 38],
-    [-52, 0],
-    [-36, -38],
-  ];
-  return (
-    <View style={{ width: 160, height: 140, marginTop: 20, alignItems: 'center', justifyContent: 'center' }}>
-      <View
-        style={{
-          width: 72,
-          height: 40,
-          borderRadius: 20,
-          borderWidth: 2,
-          borderColor: 'rgba(255,255,255,0.25)',
-        }}
-      />
-      {spots.map(([x, y], i) => (
-        <View
-          key={i}
-          style={{
-            position: 'absolute',
-            width: 10,
-            height: 10,
-            borderRadius: 5,
-            backgroundColor: i === 4 ? G.cta : 'rgba(255,255,255,0.28)',
-            transform: [{ translateX: x }, { translateY: y }],
-          }}
-        />
-      ))}
-    </View>
+    <WideVideo
+      img={episode.img}
+      title={episode.title}
+      sub={episode.person.split(' · ')[0]}
+      time={episode.min}
+      onPress={() => onPlay({ assetKey: episode.assetKey, title: episode.title, sub: episode.person })}
+    />
   );
 }

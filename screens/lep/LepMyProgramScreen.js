@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
+import { PieceHero, useHeroBar } from '../../components/il/ChessHero';
 import ILText from '../../components/il/ILText';
 import { G, af } from '../../constants/guestTheme';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
@@ -84,6 +85,7 @@ export default function LepMyProgramScreen({ route }) {
     () => buildLepCohortView({ profile, cmsBatch, group, engagePosts }),
     [profile, cmsBatch, group, engagePosts]
   );
+  const { past, onHero, onScroll } = useHeroBar(headerPad);
   const [tab, setTab] = useState(route?.params?.tab || 'Journey');
   // Links (CMS preview, notifications) can ask for a tab, e.g. { tab: 'Sessions' }.
   useEffect(() => {
@@ -92,9 +94,10 @@ export default function LepMyProgramScreen({ route }) {
 
   return (
     <Page>
-      <StatusBar style="dark" />
+      <StatusBar style={past ? 'dark' : 'light'} />
       <LepHeader
         floating
+        scrim={past}
         photoUrl={profile?.photoURL}
         onNotifications={nav.goNotifications}
         onProfile={nav.goProfile}
@@ -102,22 +105,13 @@ export default function LepMyProgramScreen({ route }) {
       />
       <RevealScrollView
         showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
         contentContainerStyle={{
-        paddingTop: headerPad + 4,
           paddingHorizontal: 20,
           paddingBottom: LIQUID_TAB_PAD + Math.max(insets.bottom, 8),
         }}
       >
-        <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10, letterSpacing: 1.4 }]}>
-          My Program
-        </ILText>
-        <ILText
-          role="display"
-          color={G.ink}
-          style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 32, lineHeight: 38 }}
-        >
-          Leadership Essentials Program
-        </ILText>
+        <PieceHero topPad={headerPad} piece="knight" kicker="My Program" title="Leadership Essentials Program" onLayout={onHero} />
 
         <View style={{ marginTop: 18 }}>
           <ProgramFilter />

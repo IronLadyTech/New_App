@@ -27,7 +27,7 @@ export const CHALLENGE_DAYS_CONTENT = [
     teach: [
       {
         h: 'Knowledge is not implementation',
-        b: 'An interesting session that changes nothing is the most common outcome of learning. Leadership is practised, step by step. The more you practise, the more you get.',
+        b: 'An interesting session that changes nothing is the most common outcome of learning. Leadership is practiced, step by step. The more you practise, the more you get.',
       },
       {
         h: 'Your BHAG comes first',

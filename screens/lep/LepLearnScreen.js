@@ -1,75 +1,46 @@
 import React, { useMemo, useState } from 'react';
 import { addToCalendar } from '../../utils/calendarAdd';
-import CalendarIconButton from '../../components/il/CalendarIconButton';
 import { RevealScrollView } from '../../components/il/RevealScroll';
-import { Image, Linking, ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import Pressable from '../../components/il/Press';
-import OneByOneRail from '../../components/il/OneByOneRail';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
+import { videoLength } from '../../constants/videoDurations';
+import CoverCurve from '../../components/lep/CoverCurve';
+import SpeakerStrips from '../../components/lep/SpeakerStrips';
+import PrincipleSky from '../../components/lep/PrincipleSky';
+import EventRoad from '../../components/lep/EventRoad';
+import CaseFile from '../../components/lep/CaseFile';
+import BoardBridge from '../../components/lep/BoardBridge';
+import { useProgramRoutes } from '../../context/ProgramNavContext';
+import { LEP_COMMUNITY, LEP_WOMEN_COUNT } from '../../components/lep/lepWomen';
+import EpisodeShelf from '../../components/guest/EpisodeShelf';
+import ThenNow from '../../components/guest/ThenNow';
+import { EPISODES } from '../guest/guestData';
+import { PieceHero, useHeroBar } from '../../components/il/ChessHero';
 import ILText from '../../components/il/ILText';
 import { G, af } from '../../constants/guestTheme';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import LearnCategoryDock, { LEARN_CATEGORY_DOCK_PAD } from '../../components/learn/LearnCategoryDock';
 import { useAuth } from '../../context/AuthContext';
-import { usePrograms } from '../../context/ProgramsContext';
-import { PROGRAMS } from '../../constants/programs';
 import { isLepEnrolled } from '../../utils/lepState';
-import { CoverThumb, GuideFace, LepHeader, Page, SectionHead, WhiteCard } from './LepBits';
+import { CoverThumb, LepHeader, Page, SectionHead, WhiteCard } from './LepBits';
 import EpisodeFoot, { episodeMeta } from '../../components/learn/EpisodeFoot';
-import { learnFieldFromWho } from '../../utils/learnMediaShelves';
 import { useLepNav } from './useLepNav';
-import {
-  CASES_ENR,
-  COVER,
-  EVENT_ROOMS_ENR,
-  FACE,
-  LEARN_CASES_LOCKED,
-  LEARN_CHIPS_ENR,
-  LEARN_CHIPS_REG,
-  LEARN_CITIES,
-  LEARN_CITIES_ENR,
-  LEARN_CONTINUE,
-  LEARN_CONTINUE_ENR,
-  LEARN_EVENTS_LOCKED,
-  LEARN_FRESH,
-  LEARN_FRESH_ENR,
-  LEARN_WHISPER,
-  LEARN_WHISPER_ENR,
-  STORY_FEATURED_ENR,
-  PRINCIPLES_COMMAND_ENR,
-  PRINCIPLES_FOUND_ENR,
-  PRINCIPLES_INFLUENCE_ENR,
-  PRINCIPLES_LOCKED,
-  PRINCIPLES_OPEN,
-  STORIES_FUNC_ENR,
-  PODCASTS,
-} from './lepData';
+import { CASES_ENR, COVER, LEARN_CHIPS_ENR, LEARN_CHIPS_REG, LEARN_CITIES, LEARN_CITIES_ENR, LEARN_CONTINUE, LEARN_CONTINUE_ENR, LEARN_FRESH, LEARN_FRESH_ENR, LEARN_WHISPER, LEARN_WHISPER_ENR, PRINCIPLES_OPEN } from './lepData';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import ILGuideWhisperLep from '../../components/il/ILGuideWhisperLep';
 import ILGuideWhisperExtras from '../../components/il/ILGuideWhisperExtras';
 import { useArmyEventCalendar } from '../../hooks/useArmyEventCalendar';
-import {
-  armyEventCalendarUrl,
-  armyEventModeLabel,
-  nextRegionalChapterEvent,
-} from '../../utils/armyEventCalendar';
+import { armyEventCalendarUrl, nextRegionalChapterEvent } from '../../utils/armyEventCalendar';
 import ArmyRegionalEventCard from '../../components/lep/ArmyRegionalEventCard';
-import { learnerCityText } from '../../utils/programAccess';
+import { learnerCityText, programsOnProfile } from '../../utils/programAccess';
 import { IL_GUIDE_SURFACES } from '../../constants/ilGuide';
 import { resolveLearnWhisper } from '../../utils/ilGuideProfilePrompts';
-import {
-  learnFeaturedHeadline,
-  learnPickContinueRows,
-  learnPickFeaturedCase,
-  learnShelfForCase,
-  LEARN_FRESH_SHELF,
-  LEARN_CASE_INSPIRATION_CARD,
-  LEARN_CASE_INSPIRATION_TASK_ID,
-} from '../../utils/learnMediaShelves';
-import { LEP_PRINCIPLE_TITLES, lepPrincipleWatch } from '../../constants/lepPrincipleWatch';
+import { learnFeaturedHeadline, learnPickContinueRows, learnPickFeaturedCase, learnShelfForCase } from '../../utils/learnMediaShelves';
+import { lepPrincipleWatch } from '../../constants/lepPrincipleWatch';
 import { todayPrincipleNumber } from '../../utils/lepHomeMoment';
 import { resolveLepDay1Iso } from '../../utils/lepEnrolledCohortPhase';
 import { todayIsoIST as practiceTodayIso } from '../../utils/lepDailyPractice';
@@ -90,22 +61,31 @@ export default function LepLearnScreen() {
   const enrolled = isLepEnrolled(profile);
   const chips = enrolled ? LEARN_CHIPS_ENR : LEARN_CHIPS_REG;
   const [chip, setChip] = useState('For you');
+  const { past, onHero, onScroll } = useHeroBar(headerPad);
+  const head = enrolled ? ENR_HEAD[chip] || ENR_HEAD['For you'] : REG_HEAD[chip] || REG_HEAD['For you'];
 
   return (
     <Page>
-      <StatusBar style="dark" />
-      <LepHeader floating photoUrl={profile?.photoURL} onNotifications={nav.goNotifications} onProfile={nav.goProfile} onCalendar={nav.goSchedule} />
+      <StatusBar style={past ? 'dark' : 'light'} />
+      <LepHeader floating scrim={past} photoUrl={profile?.photoURL} onNotifications={nav.goNotifications} onProfile={nav.goProfile} onCalendar={nav.goSchedule} />
       <RevealScrollView
         showsVerticalScrollIndicator={false}
+        onScroll={onScroll}
         contentContainerStyle={{
-        paddingTop: headerPad + 4,
           paddingHorizontal: 20,
           paddingBottom: LIQUID_TAB_PAD + LEARN_CATEGORY_DOCK_PAD + Math.max(insets.bottom, 8),
         }}
       >
+        <PieceHero
+          topPad={headerPad}
+          piece={chip === 'Community stories' ? 'queen' : 'bishop'}
+          kicker={head.kicker}
+          title={head.title}
+          sub={head.sub}
+          onLayout={onHero}
+        />
         {enrolled ? (
           <>
-            {chip !== 'For you' ? <EnrolledHead chip={chip} /> : null}
             <ExploreSectionSurface chip={chip}>
               {chip === 'Principles' ? (
                 <PrinciplesEnrolled
@@ -121,16 +101,13 @@ export default function LepLearnScreen() {
                   }}
                 />
               ) : chip === 'Case studies' ? (
-                <CasesEnrolled
-                  onShareReflection={() => nav.goCourseTask('lep', LEARN_CASE_INSPIRATION_TASK_ID)}
-                  onWatch={nav.goWatch}
-                  onSeeAll={() => nav.goEngageMediaList('csuite')}
-                />
+                <CasesPane enrolled nav={nav} />
               ) : chip === 'Events' ? (
-                <EventsEnrolled onCal={nav.goSchedule} onTriad={nav.goMyProgram} onTicket={nav.goEventDetail} />
+                <EventsEnrolled onTriad={nav.goMyProgram} onTicket={nav.goEventDetail} />
               ) : chip === 'Community stories' ? (
                 <StoriesEnrolled
                   onHow={nav.goEngage}
+                  onWomen={() => nav.goWomen()}
                   onSeeAll={() => nav.goEngageMediaList('podcast')}
                   onWatch={nav.goWatch}
                 />
@@ -146,12 +123,11 @@ export default function LepLearnScreen() {
           </>
         ) : (
           <>
-            <RegisteredHead chip={chip} />
             <ExploreSectionSurface chip={chip}>
               {chip === 'Principles' ? (
                 <PrinciplesPane onEnroll={nav.goEnroll} onPractice={nav.goPractice} />
               ) : chip === 'Case studies' ? (
-                <CasesPane onEnroll={nav.goEnroll} onWatch={nav.goWatch} />
+                <CasesPane onEnroll={nav.goEnroll} nav={nav} />
               ) : chip === 'Events' ? (
                 <EventsPane onEnroll={nav.goEnroll} onTicket={nav.goEventDetail} />
               ) : (
@@ -175,58 +151,25 @@ export default function LepLearnScreen() {
 const REG_HEAD = {
   'For you': {
     title: 'Learn Library',
-    badge: 'LEP REGISTERED',
+    kicker: 'LEP registered',
     sub: 'Preview principles and stories. Full library unlocks when enrollment completes.',
   },
   Principles: {
     title: 'The 27 Principles',
-    badge: 'PREVIEW',
+    kicker: 'Preview',
     sub: 'Start with the foundations open to registered learners. The full 27 unlock when your enrollment completes.',
   },
   'Case studies': {
     title: 'Case studies',
-    badge: '1 FREE',
-    sub: 'Real promotions, real negotiations, told by the women who ran them. One is open to every member.',
+    kicker: 'LEP women',
+    sub: 'Their problem, their move, their result. Guess the move before you turn the page.',
   },
   Events: {
     title: 'Events',
-    badge: 'OPEN TO ALL',
+    kicker: 'Open to all',
     sub: 'Chapter meetups, open sessions and your cohort dates — all in one place.',
   },
 };
-
-function RegisteredHead({ chip }) {
-  const copy = REG_HEAD[chip] || REG_HEAD['For you'];
-  return (
-    <>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-        <ILText
-          role="display"
-          color={G.ink}
-          style={{ flexShrink: 1, fontFamily: IL_FONTS.display, fontSize: 32, lineHeight: 38 }}
-        >
-          {copy.title}
-        </ILText>
-        <View
-          style={{
-            marginLeft: 8,
-            backgroundColor: G.mutedFill,
-            borderRadius: 999,
-            paddingHorizontal: 10,
-            paddingVertical: 5,
-          }}
-        >
-          <ILText role="eyebrow" color={G.ink} style={[af, { fontSize: 9, letterSpacing: 0.8 }]}>
-            {copy.badge}
-          </ILText>
-        </View>
-      </View>
-      <ILText role="body" color={G.meta} style={{ marginTop: 8, fontSize: 14, lineHeight: 20 }}>
-        {copy.sub}
-      </ILText>
-    </>
-  );
-}
 
 function ForYouPane({ enrolled, onEnroll, onTicket, onPractice, onWatch }) {
   const { profile, user } = useAuth();
@@ -288,70 +231,26 @@ function ForYouPane({ enrolled, onEnroll, onTicket, onPractice, onWatch }) {
         </ILText>
       </Pressable>
 
-      <View style={{ marginTop: 26 }}>
-        <SectionHead title="Continue watching" accent={`${LEARN_CONTINUE.length} open`} />
-      </View>
-      <OneByOneRail
-        items={LEARN_CONTINUE}
-        keyOf={(item) => item.title}
-        inset={20}
-        style={{ marginTop: 12 }}
-        renderItem={(item, { width }) => (
-            <ContinueCard
-              item={item}
-              width={width}
-              onPress={() => (item.open ? openWatch(item) : onEnroll?.())}
-            />
-        )}
+      <CoverCurve
+        title="Continue watching"
+        items={LEARN_CONTINUE.map((c) => ({
+          ...c,
+          key: c.title,
+          locked: !c.open,
+          line: c.open ? [c.who, videoLength(c.assetKey)].filter(Boolean).join(', ') : 'Opens when you enroll',
+        }))}
+        onOpen={(c) => (c.open ? openWatch(c) : onEnroll?.())}
+        style={{ marginTop: 28 }}
       />
 
-      <View style={{ marginTop: 26 }}>
-        <SectionHead title="Fresh this month" accent="View all" />
+      <View style={{ marginTop: 30 }}>
+        <SectionHead title="Fresh this month" />
       </View>
-      <WhiteCard style={{ marginTop: 12, borderRadius: 22, overflow: 'hidden' }}>
-        {LEARN_FRESH.map((item, i) => (
-          <Pressable
-            key={item.title}
-            onPress={() => (item.open ? openWatch(item) : onEnroll?.())}
-            style={{
-              paddingHorizontal: 14,
-              paddingVertical: 14,
-              flexDirection: 'row',
-              alignItems: 'center',
-              borderTopWidth: i ? 1 : 0,
-              borderTopColor: G.line,
-            }}
-          >
-            {item.img ? (
-              <View style={{ width: 72, height: 40, borderRadius: 10, overflow: 'hidden', backgroundColor: G.dark }}>
-                <CoverThumb source={item.img} />
-              </View>
-            ) : (
-              <View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: item.open ? G.pink : G.mutedFill,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <MaterialIcons name={item.open ? 'play-arrow' : 'lock'} size={18} color={item.open ? G.cta : G.meta} />
-              </View>
-            )}
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <ILText role="label" color={G.ink} numberOfLines={1}>
-                {item.title}
-              </ILText>
-              <ILText role="bodySm" color={item.open ? G.meta : G.cta} style={{ marginTop: 3, fontSize: 12 }}>
-                {item.meta}
-              </ILText>
-            </View>
-            <MaterialIcons name={item.open ? 'bookmark-border' : 'lock'} size={16} color={G.meta} />
-          </Pressable>
-        ))}
-      </WhiteCard>
+      <SpeakerStrips
+        items={LEARN_FRESH.map((c) => ({ ...c, locked: !c.open, time: videoLength(c.assetKey) }))}
+        onOpen={(c) => (c.open ? openWatch(c) : onEnroll?.())}
+        style={{ marginTop: 14 }}
+      />
 
       <View style={{ marginTop: 26 }}>
         <SectionHead title="Upcoming events near you" />
@@ -378,84 +277,6 @@ function ForYouPane({ enrolled, onEnroll, onTicket, onPractice, onWatch }) {
 
       {!enrolled ? <UnlockCard onEnroll={onEnroll} /> : null}
     </>
-  );
-}
-
-/** `width` set (inside OneByOneRail): fills that width with a 16:9 thumb; unset: the old 240-wide card. */
-function ContinueCard({ item, onPress, width }) {
-  const showProgress = item.open && Number(item.pct) > 0;
-  return (
-    <WhiteCard
-      onPress={onPress}
-      style={{
-        ...(width ? null : { width: 240, marginRight: 12 }),
-        borderRadius: 22,
-        overflow: 'hidden',
-        padding: 0,
-        opacity: item.open ? 1 : 0.72,
-      }}
-    >
-      <View style={{ width: '100%', height: width ? Math.round((width * 9) / 16) : 135, backgroundColor: G.dark }}>
-        {item.img ? <CoverThumb source={item.img} height="100%" play={!item.open ? false : true} /> : null}
-        {!item.open ? (
-          <View
-            style={{
-              position: 'absolute',
-              right: 10,
-              top: 10,
-              width: 28,
-              height: 28,
-              borderRadius: 14,
-              backgroundColor: 'rgba(0,0,0,0.45)',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <MaterialIcons name="lock" size={14} color="#FFFFFF" />
-          </View>
-        ) : null}
-      </View>
-      <View style={{ padding: 14, minHeight: 128, justifyContent: 'space-between' }}>
-        <View>
-          <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]} numberOfLines={1}>
-            {item.tag}
-          </ILText>
-          <ILText
-            role="title"
-            color={G.ink}
-            numberOfLines={2}
-            style={{
-              marginTop: 6,
-              fontFamily: IL_FONTS.display,
-              fontSize: 17,
-              lineHeight: 22,
-              height: 44,
-            }}
-          >
-            {item.title}
-          </ILText>
-        </View>
-        {showProgress ? (
-          <View>
-            <View style={{ height: 4, backgroundColor: G.mutedFill, borderRadius: 2, overflow: 'hidden' }}>
-              <View style={{ width: `${item.pct}%`, height: 4, backgroundColor: G.cta, borderRadius: 2 }} />
-            </View>
-            <View style={{ marginTop: 10, flexDirection: 'row', justifyContent: 'space-between' }}>
-              <ILText role="bodySm" color={G.meta} style={{ fontSize: 12 }}>
-                {item.pct}% completed
-              </ILText>
-              <ILText role="label" color={G.cta} style={{ fontSize: 12 }}>
-                {item.cta}
-              </ILText>
-            </View>
-          </View>
-        ) : (
-          <ILText role="label" color={item.open ? G.cta : G.meta} style={{ fontSize: 12 }}>
-            {item.cta || (item.open ? 'Watch →' : 'Unlocks on enrollment')}
-          </ILText>
-        )}
-      </View>
-    </WhiteCard>
   );
 }
 
@@ -498,226 +319,46 @@ function GateCard({ title, body, onPress }) {
   );
 }
 
-function WhyCard({ title, body, foot }) {
-  return (
-    <>
-      <View style={{ marginTop: 26 }}>
-        <SectionHead title={title} />
-      </View>
-      <WhiteCard style={{ marginTop: 12, borderRadius: 20, padding: 18, borderLeftWidth: 3, borderLeftColor: G.cta }}>
-        <ILText role="body" color={G.ink} style={{ fontSize: 15, lineHeight: 22 }}>
-          {body}
-        </ILText>
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 10, fontSize: 13 }}>
-          {foot}
-        </ILText>
-      </WhiteCard>
-    </>
-  );
-}
-
-function NumberRow({ item, locked, onPress }) {
-  return (
-    <WhiteCard
-      onPress={onPress}
-      style={{
-        marginTop: 10,
-        borderRadius: 18,
-        padding: 14,
-        flexDirection: 'row',
-        alignItems: 'center',
-        opacity: locked ? 0.72 : 1,
-      }}
-    >
-      <View
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 12,
-          backgroundColor: locked ? G.mutedFill : G.pink,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <ILText role="label" color={locked ? G.ink : G.cta} style={{ fontSize: 13 }}>
-          {item.n}
-        </ILText>
-      </View>
-      <View style={{ flex: 1, marginLeft: 12, marginRight: 8 }}>
-        <ILText role="label" color={G.ink} numberOfLines={1} style={{ fontSize: 15 }}>
-          {item.title}
-        </ILText>
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 13 }}>
-          {item.min} · {item.track}
-        </ILText>
-      </View>
-      {locked ? (
-        <MaterialIcons name="lock-outline" size={16} color={G.meta} />
-      ) : (
-        <ILText role="label" color={G.cta} style={{ fontSize: 13 }}>
-          {item.state}
-        </ILText>
-      )}
-    </WhiteCard>
-  );
-}
-
 function PrinciplesPane({ onEnroll, onPractice }) {
   return (
     <>
-      <WhiteCard style={{ marginTop: 18, borderRadius: 22, padding: 18 }}>
-        <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
-          FOUNDATION TRACK
-        </ILText>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 8 }}>
-          <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}>
-            0 principles absorbed
-          </ILText>
-          <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.display, fontSize: 24, lineHeight: 28 }}>
-            0%
-          </ILText>
-        </View>
-        <View style={{ marginTop: 12, height: 4, backgroundColor: G.mutedFill, borderRadius: 2 }}>
-          <View style={{ width: '0%', height: 4, backgroundColor: G.cta, borderRadius: 2 }} />
-        </View>
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 10, fontSize: 13, lineHeight: 18 }}>
-          Watch the open principles below. Progress counts as you complete them.
-        </ILText>
-      </WhiteCard>
-
-      <View style={{ marginTop: 26 }}>
-        <SectionHead title="Open to you" accent="Preview" />
-      </View>
-      {PRINCIPLES_OPEN.map((p) => (
-        <NumberRow
-          key={p.n}
-          item={p}
-          onPress={() => onPractice?.('lep', 'lep-principle', { principleN: Number(p.n) })}
-        />
-      ))}
-
-      <View style={{ marginTop: 26 }}>
-        <SectionHead title="Locked until enrollment" accent="23 principles" />
-      </View>
-      {PRINCIPLES_LOCKED.map((p) => (
-        <NumberRow key={p.n} item={p} locked />
-      ))}
-      <View
-        style={{
-          marginTop: 10,
-          borderRadius: 18,
-          borderWidth: 1,
-          borderStyle: 'dashed',
-          borderColor: G.line,
-          paddingVertical: 14,
-          paddingHorizontal: 16,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <MaterialIcons name="more-horiz" size={18} color={G.meta} />
-        <ILText role="label" color={G.ink} style={{ marginLeft: 10, fontSize: 14 }}>
-          19 more principles across Influence & Command
-        </ILText>
-      </View>
-
+      <PrincipleSky
+        open={PRINCIPLES_OPEN.length}
+        onOpen={(n) => onPractice?.('lep', 'lep-principle', { principleN: n })}
+        onEnroll={onEnroll}
+        style={{ marginTop: 18 }}
+      />
       <GateCard
-        title="Open all 27 Principles"
-        body="Plus private cohort triads and the Thursday Circles."
+        title="Light all 27 stars"
+        body="The first four are open now. The rest open with your enrollment."
         onPress={onEnroll}
       />
     </>
   );
 }
 
-function CasesPane({ onEnroll, onWatch }) {
-  const featured = CASES_ENR.find((c) => c.featured);
-  const locked = CASES_ENR.filter((c) => !c.featured).map((c) => ({
-    tag: c.tag,
-    title: c.title,
-    meta: `${c.who} · cohort only`,
-  }));
+/** LEP women's own stories as case files; their C-suite talks stay on Engage and For you. */
+function CasesPane({ enrolled, onEnroll, nav }) {
+  const { profile } = useAuth();
+  const { openBm100HomeOrDetail } = useProgramRoutes();
+  const hasBoard = programsOnProfile(profile).some((p) => p.id === '100bm');
   return (
     <>
-      <Pressable
-        onPress={() =>
-          featured &&
-          onWatch?.({
-            assetKey: featured.assetKey,
-            title: featured.title,
-            sub: `${featured.who} · Cybersecurity`,
-          })
-        }
-        style={{ marginTop: 18, borderRadius: 24, overflow: 'hidden', backgroundColor: G.dark }}
-      >
-        <View style={{ aspectRatio: 16 / 9 }}>
-          <CoverThumb source={COVER.priyanka} play time="31 mins" />
-        </View>
-      </Pressable>
-      <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center' }}>
-        <View style={{ backgroundColor: G.cta, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-          <ILText role="eyebrow" color="#FFFFFF" style={[af, { fontSize: 9 }]}>
-            FREE PREVIEW
-          </ILText>
-        </View>
-        <ILText role="bodySm" color={G.meta} style={{ marginLeft: 10, fontSize: 13 }}>
-          Priyanka Sunder · Cybersecurity
-        </ILText>
-      </View>
-
-      <View style={{ marginTop: 26 }}>
-        <SectionHead title="Locked until enrollment" accent="8 case studies" />
-      </View>
-      <OneByOneRail
-        items={locked}
-        keyOf={(c) => c.title}
-        inset={20}
-        style={{ marginTop: 12 }}
-        renderItem={(c) => (
-            <WhiteCard style={{ borderRadius: 20, padding: 12 }}>
-              <View
-                style={{
-                  aspectRatio: 16 / 9,
-                  borderRadius: 14,
-                  backgroundColor: G.mutedFill,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <MaterialIcons name="lock-outline" size={18} color={G.meta} />
-                <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 11 }}>
-                  Cohort only
-                </ILText>
-              </View>
-              <ILText role="eyebrow" color={G.meta} style={[af, { marginTop: 12, fontSize: 10 }]}>
-                {c.tag}
-              </ILText>
-              <ILText role="label" color={G.ink} style={{ marginTop: 4, fontSize: 15 }} numberOfLines={2}>
-                {c.title}
-              </ILText>
-              <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 12 }} numberOfLines={1}>
-                {c.meta}
-              </ILText>
-            </WhiteCard>
-        )}
-      />
-
-      <WhyCard
-        title="Why cases stay inside the cohort"
-        body="Every case names the company, the numbers and the conversation that turned it. The women who told them agreed to one room only — the cohort."
-        foot="Confidential · not downloadable"
-      />
-      <GateCard
-        title="Open all 8 case studies"
-        body="Named companies, real numbers, the full transcript of each turn."
-        onPress={onEnroll}
-      />
+      <CaseFile style={{ marginTop: 18 }} />
+      {!enrolled ? (
+        <GateCard
+          title="Make your own move"
+          body="These eight women did it with LEP. Complete your enrollment to begin yours."
+          onPress={onEnroll}
+        />
+      ) : hasBoard ? null : (
+        <BoardBridge onWoman={(w) => nav.goStories(w.id, 'p:100bm')} onOpen={openBm100HomeOrDetail} style={{ marginTop: 36 }} />
+      )}
     </>
   );
 }
 
 const EVENT_CITIES = ['All', 'Bengaluru', 'Mumbai', 'Pune', 'Delhi NCR', 'Hyderabad'];
-const MON_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 function cityMatches(eventCity, filterCity) {
   if (!filterCity || filterCity === 'All') return true;
@@ -739,160 +380,20 @@ function filterArmyEventsForCity(upcoming, city) {
   });
 }
 
-function cityEmptyLabel(city) {
-  return city && city !== 'All'
-    ? `No ${city} meetups on the calendar yet. Online sessions are under All.`
-    : 'Upcoming Army events load from the Iron Lady calendar.';
-}
-
 function openArmyEventCal(event) {
   addToCalendar(armyEventCalendarUrl(event));
 }
 
-function ArmyEventRows({ events, onOpenEvent, emptyLabel = 'Upcoming Army events load from the Iron Lady calendar.' }) {
-  if (!events.length) {
-    return (
-      <ILText role="bodySm" color={G.meta} style={{ marginTop: 12, fontSize: 13, lineHeight: 18 }}>
-        {emptyLabel}
-      </ILText>
-    );
-  }
-  return events.map((e) => {
-    const day = String(Number(e.dateIso.slice(8, 10)));
-    const mon = MON_SHORT[Number(e.dateIso.slice(5, 7)) - 1];
-    const hi = Boolean(e.highlight);
-    return (
-      <WhiteCard
-        key={e.id}
-        onPress={() => {
-          if (onOpenEvent && e.mode === 'offline') onOpenEvent(e);
-          else openArmyEventCal(e);
-        }}
-        style={{
-          marginTop: 10,
-          borderRadius: 18,
-          padding: 14,
-          flexDirection: 'row',
-          alignItems: 'center',
-          borderWidth: hi ? 1.5 : 0,
-          borderColor: hi ? G.cta : 'transparent',
-          backgroundColor: hi ? G.pink : G.white,
-        }}
-      >
-        <View
-          style={{
-            width: 48,
-            height: 52,
-            borderRadius: 12,
-            backgroundColor: hi ? G.cta : G.pink,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <ILText role="eyebrow" color={hi ? '#FFFFFF' : G.cta} style={[af, { fontSize: 9 }]}>
-            {hi ? '★' : mon}
-          </ILText>
-          <ILText
-            role="title"
-            color={hi ? '#FFFFFF' : G.ink}
-            style={{ fontFamily: IL_FONTS.display, fontSize: 17, lineHeight: 20 }}
-          >
-            {day}
-          </ILText>
-        </View>
-        <View style={{ flex: 1, marginLeft: 12, marginRight: 8 }}>
-          {hi ? (
-            <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 9, marginBottom: 2 }]}>
-              SPOTLIGHT
-            </ILText>
-          ) : null}
-          <ILText role="label" color={G.ink} numberOfLines={2} style={{ fontSize: 15 }}>
-            {e.title}
-          </ILText>
-          <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 13 }} numberOfLines={2}>
-            {e.meta}
-          </ILText>
-        </View>
-        <CalendarIconButton event={e} color={G.cta} />
-      </WhiteCard>
-    );
-  });
-}
-
 function EventsPane({ onEnroll, onTicket }) {
-  const [city, setCity] = useState('All');
-  const { upcoming } = useArmyEventCalendar();
-  const openEvents = useMemo(() => filterArmyEventsForCity(upcoming, city).slice(0, 20), [upcoming, city]);
-
+  const { upcoming, loading } = useArmyEventCalendar();
   return (
     <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
-        <View style={{ flexDirection: 'row' }}>
-          {EVENT_CITIES.map((c) => (
-            <Pressable
-              key={c}
-              onPress={() => setCity(c)}
-              style={{
-                marginRight: 8,
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-                borderRadius: 999,
-                backgroundColor: c === city ? G.dark : G.white,
-                borderWidth: 1,
-                borderColor: c === city ? G.dark : G.line,
-              }}
-            >
-              <ILText role="label" color={c === city ? '#FFFFFF' : G.ink} style={{ fontSize: 13 }}>
-                {c}
-              </ILText>
-            </Pressable>
-          ))}
-        </View>
-      </ScrollView>
-
-      <View style={{ marginTop: 22 }}>
-        <SectionHead title="Open to every member" accent={`${openEvents.length} upcoming`} />
-      </View>
-      <ArmyEventRows events={openEvents} onOpenEvent={onTicket} emptyLabel={cityEmptyLabel(city)} />
-
-      <View style={{ marginTop: 26 }}>
-        <SectionHead title="Cohort rooms" accent="After enrollment" />
-      </View>
-      {LEARN_EVENTS_LOCKED.map((e) => (
-        <WhiteCard
-          key={e.title}
-          onPress={onTicket}
-          style={{
-            marginTop: 10,
-            borderRadius: 18,
-            padding: 14,
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          <View
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              backgroundColor: G.pink,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <MaterialIcons name={e.icon} size={18} color={G.cta} />
-          </View>
-          <View style={{ flex: 1, marginLeft: 12, marginRight: 8 }}>
-            <ILText role="label" color={G.ink} style={{ fontSize: 15 }}>
-              {e.title}
-            </ILText>
-            <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 13 }}>
-              {e.meta}
-            </ILText>
-          </View>
-          <MaterialIcons name="chevron-right" size={18} color={G.meta} />
-        </WhiteCard>
-      ))}
+      <EventRoad events={upcoming} loading={loading} cities={EVENT_CITIES} forCity={filterArmyEventsForCity} onMeet={onTicket} onCalendar={openArmyEventCal} style={{ marginTop: 18 }} />
+      <GateCard
+        title="Your own batch has dates too"
+        body="Day 1, Day 2 and the Thursday Community Circle open with your enrollment."
+        onPress={onEnroll}
+      />
     </>
   );
 }
@@ -968,87 +469,21 @@ function EnrolledForYou({ onTicket, onWatch, onSeeAll, onChapterHub }) {
           <View style={{ aspectRatio: 16 / 9, backgroundColor: G.dark }}>
             <CoverThumb source={featured?.img || COVER.priyanka} height="100%" />
           </View>
-          <EpisodeFoot size="lg" lead={headline} meta={episodeMeta(featured?.time, 'case study')} />
+          <EpisodeFoot size="lg" lead={headline} meta={episodeMeta(featured?.time, 'talk')} />
         </WhiteCard>
       </Pressable>
 
-      <View style={{ marginTop: 26 }}>
-        <SectionHead title="Up next for you" />
-      </View>
-      <OneByOneRail
-        items={continueRows}
-        keyOf={(item) => item.title}
-        inset={20}
-        style={{ marginTop: 12 }}
-        renderItem={(item) => (
-            <Pressable
-              onPress={() => openWatch(item)}
-              accessibilityRole="button"
-              accessibilityLabel={`Play ${item.title}, ${item.who}`}
-            >
-              <WhiteCard style={{ borderRadius: 22, overflow: 'hidden' }}>
-                <View style={{ aspectRatio: 16 / 9, backgroundColor: G.dark }}>
-                  <CoverThumb source={item.img} />
-                </View>
-                <EpisodeFoot
-                  lead={item.fn ? `For women in ${item.fn}` : learnFieldFromWho(item.who)}
-                  meta={episodeMeta(item.time, 'case study')}
-                />
-              </WhiteCard>
-            </Pressable>
-        )}
+      <CoverCurve
+        title="Up next for you"
+        items={continueRows.map((c) => ({ ...c, key: c.title, line: [c.who, c.time].filter(Boolean).join(', ') }))}
+        onOpen={openWatch}
+        style={{ marginTop: 28 }}
       />
 
-      <View style={{ marginTop: 26 }}>
+      <View style={{ marginTop: 30 }}>
         <SectionHead title="Fresh this month" accent="View all" onAccent={onSeeAll} />
       </View>
-      <WhiteCard style={{ marginTop: 12, borderRadius: 22, overflow: 'hidden' }}>
-        {LEARN_FRESH_ENR.map((item, i) => (
-          <Pressable
-            key={item.title}
-            accessibilityRole="button"
-            onPress={() => item.assetKey && onWatch?.({ assetKey: item.assetKey, title: item.title, sub: item.meta })}
-            style={{
-              paddingHorizontal: 14,
-              paddingVertical: 14,
-              flexDirection: 'row',
-              alignItems: 'center',
-              borderTopWidth: i ? 1 : 0,
-              borderTopColor: G.line,
-            }}
-          >
-            <View style={{ width: 72, height: 40, borderRadius: 10, overflow: 'hidden', backgroundColor: G.dark }}>
-              <CoverThumb source={item.img} />
-            </View>
-            <View style={{ flex: 1, marginLeft: 12 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                {item.neu ? (
-                  <View style={{ backgroundColor: G.pink, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, marginRight: 6 }}>
-                    <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 8 }]}>
-                      NEW
-                    </ILText>
-                  </View>
-                ) : null}
-                <ILText role="bodySm" color={G.meta} style={{ fontSize: 11 }}>
-                  {item.time}
-                </ILText>
-              </View>
-              <ILText role="label" color={G.ink} numberOfLines={1} style={{ marginTop: 4 }}>
-                {item.title}
-              </ILText>
-              <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 12 }} numberOfLines={1}>
-                {item.meta}
-              </ILText>
-              {i === 0 ? (
-                <ILText role="eyebrow" color={G.cta} style={[af, { marginTop: 4, fontSize: 8 }]}>
-                  {LEARN_FRESH_SHELF}
-                </ILText>
-              ) : null}
-            </View>
-            <MaterialIcons name="play-circle-outline" size={20} color={G.cta} />
-          </Pressable>
-        ))}
-      </WhiteCard>
+      <SpeakerStrips items={LEARN_FRESH_ENR.map((c) => ({ ...c, who: c.meta }))} onOpen={openWatch} style={{ marginTop: 14 }} />
 
       <View style={{ marginTop: 26, flexDirection: 'row', alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
@@ -1092,48 +527,33 @@ function EnrolledForYou({ onTicket, onWatch, onSeeAll, onChapterHub }) {
   );
 }
 
-function EnrolledHead({ chip }) {
-  const copy = {
-    Principles: {
-      kicker: 'FULL ACCESS',
-      title: 'The 27 Principles',
-      sub: 'Three tracks, nine principles each. Foundation is behind you — Influence runs alongside Day 1.',
-    },
-    'Case studies': {
-      kicker: `${CASES_ENR.length} OPEN TO YOU`,
-      title: 'Case studies',
-      sub: 'Named companies, real numbers, the conversation that turned it. Confidential to your cohort.',
-    },
-    Events: {
-      kicker: 'FULL ACCESS',
-      title: 'Events',
-      sub: 'Your cohort dates, the Thursday Circle, and every chapter meetup near you.',
-    },
-    'Community stories': {
-      kicker: 'FROM THE IRON LADY ARMY',
-      title: 'Community stories',
-      sub: 'Short, unpolished, told by women one or two steps ahead of where you are now.',
-    },
-  }[chip];
-  if (!copy) return null;
-  return (
-    <View style={{ marginTop: 4 }}>
-      <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10, letterSpacing: 1.2 }]}>
-        {copy.kicker}
-      </ILText>
-      <ILText
-        role="display"
-        color={G.ink}
-        style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 32, lineHeight: 38 }}
-      >
-        {copy.title}
-      </ILText>
-      <ILText role="body" color={G.meta} style={{ marginTop: 8, fontSize: 14, lineHeight: 20 }}>
-        {copy.sub}
-      </ILText>
-    </View>
-  );
-}
+const ENR_HEAD = {
+  'For you': {
+    kicker: 'Learn',
+    title: 'Your library',
+    sub: 'Principles, case studies and stories, picked for you.',
+  },
+  Principles: {
+    kicker: 'Full access',
+    title: 'The 27 Principles',
+    sub: '27 stars to steer by. One a day: watch it, then say it in your own words.',
+  },
+  'Case studies': {
+    kicker: 'LEP women',
+    title: 'Case studies',
+    sub: 'Their problem, their move, their result. Guess the move before you turn the page.',
+  },
+  Events: {
+    kicker: 'Full access',
+    title: 'Events',
+    sub: 'Every session and chapter meetup on the road ahead.',
+  },
+  'Community stories': {
+    kicker: 'From the Iron Lady Army',
+    title: 'Community stories',
+    sub: 'Short, unpolished, told by women one or two steps ahead of where you are now.',
+  },
+};
 
 function NextCard({ kicker, title, body, cta, onPress }) {
   return (
@@ -1170,39 +590,13 @@ function NextCard({ kicker, title, body, cta, onPress }) {
 }
 
 function PrinciplesEnrolled({ onPrinciple, onWatch }) {
-  const openPrinciple = (n) => {
-    if (typeof onPrinciple === 'function') onPrinciple(Number(n));
-  };
   // Today's principle — the same one as Home's "Take a moment" card.
   const { profile } = useAuth();
   const todayN = todayPrincipleNumber(practiceTodayIso(), resolveLepDay1Iso(profile, null));
-  const todayName = LEP_PRINCIPLE_TITLES[todayN] || '';
-  const groups = [
-    { label: '01–09', items: PRINCIPLES_FOUND_ENR },
-    { label: '10–18', items: PRINCIPLES_INFLUENCE_ENR },
-    { label: '19–27', items: PRINCIPLES_COMMAND_ENR },
-  ];
-
-  // No progress score here: the app does not record which principles she has revised, so the
-  // old "9 of 27 complete · 33%" and "Foundation closed on 12 Sep" were made up.
   return (
     <>
-      <WhiteCard style={{ marginTop: 18, borderRadius: 22, padding: 16, backgroundColor: G.dark }}>
-        <ILText role="eyebrow" color="#F2C14E" style={[af, { fontSize: 10, letterSpacing: 2 }]}>
-          27 STARS TO STEER BY
-        </ILText>
-        <ILText role="title" color="#FFFFFF" style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 28 }}>
-          The 27 IL Principles
-        </ILText>
-        <ILText role="bodySm" color="rgba(255,255,255,0.75)" style={{ marginTop: 6, fontSize: 13, lineHeight: 19 }}>
-          One a day: watch it, then say it in your own words. Tap any principle to revise it.
-        </ILText>
-      </WhiteCard>
-
+      <PrincipleSky today={todayN} onOpen={(n) => onPrinciple?.(n)} style={{ marginTop: 18 }} />
       <View style={{ marginTop: 18 }}>
-        <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10 }]}>
-          LEP SESSION FILMS
-        </ILText>
         <Pressable
           onPress={() =>
             onWatch?.({
@@ -1222,331 +616,23 @@ function PrinciplesEnrolled({ onPrinciple, onWatch }) {
                 Time Management Strategies (ERRC)
               </ILText>
               <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 12 }}>
-                Pairs with Principle 24 · ERRC and 3T
+                Session film for principle 24
               </ILText>
             </View>
             <MaterialIcons name="chevron-right" size={20} color={G.meta} />
           </WhiteCard>
         </Pressable>
       </View>
-
-      {groups.map((g) => (
-        <View key={g.label}>
-          <ILText role="eyebrow" color={G.cta} style={[af, { marginTop: 22, fontSize: 10, textAlign: 'center' }]}>
-            {g.label}
-          </ILText>
-          {g.items.map((p) => {
-            const today = Number(p.n) === todayN;
-            return (
-              <WhiteCard
-                key={p.n}
-                onPress={() => openPrinciple(p.n)}
-                style={{ marginTop: 10, borderRadius: 22, padding: 16, flexDirection: 'row', alignItems: 'center', borderWidth: today ? 1.5 : 0, borderColor: G.cta }}
-              >
-                <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: today ? G.cta : G.mutedFill, alignItems: 'center', justifyContent: 'center' }}>
-                  <ILText role="label" color={today ? '#FFFFFF' : G.ink} style={{ fontSize: 12 }}>
-                    {p.n}
-                  </ILText>
-                </View>
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <ILText role="label" color={G.ink} numberOfLines={2}>
-                    {p.title}
-                  </ILText>
-                  <ILText role="bodySm" color={today ? G.cta : G.meta} style={{ marginTop: 2, fontSize: 12 }}>
-                    {today ? "Today's principle" : p.min}
-                  </ILText>
-                </View>
-                <MaterialIcons name="chevron-right" size={20} color={G.meta} />
-              </WhiteCard>
-            );
-          })}
-        </View>
-      ))}
-
-      <NextCard
-        kicker="TODAY'S PRINCIPLE"
-        title={`Principle ${String(todayN).padStart(2, '0')} · ${todayName}`}
-        body="Watch the segment, then revise it out loud — same flow as Today’s practice on Home."
-        cta="Revise it now →"
-        onPress={() => openPrinciple(todayN)}
-      />
       <View style={{ height: 12 }} />
     </>
   );
 }
 
-function CasesEnrolled({ onShareReflection, onWatch, onSeeAll }) {
-  // Every case card plays its own C-suite video (the cards had no tap at all).
-  const play = (c) => c?.assetKey && onWatch?.({ assetKey: c.assetKey, title: c.title, sub: c.who });
-  const [fn, setFn] = useState('Technology');
-  const { getTaskSubmission } = usePrograms();
-  const inspirationSaved = getTaskSubmission(PROGRAMS.LEP, LEARN_CASE_INSPIRATION_TASK_ID);
-  const list = CASES_ENR.filter((c) => c.fn === fn);
-  const feat = list.find((c) => c.featured) || list[0];
-  const more = list.filter((c) => c !== feat);
+function EventsEnrolled({ onTriad, onTicket }) {
+  const { upcoming, loading } = useArmyEventCalendar();
   return (
     <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 16 }}>
-        <View style={{ flexDirection: 'row' }}>
-          {['Technology', 'Finance', 'Marketing', 'Founder'].map((item) => (
-            <Pressable
-              key={item}
-              onPress={() => setFn(item)}
-              style={{
-                marginRight: 8,
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-                borderRadius: 999,
-                backgroundColor: fn === item ? G.dark : G.white,
-                borderWidth: 1,
-                borderColor: fn === item ? G.dark : G.line,
-              }}
-            >
-              <ILText role="label" color={fn === item ? '#FFFFFF' : G.ink} style={{ fontSize: 12 }}>
-                {item}
-              </ILText>
-            </Pressable>
-          ))}
-        </View>
-      </ScrollView>
-      <View style={{ marginTop: 20, flexDirection: 'row', alignItems: 'flex-end' }}>
-        <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 22 }}>
-          Picked for {fn}
-        </ILText>
-        <ILText role="label" color={G.cta} style={{ fontSize: 12 }}>
-          {list.length} cases
-        </ILText>
-      </View>
-      {feat ? (
-        <Pressable onPress={() => play(feat)} accessibilityRole="button" accessibilityLabel={`Play ${feat.title}, ${feat.who}`}>
-          <WhiteCard style={{ marginTop: 12, borderRadius: 24, overflow: 'hidden' }}>
-            <View style={{ aspectRatio: 16 / 9, backgroundColor: G.dark }}>
-              <CoverThumb source={feat.img} />
-            </View>
-            <EpisodeFoot size="lg" lead={`For women in ${feat.fn || fn}`} meta={episodeMeta(feat.time, 'case study')} />
-          </WhiteCard>
-        </Pressable>
-      ) : null}
-      <View style={{ marginTop: 22, flexDirection: 'row', alignItems: 'flex-end' }}>
-        <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 22 }}>
-          More in your track
-        </ILText>
-        <Pressable onPress={onSeeAll} accessibilityRole="button" hitSlop={10}>
-          <ILText role="label" color={G.cta} style={{ fontSize: 12 }}>
-            See all
-          </ILText>
-        </Pressable>
-      </View>
-      <OneByOneRail
-        items={more}
-        keyOf={(item) => item.title}
-        inset={20}
-        style={{ marginTop: 12 }}
-        renderItem={(item) => (
-            <WhiteCard style={{ borderRadius: 20, overflow: 'hidden' }} onPress={() => play(item)}>
-              <View style={{ aspectRatio: 16 / 9 }}>
-                <CoverThumb source={item.img} />
-              </View>
-              <EpisodeFoot lead={`For women in ${item.fn || fn}`} meta={episodeMeta(item.time, 'case study')} />
-            </WhiteCard>
-        )}
-      />
-      <WhiteCard style={{ marginTop: 16, borderRadius: 22, padding: 16, borderLeftWidth: 3, borderLeftColor: G.cta }}>
-        <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
-          HOUSE RULE
-        </ILText>
-        <ILText role="body" color={G.body} style={{ marginTop: 8, fontSize: 14, lineHeight: 20 }}>
-          Each of these names a company and a number. They stay inside the cohort — no downloads, no forwarding.
-        </ILText>
-      </WhiteCard>
-      {/* The "Tell us what inspires you" card saved into the Week 1 Engagement Form, which was
-          removed from the programme (25 Nov 2026), so the card went with it. */}
-    </>
-  );
-}
-
-function EventsEnrolled({ onCal, onTriad, onTicket }) {
-  const [city, setCity] = useState('All');
-  const { upcoming, featured, highlights } = useArmyEventCalendar();
-  const armyEvents = useMemo(() => filterArmyEventsForCity(upcoming, city).slice(0, 20), [upcoming, city]);
-  // The featured card is often the next spotlight itself: never show the same event twice.
-  const spotlight = highlights.filter((ev) => ev.id !== featured?.id).slice(0, 2);
-
-  return (
-    <>
-      {featured ? (
-        <View style={{ marginTop: 18, backgroundColor: G.dark, borderRadius: 28, padding: 18 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View
-              style={{
-                backgroundColor: G.cta,
-                borderRadius: 999,
-                paddingHorizontal: 10,
-                paddingVertical: 5,
-                flexDirection: 'row',
-                alignItems: 'center',
-              }}
-            >
-              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF', marginRight: 6 }} />
-              <ILText role="eyebrow" color="#FFFFFF" style={[af, { fontSize: 9 }]} numberOfLines={1}>
-                {featured.eyebrow}
-              </ILText>
-            </View>
-            {armyEventModeLabel(featured) ? (
-              <ILText role="bodySm" color="rgba(255,255,255,0.65)" style={{ fontSize: 12 }}>
-                {armyEventModeLabel(featured)}
-              </ILText>
-            ) : null}
-          </View>
-          <ILText
-            role="display"
-            color="#FFFFFF"
-            style={{ marginTop: 16, fontFamily: IL_FONTS.display, fontSize: 26, lineHeight: 32 }}
-          >
-            {featured.title}
-          </ILText>
-          <ILText role="body" color="rgba(255,255,255,0.72)" style={{ marginTop: 8, fontSize: 14 }}>
-            {featured.whenLabel}
-          </ILText>
-          <Pressable
-            onPress={() => openArmyEventCal(featured)}
-            style={{
-              marginTop: 16,
-              backgroundColor: G.cta,
-              borderRadius: 999,
-              paddingVertical: 14,
-              alignItems: 'center',
-            }}
-          >
-            <ILText role="label" color="#FFFFFF">
-              Add to calendar
-            </ILText>
-          </Pressable>
-        </View>
-      ) : null}
-
-      {spotlight.map((ev) => (
-        <WhiteCard
-          key={ev.id}
-          style={{
-            marginTop: 12,
-            borderRadius: 22,
-            padding: 16,
-            borderWidth: 1.5,
-            borderColor: G.cta,
-            backgroundColor: G.pink,
-          }}
-          onPress={() => openArmyEventCal(ev)}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
-                SPOTLIGHT
-              </ILText>
-              <ILText
-                role="title"
-                color={G.ink}
-                style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}
-              >
-                {ev.title}
-              </ILText>
-              <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 13 }}>
-                {ev.whenLabel}
-              </ILText>
-            </View>
-            <CalendarIconButton event={ev} color={G.cta} />
-          </View>
-        </WhiteCard>
-      ))}
-
-      <View style={{ marginTop: 24, flexDirection: 'row', alignItems: 'flex-end' }}>
-        <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 22 }}>
-          Your cohort rooms
-        </ILText>
-        <ILText role="label" color={G.cta} style={{ fontSize: 12 }}>
-          Weekly
-        </ILText>
-      </View>
-      {EVENT_ROOMS_ENR.map((item) => (
-        <WhiteCard
-          key={`${item.day}${item.title}`}
-          style={{ marginTop: 10, borderRadius: 22, padding: 14, flexDirection: 'row', alignItems: 'center' }}
-          onPress={onTicket}
-        >
-          <View
-            style={{
-              width: 52,
-              borderRadius: 14,
-              backgroundColor: G.mutedFill,
-              alignItems: 'center',
-              paddingVertical: 8,
-            }}
-          >
-            <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 8 }]}>
-              {item.dow}
-            </ILText>
-            <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.display, fontSize: 18, lineHeight: 22 }}>
-              {item.day}
-            </ILText>
-          </View>
-          <View style={{ flex: 1, marginLeft: 12 }}>
-            <ILText role="label" color={G.ink}>
-              {item.title}
-            </ILText>
-            <ILText role="bodySm" color={G.meta} style={{ marginTop: 3, fontSize: 12 }}>
-              {item.meta}
-            </ILText>
-          </View>
-          <View
-            style={{
-              backgroundColor: item.solid ? G.cta : G.white,
-              borderWidth: 1,
-              borderColor: G.cta,
-              borderRadius: 999,
-              paddingHorizontal: 12,
-              paddingVertical: 8,
-            }}
-          >
-            <ILText role="label" color={item.solid ? '#FFFFFF' : G.cta} style={{ fontSize: 12 }}>
-              {item.cta}
-            </ILText>
-          </View>
-        </WhiteCard>
-      ))}
-
-      <View style={{ marginTop: 24, flexDirection: 'row', alignItems: 'flex-end' }}>
-        <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 22 }}>
-          Army calendar
-        </ILText>
-        <ILText role="label" color={G.cta} style={{ fontSize: 12 }}>
-          {armyEvents.length} upcoming
-        </ILText>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12 }}>
-        <View style={{ flexDirection: 'row' }}>
-          {EVENT_CITIES.map((c) => (
-            <Pressable
-              key={c}
-              onPress={() => setCity(c)}
-              style={{
-                marginRight: 8,
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-                borderRadius: 999,
-                backgroundColor: c === city ? G.dark : G.white,
-                borderWidth: 1,
-                borderColor: c === city ? G.dark : G.line,
-              }}
-            >
-              <ILText role="label" color={c === city ? '#FFFFFF' : G.ink} style={{ fontSize: 13 }}>
-                {c}
-              </ILText>
-            </Pressable>
-          ))}
-        </View>
-      </ScrollView>
-      <ArmyEventRows events={armyEvents} onOpenEvent={onTicket} emptyLabel={cityEmptyLabel(city)} />
-
+      <EventRoad events={upcoming} loading={loading} cities={EVENT_CITIES} forCity={filterArmyEventsForCity} onMeet={onTicket} onCalendar={openArmyEventCal} style={{ marginTop: 18 }} />
       <NextCard
         kicker="AFTER DAY 2"
         title="Your triad meets every Thursday for 12 weeks"
@@ -1558,87 +644,21 @@ function EventsEnrolled({ onCal, onTriad, onTicket }) {
   );
 }
 
-/** The episode behind a story card — the same entry the Engage podcast list plays. */
-function podcastWatch(story) {
-  const ep = PODCASTS.find((p) => p.title === story.title);
-  return ep ? { assetKey: ep.assetKey, title: ep.title, sub: ep.who } : null;
-}
-
-function StoriesEnrolled({ onHow, onSeeAll, onWatch }) {
-  const play = (story) => {
-    const watch = podcastWatch(story);
-    if (watch) onWatch?.(watch);
-    else onSeeAll?.();
-  };
+function StoriesEnrolled({ onHow, onSeeAll, onWatch, onWomen }) {
   return (
     <>
-      <View style={{ marginTop: 20, flexDirection: 'row', alignItems: 'flex-end' }}>
-        <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 22 }}>
-          This week
-        </ILText>
-      </View>
-      <Pressable
-        onPress={() => play(STORY_FEATURED_ENR)}
-        accessibilityRole="button"
-        accessibilityLabel={`Play ${STORY_FEATURED_ENR.title}`}
-      >
-      <WhiteCard style={{ marginTop: 12, borderRadius: 24, overflow: 'hidden' }}>
-        <View style={{ aspectRatio: 16 / 9, backgroundColor: G.dark }}>
-          <CoverThumb source={STORY_FEATURED_ENR.img} />
-          <View
-            style={{
-              position: 'absolute',
-              left: 14,
-              top: 14,
-              backgroundColor: '#1B7A4A',
-              borderRadius: 999,
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-            }}
-          >
-            <ILText role="eyebrow" color="#FFFFFF" style={[af, { fontSize: 8 }]}>
-              NEW THIS WEEK
-            </ILText>
-          </View>
-        </View>
-        <EpisodeFoot
-          size="lg"
-          lead={learnFieldFromWho(STORY_FEATURED_ENR.who)}
-          meta={episodeMeta(STORY_FEATURED_ENR.time, 'story')}
-        />
-      </WhiteCard>
-      </Pressable>
-
-      <View style={{ marginTop: 22, flexDirection: 'row', alignItems: 'flex-end' }}>
-        <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 22 }}>
-          From women in Technology
-        </ILText>
-        <Pressable onPress={onSeeAll} accessibilityRole="button" accessibilityLabel="See all podcasts" hitSlop={10}>
-          <ILText role="label" color={G.cta} style={{ fontSize: 12 }}>
-            See all
-          </ILText>
-        </Pressable>
-      </View>
-      <OneByOneRail
-        items={STORIES_FUNC_ENR}
-        keyOf={(item) => item.title}
-        inset={20}
-        style={{ marginTop: 12 }}
-        renderItem={(item) => (
-            <Pressable
-              onPress={() => play(item)}
-              accessibilityRole="button"
-              accessibilityLabel={`Play ${item.title}`}
-            >
-            <WhiteCard style={{ borderRadius: 20, overflow: 'hidden' }}>
-              <View style={{ aspectRatio: 16 / 9, backgroundColor: G.dark }}>
-                <CoverThumb source={item.img} />
-              </View>
-              <EpisodeFoot lead={learnFieldFromWho(item.who)} meta={episodeMeta(item.time, 'story')} />
-            </WhiteCard>
-            </Pressable>
-        )}
+      <ThenNow
+        women={LEP_COMMUNITY}
+        tone={G.tealMid}
+        onWatch={onWatch}
+        onAll={onWomen}
+        allLabel={`See all ${LEP_WOMEN_COUNT} LEP women`}
+        style={{ marginTop: 18 }}
       />
+      <View style={{ marginTop: 34 }}>
+        <SectionHead title="Iron Lady Speaks" accent="See all" onAccent={onSeeAll} />
+      </View>
+      <EpisodeShelf items={EPISODES} onOpen={(e) => onWatch?.({ assetKey: e.assetKey, title: e.title, sub: e.person })} style={{ marginTop: 14 }} />
 
       {/* "From your own batch" was a placeholder (fixed "3 stories", nothing to open). It returns
           when cohort stories are recorded and stored. */}

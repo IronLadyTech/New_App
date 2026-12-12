@@ -55,6 +55,7 @@ export function useLepNav() {
     goAlumniGraduationFilm: () => goIn('Home', 'AlumniGraduationFilm'),
     goAlumniCommunity: () => goIn('Home', 'AlumniCommunity'),
     goEnroll: () => goProfileScreen('PaymentEnrollment', { programId: 'lep' }),
+    goEnrollIn: (programId) => goProfileScreen('PaymentEnrollment', { programId }),
     goOrders: () => goProfileScreen('Orders'),
     goReceipt: (order) => goProfileScreen('OrderReceipt', { orderId: order?.id, order }),
     goMyProgram: (tab) =>
@@ -71,6 +72,9 @@ export function useLepNav() {
       if (names.includes('EngageMediaList')) navigation.navigate('EngageMediaList', params);
       else openInTab(navigation, 'Engage', 'EngageMediaList', params);
     },
+    /** Stories of women who did LEP (they live in the Engage stack). */
+    goStories: (startId, topic = 'p:lep') => goIn('Engage', 'LepStories', { topic, startId }),
+    goWomen: (topic = 'p:lep') => goIn('Engage', 'LepWomen', { topic }),
     goPhase: (programId, phaseId) => {
       navigateInMemberStack(navigation, 'MyProgram', 'CoursePhase', {
         programId: programId || 'lep',

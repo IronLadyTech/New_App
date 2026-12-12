@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Image, Modal, Platform, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { useEventListener } from 'expo';
@@ -54,12 +54,52 @@ function NativeVideo({ source, width, height, trackKey, onStart, onProgress, all
   );
 }
 
+/** The WebView package has no web build: in a browser the same video plays in an iframe. */
+function WebYoutube({ id, width, height, onProgress }) {
+  const frame = useRef(null);
+  const report = useRef(onProgress);
+  report.current = onProgress;
+  useEffect(() => {
+    let duration = 0;
+    const hear = (e) => {
+      if (e.source !== frame.current?.contentWindow) return;
+      let info;
+      try {
+        info = JSON.parse(e.data)?.info;
+      } catch {
+        return;
+      }
+      if (info?.duration) duration = info.duration;
+      if (info?.currentTime > 0 && duration) report.current?.(Math.min(1, info.currentTime / duration));
+    };
+    window.addEventListener('message', hear);
+    // The player only reports its time to a page that says it is listening.
+    const ask = setInterval(() => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1 }), '*'), 600);
+    return () => {
+      window.removeEventListener('message', hear);
+      clearInterval(ask);
+    };
+  }, []);
+  return React.createElement('iframe', {
+    ref: frame,
+    src: `https://www.youtube.com/embed/${id}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`,
+    title: 'Video',
+    allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture',
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    allowFullScreen: true,
+    // Her cover shows until the player has loaded.
+    style: { width, height, border: 0, background: `#000 url(https://i.ytimg.com/vi/${id}/hqdefault.jpg) center / cover` },
+  });
+}
+
 function YoutubeEmbed({ uri, width, height, onProgress, allowsFullscreenVideo = false }) {
   const id = youtubeIdFromUri(uri);
   // The page fills the WebView (100%), so it depends on the video only: a size change (rotate,
   // layout settling) no longer reloads the player from the start.
   const html = useMemo(() => (id ? youtubeEmbedHtml(id) : null), [id]);
   if (!html || !(width > 0 && height > 0)) return null;
+
+  if (Platform.OS === 'web') return <WebYoutube id={id} width={width} height={height} onProgress={onProgress} />;
 
   return (
     <WebView

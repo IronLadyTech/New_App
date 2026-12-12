@@ -11,6 +11,7 @@ import ILText from '../../components/il/ILText';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G, af } from '../../constants/guestTheme';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
+import GuestWatch from '../../components/guest/GuestWatch';
 import PracticeVideo from '../../components/program/PracticeVideo';
 import { CoverThumb, Page, WhiteCard } from '../lep/LepBits';
 import { getVideoPoster } from '../../constants/preworkThumbs';
@@ -73,6 +74,8 @@ export default function WatchScreen() {
     }
     openInTab(navigation, 'Home', 'Practice', { programId: 'lep', practiceId: meta.practiceId });
   };
+
+  if (params.guest) return <GuestWatch navigation={navigation} params={params} uri={uri} poster={poster} />;
 
   return (
     <Page>

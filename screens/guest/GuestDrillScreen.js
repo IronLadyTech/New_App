@@ -19,6 +19,8 @@ import ILText from '../../components/il/ILText';
 import { G, af } from '../../constants/guestTheme';
 import { GuestBackBar, Page, PinkDisc, RedOrb, StatNum, WhiteCard } from './GuestBits';
 import { DRILLS, DRILL_GUIDES } from './guestData';
+import { DrillProof } from '../../components/guest/MustTry';
+import MasterclassTicket from '../../components/guest/MasterclassTicket';
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
@@ -62,25 +64,25 @@ export default function GuestDrillScreen({ navigation, route }) {
             <RedOrb size={170} />
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <PinkDisc name={drill.icon} size={34} />
-              <ILText role="eyebrow" color={G.pink} style={[af, { marginLeft: 10, fontSize: 10, letterSpacing: 1.2 }]}>
+              <ILText role="eyebrow" color={G.pink} style={[af, { marginLeft: 10, fontSize: 12, letterSpacing: 0.6 }]}>
                 {guide.kicker}
               </ILText>
             </View>
             <ILText
               role="display"
               color="#FFFFFF"
-              style={{ marginTop: 16, fontFamily: IL_FONTS.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.6 }}
+              style={{ marginTop: 16, fontFamily: IL_FONTS.displayBold, fontSize: 34, lineHeight: 38, letterSpacing: -0.6 }}
             >
               {guide.title[0]}
             </ILText>
             <ILText
               role="display"
               color={G.pink}
-              style={{ fontFamily: IL_FONTS.displayItalic, fontSize: 32, lineHeight: 38, letterSpacing: -0.6 }}
+              style={{ fontFamily: IL_FONTS.displayBold, fontSize: 34, lineHeight: 38, letterSpacing: -0.6 }}
             >
               {guide.title[1]}
             </ILText>
-            <ILText role="body" color="rgba(255,255,255,0.75)" style={{ marginTop: 10, fontSize: 15, lineHeight: 22 }}>
+            <ILText role="body" color="rgba(255,255,255,0.75)" style={{ marginTop: 10, fontSize: 16, lineHeight: 22 }}>
               {guide.tagline}
             </ILText>
             <View style={{ flexDirection: 'row', marginTop: 18 }}>
@@ -97,7 +99,7 @@ export default function GuestDrillScreen({ navigation, route }) {
                 />
               ))}
             </View>
-            <ILText role="bodySm" color="rgba(255,255,255,0.6)" style={{ marginTop: 8, fontSize: 11 }}>
+            <ILText role="bodySm" color="rgba(255,255,255,0.6)" style={{ marginTop: 8, fontSize: 12 }}>
               {doneCount} of {total} done
             </ILText>
           </View>
@@ -121,6 +123,7 @@ export default function GuestDrillScreen({ navigation, route }) {
           </View>
 
           {complete ? (
+            <>
             <DoneCard
               label={guide.done}
               doneCount={doneCount}
@@ -128,6 +131,11 @@ export default function GuestDrillScreen({ navigation, route }) {
               onAgain={reset}
               onBack={() => navigation.goBack()}
             />
+            <View style={{ marginTop: 14, borderRadius: 24, backgroundColor: G.dark, padding: 18 }}>
+              <DrillProof id={drill.id} />
+            </View>
+            <MasterclassTicket from="drill" title="You just did it alone. Now do it live." style={{ marginTop: 14 }} />
+            </>
           ) : (
             <Pressable
               onPress={() => setComplete(true)}
@@ -199,19 +207,19 @@ function StepRow({ step, last, done, now, note, onNote, onTick }) {
           <ILText
             role="title"
             color={G.ink}
-            style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 17, lineHeight: 22 }}
+            style={{ flex: 1, fontFamily: IL_FONTS.displayBold, fontSize: 16, lineHeight: 22 }}
           >
             {step.t}
           </ILText>
           {now ? (
             <View style={{ backgroundColor: G.pink, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, marginLeft: 8 }}>
-              <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 9 }]}>
+              <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 12 }]}>
                 Now
               </ILText>
             </View>
           ) : null}
         </View>
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 13, lineHeight: 19 }}>
+        <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 14, lineHeight: 19 }}>
           {step.d}
         </ILText>
         {step.input ? (
@@ -230,7 +238,7 @@ function StepRow({ step, last, done, now, note, onNote, onTick }) {
               paddingHorizontal: 14,
               paddingVertical: 12,
               color: G.ink,
-              fontFamily: IL_FONTS.displayItalic,
+              fontFamily: IL_FONTS.displayBold,
               fontSize: 16,
               lineHeight: 22,
             }}
@@ -409,14 +417,14 @@ function DrillTimer({ label, secs, start, hush, onEnd, tail = false }) {
         </View>
 
         <View style={{ flex: 1, marginLeft: 14 }}>
-          <ILText role="title" color="#FFFFFF" style={{ fontFamily: IL_FONTS.display, fontSize: 18, lineHeight: 23 }}>
+          <ILText role="title" color="#FFFFFF" style={{ fontFamily: IL_FONTS.displayBold, fontSize: 18, lineHeight: 23 }}>
             {label}
           </ILText>
           <Animated.View style={{ opacity: hush && running && !final ? pulse : 1 }}>
             <ILText
               role="bodySm"
               color={ended ? '#FFFFFF' : 'rgba(248,214,212,0.9)'}
-              style={{ marginTop: 3, fontSize: 12.5, lineHeight: 17 }}
+              style={{ marginTop: 3, fontSize: 12, lineHeight: 17 }}
             >
               {status}
             </ILText>
@@ -440,7 +448,7 @@ function DrillTimer({ label, secs, start, hush, onEnd, tail = false }) {
                 size={18}
                 color={ended ? G.cta : '#FFFFFF'}
               />
-              <ILText role="label" color={ended ? G.cta : '#FFFFFF'} style={{ marginLeft: 4, fontSize: 13.5 }}>
+              <ILText role="label" color={ended ? G.cta : '#FFFFFF'} style={{ marginLeft: 4, fontSize: 14 }}>
                 {cta}
               </ILText>
             </Pressable>
@@ -490,7 +498,7 @@ function DoneCard({ label, doneCount, total, onAgain, onBack }) {
         role="title"
         color="#FFFFFF"
         align="center"
-        style={{ marginTop: 12, fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 28 }}
+        style={{ marginTop: 12, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 28 }}
       >
         {label}
       </ILText>

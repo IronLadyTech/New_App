@@ -73,7 +73,7 @@ export default function GuestChallengeCompleteScreen({ navigation, route }) {
           color="#FFFFFF"
           style={{
             marginTop: 28,
-            fontFamily: IL_FONTS.display,
+            fontFamily: IL_FONTS.displayBold,
             fontSize: 40,
             lineHeight: 46,
             letterSpacing: -0.8,

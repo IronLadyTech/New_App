@@ -12,6 +12,8 @@ import GuestChallengeBonusScreen from '../screens/guest/GuestChallengeBonusScree
 import GuestChallengeCompleteScreen from '../screens/guest/GuestChallengeCompleteScreen';
 import GuestChallengeDoneScreen from '../screens/guest/GuestChallengeDoneScreen';
 import GuestDrillScreen from '../screens/guest/GuestDrillScreen';
+import GuestStoriesScreen from '../screens/guest/GuestStoriesScreen';
+import GuestWomenScreen from '../screens/guest/GuestWomenScreen';
 import GuestTabBar from '../components/il/GuestTabBar';
 import { useGuestTracking } from '../hooks/useGuestTracking';
 
@@ -66,6 +68,8 @@ export default function GuestNavigator() {
       <Stack.Screen name="GuestTabs" component={GuestTabs} />
       <Stack.Screen name="ProgramDetail" component={GuestProgramDetailScreen} />
       <Stack.Screen name="GuestDrill" component={GuestDrillScreen} />
+      <Stack.Screen name="GuestWomen" component={GuestWomenScreen} />
+      <Stack.Screen name="GuestStories" component={GuestStoriesScreen} options={{ animation: 'fade' }} />
       <Stack.Screen
         name="Notifications"
         getComponent={() => require('../screens/notifications/NotificationsScreen').default}

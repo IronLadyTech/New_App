@@ -85,8 +85,8 @@ export default function GuestMeScreen() {
               color="#FFFFFF"
               style={{
                 marginTop: 8,
-                fontFamily: IL_FONTS.display,
-                fontSize: 17,
+                fontFamily: IL_FONTS.displayBold,
+                fontSize: 16,
                 lineHeight: 22,
               }}
             >
@@ -95,7 +95,7 @@ export default function GuestMeScreen() {
             <ILText
               role="bodySm"
               color="rgba(255,255,255,0.70)"
-              style={{ marginTop: 4, fontSize: 11.5, lineHeight: 16 }}
+              style={{ marginTop: 4, fontSize: 12, lineHeight: 16 }}
             >
               Your name, batch and progress appear here the moment we match your registration.
             </ILText>
@@ -125,16 +125,16 @@ export default function GuestMeScreen() {
                 marginRight: 14,
               }}
             >
-              <ILText style={{ fontSize: 20, lineHeight: 24 }}>🎯</ILText>
+              <ILText style={{ fontSize: 18, lineHeight: 24 }}>🎯</ILText>
             </View>
             <View style={{ flex: 1, minWidth: 0, marginRight: 8 }}>
-              <ILText role="label" color={G.ink} style={[af, { fontSize: 13.5, lineHeight: 18 }]}>
+              <ILText role="label" color={G.ink} style={[af, { fontSize: 14, lineHeight: 18 }]}>
                 Find your program in 60 seconds
               </ILText>
               <ILText
                 role="bodySm"
                 color={G.meta}
-                style={[af, { marginTop: 2, fontSize: 11.5, lineHeight: 16 }]}
+                style={[af, { marginTop: 2, fontSize: 12, lineHeight: 16 }]}
               >
                 A short quiz — LEP, 100 Board Members or Master Board Woman
               </ILText>
@@ -159,13 +159,13 @@ export default function GuestMeScreen() {
                 }}
               >
                 <View style={{ flex: 1, minWidth: 0, marginRight: 12 }}>
-                  <ILText role="label" color={G.ink} style={[af, { fontSize: 13, lineHeight: 18 }]}>
+                  <ILText role="label" color={G.ink} style={[af, { fontSize: 14, lineHeight: 18 }]}>
                     {row.title}
                   </ILText>
                   <ILText
                     role="bodySm"
                     color={G.meta}
-                    style={[af, { marginTop: 2, fontSize: 11, lineHeight: 15 }]}
+                    style={[af, { marginTop: 2, fontSize: 12, lineHeight: 15 }]}
                   >
                     {row.sub}
                   </ILText>
@@ -221,7 +221,7 @@ export default function GuestMeScreen() {
                   <ILText
                     role="title"
                     color={G.ink}
-                    style={{ fontFamily: IL_FONTS.display, fontSize: 17, lineHeight: 22 }}
+                    style={{ fontFamily: IL_FONTS.displayBold, fontSize: 16, lineHeight: 22 }}
                   >
                     {p.n}
                   </ILText>
@@ -229,7 +229,7 @@ export default function GuestMeScreen() {
                     role="bodySm"
                     color={G.meta}
                     align="center"
-                    style={[af, { marginTop: 2, fontSize: 10, lineHeight: 13 }]}
+                    style={[af, { marginTop: 2, fontSize: 12, lineHeight: 13 }]}
                   >
                     {p.l}
                   </ILText>
@@ -255,7 +255,7 @@ export default function GuestMeScreen() {
                   borderTopColor: G.line,
                 }}
               >
-                <ILText role="label" color={G.ink} style={[af, { fontSize: 13, lineHeight: 18 }]}>
+                <ILText role="label" color={G.ink} style={[af, { fontSize: 14, lineHeight: 18 }]}>
                   {row}
                 </ILText>
                 <MaterialIcons name="chevron-right" size={16} color={G.meta} />

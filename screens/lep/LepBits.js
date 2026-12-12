@@ -7,7 +7,7 @@ import { IL_FONTS } from '../../constants/ironLadyBrand';
 import GlassHeader from '../../components/il/GlassHeader';
 import ILText from '../../components/il/ILText';
 import { G, af } from '../../constants/guestTheme';
-import { FACE } from './lepData';
+import { GUIDE_FACE } from './lepData';
 import { PROGRAM_FILTERS, useProgramNav } from '../../context/ProgramNavContext';
 import { useAuth } from '../../context/AuthContext';
 import { lockedProgramIds } from '../../utils/programAccess';
@@ -249,7 +249,7 @@ export function GuideFace({ size = 40 }) {
   const badge = Math.round(size * 0.42);
   return (
     <View style={{ width: size, height: size }}>
-      <Image source={FACE} style={{ width: size, height: size, borderRadius: size / 2 }} />
+      <Image source={GUIDE_FACE} style={{ width: size, height: size, borderRadius: size / 2 }} />
       <View
         style={{
           position: 'absolute',

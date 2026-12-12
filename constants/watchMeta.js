@@ -179,6 +179,16 @@ const PRACTICE_META = {
     practiceId: 'lep-bhag',
     practiceLabel: 'Complete BHAG practice',
   },
+  'lep:what-is': {
+    tag: 'Start here',
+    series: 'Leadership Essentials Program',
+    takeaways: [
+      'One month, live on Zoom: 2 full days first, then four weeks of practice.',
+      'All 27 principles in the first weekend.',
+      'Your brand, your pitch, your habits, and then your certificate.',
+    ],
+    prompt: 'What do you want to be different one month from now?',
+  },
   'lep-principles-video-preview': {
     tag: "Today's message",
     series: 'Principle 01 · BHAG',

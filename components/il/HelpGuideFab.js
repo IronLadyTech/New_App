@@ -12,17 +12,17 @@ import { SUPPORT_CONTACTS } from '../../constants/supportContacts';
 
 const CUTOUT = require('../../assets/il/il-guide-cutout.png');
 const FACE = require('../../assets/il/il-guide-face.jpg');
-const FIGURE = 72;
+// The picture is her pink circle with her head above it; the circle leaves a red rim in the button.
+const FIGURE = STRETCH_FAB - 6;
+const FIGURE_RATIO = 484 / 420;
 
 /**
- * The guide as a cut-out standing in her circle: the column is rounded only at the bottom, so
- * the circle cuts her shoulders and her head rises above its top edge. One steady size.
+ * The guide in her pink circle, her head rising above its top edge. One steady size.
  */
 function GuideFigure() {
   return (
     <View style={styles.column}>
-      <View style={styles.disc} />
-      <Image source={CUTOUT} style={styles.figure} resizeMode="cover" accessible={false} />
+      <Image source={CUTOUT} style={styles.figure} resizeMode="contain" accessible={false} />
     </View>
   );
 }
@@ -131,25 +131,13 @@ const styles = StyleSheet.create({
   column: {
     width: STRETCH_FAB,
     height: STRETCH_FAB + 30,
-    borderBottomLeftRadius: STRETCH_FAB / 2,
-    borderBottomRightRadius: STRETCH_FAB / 2,
-    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'flex-end',
   },
-  disc: {
-    position: 'absolute',
-    left: 4,
-    bottom: 4,
-    width: STRETCH_FAB - 8,
-    height: STRETCH_FAB - 8,
-    borderRadius: (STRETCH_FAB - 8) / 2,
-    backgroundColor: '#FFFFFF',
-  },
   figure: {
     width: FIGURE,
-    height: FIGURE,
-    marginBottom: -2,
+    height: FIGURE * FIGURE_RATIO,
+    marginBottom: 3,
   },
   modalRoot: {
     flex: 1,

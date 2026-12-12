@@ -1,35 +1,30 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import EpisodeFoot, { episodeMeta } from '../../components/learn/EpisodeFoot';
-import { videoLength } from '../../constants/videoDurations';
-import { learnFieldFromWho } from '../../utils/learnMediaShelves';
+import EpisodeFoot from '../../components/learn/EpisodeFoot';
 import { addToCalendar, calendarKeyFromUrl, isCalendarAdded, useCalendarAdded } from '../../utils/calendarAdd';
 import CalendarIconButton from '../../components/il/CalendarIconButton';
 import { RevealScrollView } from '../../components/il/RevealScroll';
-import {
-  Image,
-  Linking,
-  Platform,
-  Pressable as RNPressable,
-  ScrollView,
-  StatusBar as RNStatusBar,
-  View,
-} from 'react-native';
+import { Platform, Pressable as RNPressable, StatusBar as RNStatusBar, View } from 'react-native';
 import Pressable from '../../components/il/Press';
 import OneByOneRail from '../../components/il/OneByOneRail';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
+import TopTable from '../../components/guest/TopTable';
+import EpisodeShelf from '../../components/guest/EpisodeShelf';
+import EventMonth from '../../components/guest/EventMonth';
+import ThenNow from '../../components/guest/ThenNow';
+import { LEP_WOMEN, LEP_WOMEN_COUNT } from '../../components/lep/lepWomen';
+import { HeroPiece, PieceHero } from '../../components/il/ChessHero';
 import ILText from '../../components/il/ILText';
 import { G, af } from '../../constants/guestTheme';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import { useAuth } from '../../context/AuthContext';
 import { isLepEnrolled } from '../../utils/lepState';
-import { CoverThumb, LepHeader, LinkRow, Page, RedCta, SoftChip, WhiteCard } from './LepBits';
+import { CoverThumb, LepHeader, Page, RedCta, SoftChip, WhiteCard } from './LepBits';
 import { useLepNav } from './useLepNav';
-import { CSUITE_HOME } from '../guest/guestData';
-import { ENGAGE_VIDEO_SECTION, engageVideoShelfLabel } from '../../utils/learnMediaShelves';
-import { CIRCLE, CIRCLES_LOCKED, FACE, PODCASTS, PREWORK } from './lepData';
+import { CSUITE_HOME, EPISODES } from '../guest/guestData';
+import { CIRCLES_LOCKED, PREWORK } from './lepData';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import ILGuideWhisperLep from '../../components/il/ILGuideWhisperLep';
 import ILGuideWhisperExtras from '../../components/il/ILGuideWhisperExtras';
@@ -38,7 +33,7 @@ import { useLearnerCmsBatch } from '../../hooks/useLearnerCmsBatch';
 import { useLepRitualsUnlocked } from '../../hooks/useLepRitualsUnlocked';
 import { filterLepPrework } from '../../utils/lepRitualsUnlock';
 import { useArmyEventCalendar } from '../../hooks/useArmyEventCalendar';
-import { armyEventCalendarUrl, armyEventModeLabel } from '../../utils/armyEventCalendar';
+import { armyEventCalendarUrl } from '../../utils/armyEventCalendar';
 import CmsEngageFeed from '../../components/lep/CmsEngageFeed';
 import { useNavigation } from '@react-navigation/native';
 import {
@@ -79,136 +74,71 @@ function EngageHeroShell({ children, style }) {
   );
 }
 
-/** `width` set (inside OneByOneRail): fills that width with a 16:9 thumb; unset: the old 220-wide card. */
-function StoryVideoCard({ img, title, meta, time, onPress, width }) {
-  const thumbH = width ? Math.round((width * 9) / 16) : STORY_THUMB_H;
+function Heading({ title, sub }) {
   return (
-    <Pressable onPress={onPress} style={width ? undefined : { width: STORY_CARD_W, marginRight: 12 }}>
-      <WhiteCard style={{ borderRadius: 18, overflow: 'hidden', height: thumbH + 12 + STORY_TITLE_H + 4 + 16 + 12 }}>
-        <View style={{ height: thumbH, width: '100%', backgroundColor: G.dark }}>
-          <CoverThumb source={img} height={thumbH} play time={time} />
-        </View>
-        <View style={{ paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12 }}>
-          <ILText
-            role="label"
-            color={G.ink}
-            style={{ fontSize: 13, lineHeight: 18, height: STORY_TITLE_H }}
-            numberOfLines={2}
-          >
-            {title}
-          </ILText>
-          <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 11, height: 16 }} numberOfLines={1}>
-            {meta}
-          </ILText>
-        </View>
-      </WhiteCard>
+    <>
+      <ILText role="title" color={G.ink} accessibilityRole="header" style={{ fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 35, letterSpacing: -0.5 }}>
+        {title}
+      </ILText>
+      <ILText role="bodySm" color={G.body} style={{ marginTop: 4, fontSize: 16, lineHeight: 22 }}>
+        {sub}
+      </ILText>
+    </>
+  );
+}
+
+function SeeAll({ label, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={{ marginTop: 14, minHeight: 52, borderRadius: 26, borderWidth: 1.5, borderColor: G.ink, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 20 }}>
+        {label}
+      </ILText>
     </Pressable>
   );
 }
 
-function EngageSectionHeader({ title, sub, countLabel, onViewAll }) {
+/** Women who did LEP, then and now. */
+function LepStories({ nav }) {
   return (
-    <>
-      <View style={{ marginTop: 26, flexDirection: 'row', alignItems: 'flex-end' }}>
-        <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 22 }}>
-          {title}
-        </ILText>
-        <Pressable onPress={onViewAll} accessibilityRole="button" accessibilityLabel="View all">
-          <ILText role="label" color={G.cta} style={{ fontSize: 12 }}>
-            View all
-          </ILText>
-        </Pressable>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 4, gap: 12 }}>
-        {sub ? (
-          <ILText role="bodySm" color={G.meta} style={{ flex: 1, fontSize: 12 }}>
-            {sub}
-          </ILText>
-        ) : (
-          <View style={{ flex: 1 }} />
-        )}
-        {countLabel ? (
-          <ILText role="bodySm" color={G.meta} style={{ fontSize: 12 }}>
-            {countLabel}
-          </ILText>
-        ) : null}
-      </View>
-    </>
+    <View style={{ marginTop: 28 }}>
+      <Heading title="They did LEP too" sub="Pull the line to see then and now." />
+      <ThenNow
+        women={LEP_WOMEN}
+        tone={G.tealMid}
+        onWatch={nav.goWatch}
+        onAll={() => nav.goWomen()}
+        allLabel={`See all ${LEP_WOMEN_COUNT} LEP women`}
+        style={{ marginTop: 14 }}
+      />
+    </View>
   );
 }
 
 function CsuiteVideos({ nav }) {
   return (
-    <>
-      <EngageSectionHeader
-        title={ENGAGE_VIDEO_SECTION.title}
-        sub={ENGAGE_VIDEO_SECTION.sub}
-        countLabel={`${CSUITE_HOME.length} videos`}
-        onViewAll={() => nav.goEngageMediaList('csuite')}
-      />
-      <OneByOneRail
+    <View style={{ marginTop: 36 }}>
+      <TopTable
+        title="Executive stories"
         items={CSUITE_HOME}
-        keyOf={(c) => c.assetKey}
-        inset={20}
-        style={{ marginTop: 12 }}
-        renderItem={(c) => (
-            // The cover already shows the title, the guest and her role: the strip adds who it
-            // is for and how long it is.
-            <Pressable
-              onPress={() => nav.goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
-              accessibilityRole="button"
-              accessibilityLabel={`Play ${c.title}, ${c.who}`}
-            >
-              <WhiteCard style={{ borderRadius: 18, overflow: 'hidden' }}>
-                <View style={{ aspectRatio: 16 / 9, backgroundColor: G.dark }}>
-                  <CoverThumb source={c.img} height="100%" />
-                </View>
-                <EpisodeFoot
-                  lead={`For women in ${learnFieldFromWho(c.who)}`}
-                  meta={episodeMeta(videoLength(c.assetKey), 'case study')}
-                />
-              </WhiteCard>
-            </Pressable>
-        )}
+        showSeat={false}
+        onOpen={(c) => nav.goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
       />
-    </>
+      <SeeAll label={`See all ${CSUITE_HOME.length} C-suite talks`} onPress={() => nav.goEngageMediaList('csuite')} />
+    </View>
   );
 }
 
 function PodcastLibrary({ nav }) {
   return (
-    <>
-      <EngageSectionHeader
-        title="Iron Lady Speaks"
-        sub="Conversations with women who made the leap"
-        countLabel={`${PODCASTS.length} episodes · free`}
-        onViewAll={() => nav.goEngageMediaList('podcast')}
-      />
-      <OneByOneRail
-        items={PODCASTS}
-        keyOf={(ep) => ep.assetKey}
-        inset={20}
-        style={{ marginTop: 12 }}
-        renderItem={(ep) => (
-            // The cover already shows the episode, its title and the guest.
-            <Pressable
-              onPress={() => nav.goWatch({ assetKey: ep.assetKey, title: ep.title, sub: ep.who })}
-              accessibilityRole="button"
-              accessibilityLabel={`Play ${ep.title}, ${ep.who}`}
-            >
-              <WhiteCard style={{ borderRadius: 18, overflow: 'hidden' }}>
-                <View style={{ aspectRatio: 16 / 9, backgroundColor: G.dark }}>
-                  <CoverThumb source={ep.img} height="100%" />
-                </View>
-                <EpisodeFoot
-                  lead={(/ep\s*(\d+)/i.exec(String(ep.meta || '')) || [])[1] ? `Episode ${(/ep\s*(\d+)/i.exec(String(ep.meta)) || [])[1]}` : null}
-                  meta={episodeMeta(videoLength(ep.assetKey, ep.meta), 'conversation')}
-                />
-              </WhiteCard>
-            </Pressable>
-        )}
-      />
-    </>
+    <View style={{ marginTop: 36 }}>
+      <Heading title="Iron Lady Speaks" sub="Our podcast, on a shelf. Tap a name to open it." />
+      <EpisodeShelf items={EPISODES} onOpen={(e) => nav.goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })} style={{ marginTop: 14 }} />
+      <SeeAll label={`See all ${EPISODES.length} episodes`} onPress={() => nav.goEngageMediaList('podcast')} />
+    </View>
   );
 }
 
@@ -266,16 +196,10 @@ function EnrolledEngage({ nav, topPad }) {
     () => resolveEngageWhisper(profile, user?.uid),
     [profile, user?.uid]
   );
-  const { featured, nextOffline, highlights, loading: calendarLoading } = useArmyEventCalendar();
-  const chapter = nextOffline;
-  // The featured card is often the next spotlight itself: never show the same event twice.
-  const spotlight = highlights.filter((ev) => ev.id !== featured?.id).slice(0, 2);
-  // One red "Add to calendar" at a time: on the first event (top to bottom) not in her calendar
-  // yet. Added events show the small green calendar; the rest keep their round calendar icon.
-  const calendarEvents = [featured, ...spotlight, chapter].filter(Boolean);
-  useCalendarAdded(calendarEvents[0] ? armyEventCalendarUrl(calendarEvents[0]) : ''); // re-render on add
-  const nextToAdd = calendarEvents.find((ev) => !isCalendarAdded(calendarKeyFromUrl(armyEventCalendarUrl(ev))));
-  const isNext = (ev) => Boolean(ev && nextToAdd && ev.id === nextToAdd.id);
+  const { nextOffline: chapter } = useArmyEventCalendar();
+  const chapterUrl = chapter ? armyEventCalendarUrl(chapter) : '';
+  useCalendarAdded(chapterUrl); // re-render on add
+  const isNext = (ev) => Boolean(ev && !isCalendarAdded(calendarKeyFromUrl(chapterUrl)));
   const addBar = (ev) => (
     <View style={{ marginTop: 14 }}>
       <RedCta label="Add to calendar" icon="event" onPress={() => openArmyCalendar(ev)} />
@@ -286,11 +210,12 @@ function EnrolledEngage({ nav, topPad }) {
     <>
       <EngageHeroShell
         style={{
-          paddingTop: topPad + 28,
-          paddingBottom: 22,
+          paddingTop: topPad + 10,
+          paddingBottom: 24,
           paddingHorizontal: 20,
         }}
       >
+        <HeroPiece piece="rook" height={116} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <SoftChip onDark icon="groups">
             Iron Lady Army
@@ -302,15 +227,16 @@ function EnrolledEngage({ nav, topPad }) {
           color="#FFFFFF"
           style={{
             marginTop: 18,
-            fontFamily: IL_FONTS.display,
-            fontSize: 34,
-            lineHeight: 40,
-            letterSpacing: -0.7,
+            marginRight: 72,
+            fontFamily: IL_FONTS.displayBold,
+            fontSize: 28,
+            lineHeight: 36,
+            letterSpacing: -0.5,
           }}
         >
           Your Iron Lady Army
         </ILText>
-        <ILText role="body" color="rgba(255,255,255,0.72)" style={{ marginTop: 8, fontSize: 16, lineHeight: 22 }}>
+        <ILText role="body" color="rgba(255,255,255,0.72)" style={{ marginTop: 8, marginRight: 72, fontSize: 16, lineHeight: 22 }}>
           Live sessions, chapters, and the women building with you
         </ILText>
       </EngageHeroShell>
@@ -318,107 +244,13 @@ function EnrolledEngage({ nav, topPad }) {
       <View style={{ paddingHorizontal: 20 }}>
       <CmsEngageFeed programId="lep" cmsBatch={cmsBatch} navigation={navigation} />
       {/* Order (program team): Executive stories & innovations, Iron Lady Speaks, then events. */}
+      <LepStories nav={nav} />
       <CsuiteVideos nav={nav} />
       <PodcastLibrary nav={nav} />
-      {calendarLoading && !featured && spotlight.length === 0 ? (
-        <View style={{ marginTop: 14, minHeight: 8 }} />
-      ) : null}
-      {featured ? (
-        <WhiteCard
-          style={{
-            marginTop: 14,
-            borderRadius: 22,
-            padding: 18,
-            borderWidth: featured.highlight ? 1.5 : 0,
-            borderColor: featured.highlight ? G.cta : 'transparent',
-            backgroundColor: featured.highlight ? G.pink : G.white,
-          }}
-        >
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, paddingRight: 8 }}>
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: G.cta, marginRight: 8 }} />
-              <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]} numberOfLines={1}>
-                {featured.eyebrow}
-              </ILText>
-            </View>
-            {armyEventModeLabel(featured) ? (
-              <ILText role="bodySm" color={G.meta} style={{ fontSize: 12 }} numberOfLines={1}>
-                {armyEventModeLabel(featured)}
-              </ILText>
-            ) : null}
-          </View>
-          <ILText
-            role="title"
-            color={G.ink}
-            style={{ marginTop: 12, fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 28 }}
-          >
-            {featured.title}
-          </ILText>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
-            <ILText role="bodySm" color={G.meta} style={{ flex: 1, fontSize: 13, lineHeight: 18 }}>
-              {featured.whenLabel}
-            </ILText>
-            {isNext(featured) ? null : <CalendarIconButton event={featured} color={G.cta} />}
-          </View>
-          {featured.mode === 'online' && !featured.highlight ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14 }}>
-              {CIRCLE.map((c) => (
-                <View
-                  key={c}
-                  style={{
-                    marginRight: 8,
-                    marginBottom: 8,
-                    backgroundColor: G.mutedFill,
-                    borderRadius: 999,
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                  }}
-                >
-                  <ILText role="label" color={G.ink} style={[af, { fontSize: 11 }]}>
-                    {c}
-                  </ILText>
-                </View>
-              ))}
-            </View>
-          ) : null}
-          {isNext(featured) ? addBar(featured) : null}
-        </WhiteCard>
-      ) : null}
-
-      {spotlight.map((ev) => (
-        <WhiteCard
-          key={ev.id}
-          style={{
-            marginTop: 12,
-            borderRadius: 22,
-            padding: 16,
-            borderWidth: 1.5,
-            borderColor: G.cta,
-            backgroundColor: G.pink,
-          }}
-          onPress={() => openArmyCalendar(ev)}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <View style={{ flex: 1, paddingRight: 10 }}>
-              <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
-                SPOTLIGHT
-              </ILText>
-              <ILText
-                role="title"
-                color={G.ink}
-                style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}
-              >
-                {ev.title}
-              </ILText>
-              <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 13 }}>
-                {ev.whenLabel}
-              </ILText>
-            </View>
-            {isNext(ev) ? null : <CalendarIconButton event={ev} color={G.cta} />}
-          </View>
-          {isNext(ev) ? addBar(ev) : null}
-        </WhiteCard>
-      ))}
+      <View style={{ marginTop: 36 }}>
+        <Heading title="Come and meet us" sub="The red days have something on. Tap one." />
+        <EventMonth style={{ marginTop: 14 }} />
+      </View>
 
       {chapter ? (
         <WhiteCard
@@ -468,93 +300,22 @@ function RegisteredEngage({ nav, topPad }) {
     () => filterLepPrework(PREWORK, ritualsEffective),
     [ritualsEffective, ritualsUnlocked]
   );
-  const { upcoming, loading: calendarLoading } = useArmyEventCalendar();
-  const eventRows = useMemo(() => upcoming.slice(0, 6), [upcoming]);
 
   return (
     <>
-      <EngageHeroShell
-        style={{
-          paddingHorizontal: 20,
-          paddingTop: topPad + 20,
-          paddingBottom: 22,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <View style={{ flex: 1 }}>
-          <ILText role="title" color="#FFFFFF" style={{ fontFamily: IL_FONTS.display, fontSize: 26, lineHeight: 32 }}>
-            The Iron Lady Army
-          </ILText>
-          <ILText role="bodySm" color="rgba(255,255,255,0.7)" style={{ marginTop: 6, fontSize: 13 }}>
-            Open to every member
-          </ILText>
-        </View>
-        <SoftChip onDark>Registered</SoftChip>
-      </EngageHeroShell>
+      <PieceHero topPad={topPad} piece="rook" kicker="Registered" title="The Iron Lady Army" sub="Open to every member" bleed={0} />
 
       <View style={{ paddingHorizontal: 20 }}>
       <CmsEngageFeed programId="lep" cmsBatch={cmsBatch} navigation={navigation} />
       {/* Order (program team): Executive stories & innovations, Iron Lady Speaks, then events. */}
+      <LepStories nav={nav} />
       <CsuiteVideos nav={nav} />
       <PodcastLibrary nav={nav} />
 
-      <View style={{ marginTop: 26, flexDirection: 'row', alignItems: 'flex-end' }}>
-        <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 22 }}>
-          Events
-        </ILText>
+      <View style={{ marginTop: 36 }}>
+        <Heading title="Come and meet us" sub="The red days have something on. Tap one." />
+        <EventMonth style={{ marginTop: 14 }} />
       </View>
-      {calendarLoading && eventRows.length === 0 ? (
-        <View style={{ marginTop: 12, minHeight: 72 }} />
-      ) : eventRows.length === 0 ? (
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 12, fontSize: 13 }}>
-          Upcoming Army events load from the Iron Lady calendar.
-        </ILText>
-      ) : (
-        eventRows.map((ev) => {
-          const day = String(Number(ev.dateIso.slice(8, 10)));
-          const mon = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][
-            Number(ev.dateIso.slice(5, 7)) - 1
-          ];
-          return (
-            <WhiteCard
-              key={ev.id}
-              style={{ marginTop: 12, borderRadius: 22, padding: 14, flexDirection: 'row', alignItems: 'center' }}
-              onPress={() => (ev.mode === 'offline' ? nav.goEventDetail(ev) : openArmyCalendar(ev))}
-            >
-              <View
-                style={{
-                  width: 52,
-                  borderRadius: 14,
-                  backgroundColor: G.pink,
-                  alignItems: 'center',
-                  paddingVertical: 8,
-                }}
-              >
-                <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 9 }]}>
-                  {mon}
-                </ILText>
-                <ILText
-                  role="title"
-                  color={G.ink}
-                  style={{ fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 24 }}
-                >
-                  {day}
-                </ILText>
-              </View>
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <ILText role="label" color={G.ink} numberOfLines={2}>
-                  {ev.title}
-                </ILText>
-                <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 12 }} numberOfLines={1}>
-                  {ev.meta}
-                </ILText>
-              </View>
-              <CalendarIconButton event={ev} color={G.cta} />
-            </WhiteCard>
-          );
-        })
-      )}
 
       <View style={{ marginTop: 26, flexDirection: 'row', alignItems: 'flex-end' }}>
         <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 22 }}>

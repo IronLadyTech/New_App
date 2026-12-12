@@ -73,11 +73,11 @@ export function DailyQuestionCard() {
   return (
     <WhiteCard style={{ marginTop: 12, borderRadius: 22, padding: 16 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
+        <ILText numberOfLines={1} role="eyebrow" color={G.cta} style={[af, { fontSize: 12, letterSpacing: 0 }]}>
           Question of the day
         </ILText>
-        <ILText role="bodySm" color={G.meta} style={{ fontSize: 11 }}>
-          {`Principle · ${q.principle}`}
+        <ILText numberOfLines={1} role="bodySm" color={G.meta} style={{ fontSize: 12, flexShrink: 1, marginLeft: 8 }}>
+          {q.principle}
         </ILText>
       </View>
       <ILText role="label" color={G.ink} style={{ marginTop: 10, fontSize: 16, lineHeight: 22 }}>
@@ -129,7 +129,7 @@ export function DailyQuestionCard() {
                 </ILText>
               )}
             </View>
-            <ILText role="bodySm" color={G.ink} style={{ flex: 1, fontSize: 13.5, lineHeight: 19 }}>
+            <ILText role="bodySm" color={G.ink} style={{ flex: 1, fontSize: 14, lineHeight: 19 }}>
               {t}
             </ILText>
           </Pressable>
@@ -145,7 +145,7 @@ export function DailyQuestionCard() {
           <ILText role="label" color={G.cta} style={{ fontSize: 14 }}>
             Not quite — one more try.
           </ILText>
-          <ILText role="bodySm" color={G.ink} style={{ marginTop: 4, fontSize: 12.5, lineHeight: 18 }}>
+          <ILText role="bodySm" color={G.ink} style={{ marginTop: 4, fontSize: 12, lineHeight: 18 }}>
             Think about what the Iron Lady way would be here, then pick again.
           </ILText>
         </Reanimated.View>
@@ -165,7 +165,7 @@ export function DailyQuestionCard() {
           <ILText
             role="title"
             color={state.status === 'right' ? GREEN : G.ink}
-            style={{ fontFamily: IL_FONTS.display, fontSize: 18, lineHeight: 24 }}
+            style={{ fontFamily: IL_FONTS.displayBold, fontSize: 18, lineHeight: 24 }}
           >
             {state.status === 'right'
               ? state.tries.length === 1
@@ -174,7 +174,7 @@ export function DailyQuestionCard() {
               : `The answer is ${q.answer}.`}
           </ILText>
           {q.explain ? (
-            <ILText role="bodySm" color={G.ink} style={{ marginTop: 6, fontSize: 13, lineHeight: 19, opacity: 0.85 }}>
+            <ILText role="bodySm" color={G.ink} style={{ marginTop: 6, fontSize: 14, lineHeight: 19, opacity: 0.85 }}>
               {q.explain}
             </ILText>
           ) : null}
@@ -236,7 +236,7 @@ function WorthScale({ range }) {
             style={{
               position: 'absolute',
               left: Math.max(0, worthTrackPos(t.lakh) * w - (t.lakh === 200 ? 30 : 14)),
-              fontSize: 10.5,
+              fontSize: 12,
             }}
           >
             {t.label}
@@ -267,17 +267,17 @@ export function KnowYourWorthCard() {
   return (
     <WhiteCard style={{ marginTop: 24, borderRadius: 22, padding: 16 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
+        <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 12 }]}>
           Know your worth
         </ILText>
-        <ILText role="bodySm" color={G.meta} style={{ fontSize: 11 }}>
+        <ILText role="bodySm" color={G.meta} style={{ fontSize: 12 }}>
           The 5x rule
         </ILText>
       </View>
 
       <View style={{ flexDirection: 'row', marginTop: 14 }}>
         <View style={{ flex: 1, marginRight: 14 }}>
-          <ILText role="bodySm" color={G.meta} style={{ fontSize: 11.5 }}>
+          <ILText role="bodySm" color={G.meta} style={{ fontSize: 12 }}>
             Your role
           </ILText>
           <TextInput
@@ -292,7 +292,7 @@ export function KnowYourWorthCard() {
           />
         </View>
         <View style={{ width: 92 }}>
-          <ILText role="bodySm" color={G.meta} style={{ fontSize: 11.5 }}>
+          <ILText role="bodySm" color={G.meta} style={{ fontSize: 12 }}>
             Years
           </ILText>
           <TextInput
@@ -318,7 +318,7 @@ export function KnowYourWorthCard() {
             paddingVertical: 4,
           }}
         >
-          <ILText role="label" color={G.cta} style={{ fontSize: 11.5 }}>
+          <ILText role="label" color={G.cta} style={{ fontSize: 12 }}>
             {`Read as ${level}`}
           </ILText>
         </View>
@@ -328,7 +328,7 @@ export function KnowYourWorthCard() {
         <StatNum size={30} color={r ? G.ink : 'rgba(17,55,68,0.25)'}>
           {r ? `${r.lowLabel} – ${r.highLabel.replace('₹', '')}` : '₹— lakh'}
         </StatNum>
-        <ILText role="bodySm" color={G.meta} style={{ marginLeft: 8, fontSize: 13 }}>
+        <ILText role="bodySm" color={G.meta} style={{ marginLeft: 8, fontSize: 14 }}>
           your market number
         </ILText>
       </View>

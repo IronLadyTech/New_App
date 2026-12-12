@@ -67,6 +67,8 @@ export const LEP_SHAMELESS_EMPLOYED_YT = YT('LxF5CzETIDA');
 
 /** Keys used by practice entries, pre-work cards, podcasts, C-suite tiles. */
 export const LESSON_VIDEOS = {
+  // Our own 75-second film; it travels inside the app, so it plays without a connection.
+  'lep:what-is': require('../assets/il/video/what-is-lep.mp4'),
   'lep-principles-video': PRINCIPLES_FULL_M3U8,
   'lep-principles-video-preview': PRINCIPLES_PREVIEW_YT,
   'lep-shameless': SHAMELESS_KEY_YT,

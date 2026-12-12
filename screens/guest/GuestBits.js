@@ -72,7 +72,7 @@ export function Kicker({ children, onDark }) {
       <ILText
         role="eyebrow"
         color={onDark ? '#FFFFFF' : G.cta}
-        style={[af, { fontSize: 10, lineHeight: 13, letterSpacing: 1.2 }]}
+        style={[af, { fontSize: 12, lineHeight: 13, letterSpacing: 1.2 }]}
       >
         {children}
       </ILText>
@@ -80,7 +80,25 @@ export function Kicker({ children, onDark }) {
   );
 }
 
-export function SectionHead({ title, accent, onAccent }) {
+export function SectionHead({ title, sub, light, accent, onAccent }) {
+  if (sub || light)
+    return (
+      <View>
+        <ILText
+          role="title"
+          color={light ? '#FFFFFF' : G.ink}
+          accessibilityRole="header"
+          style={{ fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 36, letterSpacing: -0.5 }}
+        >
+          {title}
+        </ILText>
+        {sub ? (
+          <ILText role="bodySm" color={light ? '#FFFFFF' : G.body} style={{ marginTop: 5, fontSize: 16, lineHeight: 22 }}>
+            {sub}
+          </ILText>
+        ) : null}
+      </View>
+    );
   return (
     <View
       style={{
@@ -92,18 +110,18 @@ export function SectionHead({ title, accent, onAccent }) {
       <ILText
         role="title"
         color={G.ink}
-        style={{ fontFamily: IL_FONTS.display, fontSize: 19, lineHeight: 24, letterSpacing: -0.3, flex: 1 }}
+        style={{ fontFamily: IL_FONTS.displayBold, fontSize: 18, lineHeight: 24, letterSpacing: -0.3, flex: 1 }}
       >
         {title}
       </ILText>
       {accent && onAccent ? (
         <Pressable onPress={onAccent} accessibilityRole="button" hitSlop={10}>
-          <ILText role="label" color={G.cta} style={[af, { fontSize: 11, lineHeight: 14, marginLeft: 8 }]}>
+          <ILText role="label" color={G.cta} style={[af, { fontSize: 12, lineHeight: 14, marginLeft: 8 }]}>
             {accent}
           </ILText>
         </Pressable>
       ) : accent ? (
-        <ILText role="label" color={G.cta} style={[af, { fontSize: 11, lineHeight: 14, marginLeft: 8 }]}>
+        <ILText role="label" color={G.cta} style={[af, { fontSize: 12, lineHeight: 14, marginLeft: 8 }]}>
           {accent}
         </ILText>
       ) : null}
@@ -136,10 +154,10 @@ export function WhiteCard({ children, style, dashed, onPress }) {
   );
 }
 
-export function FindCta({ kicker, title, body, onPress, ctaLabel = 'Find my registration' }) {
+export function FindCta({ kicker, title, body, onPress, ctaLabel = 'Find my registration', flat }) {
   return (
     <View
-      style={{
+      style={flat ? null : {
         marginTop: 24,
         borderRadius: 24,
         backgroundColor: G.pink,
@@ -150,7 +168,7 @@ export function FindCta({ kicker, title, body, onPress, ctaLabel = 'Find my regi
         <ILText
           role="eyebrow"
           color={G.cta}
-          style={[af, { fontSize: 10, lineHeight: 13, letterSpacing: 1.4 }]}
+          style={[af, { fontSize: 12, lineHeight: 13, letterSpacing: 1.4 }]}
         >
           {kicker}
         </ILText>
@@ -158,14 +176,14 @@ export function FindCta({ kicker, title, body, onPress, ctaLabel = 'Find my regi
       <ILText
         role="title"
         color={G.ink}
-        style={{ marginTop: kicker ? 8 : 0, fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 28 }}
+        style={{ marginTop: kicker ? 8 : 0, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 28 }}
       >
         {title}
       </ILText>
       <ILText
         role="bodySm"
-        color={G.cta}
-        style={{ marginTop: 8, fontSize: 13, lineHeight: 19 }}
+        color={G.ink}
+        style={{ marginTop: 8, fontSize: 16, lineHeight: 22 }}
       >
         {body}
       </ILText>
@@ -239,7 +257,7 @@ export function PillRow({ items, value, onChange }) {
 
 export function ActionLabel({ children }) {
   return (
-    <ILText role="label" color={G.cta} style={[af, { fontSize: 11, lineHeight: 14 }]}>
+    <ILText role="label" color={G.cta} style={[af, { fontSize: 12, lineHeight: 14 }]}>
       {children}
     </ILText>
   );
@@ -322,7 +340,7 @@ export function SerifTitle({ children, color = G.ink, size = 16, style }) {
       color={color}
       style={[
         {
-          fontFamily: IL_FONTS.display,
+          fontFamily: IL_FONTS.displayBold,
           fontSize: size,
           lineHeight: size + 5,
           letterSpacing: -0.2,
@@ -479,7 +497,7 @@ function RingNode({ i, label, x, y, progress, on, onPress }) {
         <ILText
           role="label"
           color="#FFFFFF"
-          style={[af, { fontFamily: IL_FONTS.display, fontSize: 11, lineHeight: 13, letterSpacing: 0 }]}
+          style={[af, { fontFamily: IL_FONTS.displayBold, fontSize: 12, lineHeight: 13, letterSpacing: 0 }]}
         >
           {label}
         </ILText>
@@ -555,11 +573,11 @@ export function YearRing({ size = 216, active = 0, onSelect }) {
         <ILText
           role="display"
           color="#FFFFFF"
-          style={{ fontFamily: IL_FONTS.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.6 }}
+          style={{ fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 32, letterSpacing: -0.6 }}
         >
           1 year
         </ILText>
-        <ILText role="bodySm" color="rgba(255,255,255,0.62)" style={{ marginTop: 4, fontSize: 11, lineHeight: 14 }}>
+        <ILText role="bodySm" color="rgba(255,255,255,0.62)" style={{ marginTop: 4, fontSize: 12, lineHeight: 14 }}>
           4 quarters
         </ILText>
       </View>

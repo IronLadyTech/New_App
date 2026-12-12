@@ -12,6 +12,8 @@ function principleLearnMeta(principleN) {
 }
 
 export const FACE = require('../../assets/il/suvarna-face.jpg');
+/** The IL Guide, wherever she speaks (whisper cards, quotes, the help button). */
+export const GUIDE_FACE = require('../../assets/il/il-guide-face.jpg');
 export const HERO = require('../../assets/il/suvarna-hero.jpg');
 
 export { PREWORK_THUMBS };

@@ -62,13 +62,13 @@ function Field({ label, hint, value, onChange, multiline = true, minHeight = 80,
 function TaskCard({ eyebrow, title, children }) {
   return (
     <WhiteCard style={{ marginTop: 12, borderRadius: 24, padding: 18 }}>
-      <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10, letterSpacing: 1.1 }]}>
+      <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 12, letterSpacing: 0.6 }]}>
         {eyebrow}
       </ILText>
       <ILText
         role="title"
         color={G.ink}
-        style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 28 }}
+        style={{ marginTop: 8, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 28 }}
       >
         {title}
       </ILText>
@@ -146,13 +146,13 @@ function WorthTask({ a, set }) {
         />
         {worth ? (
           <View style={{ marginTop: 14, backgroundColor: G.dark, borderRadius: 18, padding: 16 }}>
-            <ILText role="eyebrow" color={G.pink} style={[af, { fontSize: 10 }]}>
+            <ILText role="eyebrow" color={G.pink} style={[af, { fontSize: 12 }]}>
               Your market worth
             </ILText>
             <ILText
               role="display"
               color="#FFFFFF"
-              style={{ marginTop: 6, fontFamily: IL_FONTS.display, fontSize: 34, lineHeight: 40 }}
+              style={{ marginTop: 6, fontFamily: IL_FONTS.displayBold, fontSize: 34, lineHeight: 40 }}
             >
               {worth}
             </ILText>
@@ -203,13 +203,13 @@ function BrandTask({ a, set }) {
         />
         {statement ? (
           <View style={{ marginTop: 16, backgroundColor: G.pink, borderRadius: 18, padding: 16 }}>
-            <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
+            <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 12 }]}>
               Your statement
             </ILText>
             <ILText
               role="body"
               color={G.ink}
-              style={{ marginTop: 6, fontFamily: IL_FONTS.displayItalic, fontSize: 16, lineHeight: 24 }}
+              style={{ marginTop: 6, fontFamily: IL_FONTS.displayBold, fontSize: 16, lineHeight: 24 }}
             >
               {statement}
             </ILText>
@@ -218,7 +218,7 @@ function BrandTask({ a, set }) {
               style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center' }}
             >
               <MaterialIcons name="share" size={16} color={G.cta} />
-              <ILText role="label" color={G.cta} style={{ marginLeft: 6, fontSize: 13 }}>
+              <ILText role="label" color={G.cta} style={{ marginLeft: 6, fontSize: 14 }}>
                 Share it with your group
               </ILText>
             </Pressable>
@@ -338,18 +338,18 @@ export default function GuestChallengeDayScreen({ navigation, route }) {
             <ILText role="label" color={G.ink} style={{ marginTop: 10, fontSize: 16 }}>
               {opensLabel(progress, n, now)}
             </ILText>
-            <ILText role="bodySm" color={G.meta} align="center" style={{ marginTop: 6, fontSize: 13, lineHeight: 19 }}>
+            <ILText role="bodySm" color={G.meta} align="center" style={{ marginTop: 6, fontSize: 14, lineHeight: 19 }}>
               One day at a time, so each one has room to sink in.
             </ILText>
           </WhiteCard>
         ) : (
           <>
-            <ILText role="body" color={G.meta} style={{ fontSize: 15, lineHeight: 22 }}>
+            <ILText role="body" color={G.meta} style={{ fontSize: 16, lineHeight: 22 }}>
               {day.intro}
             </ILText>
 
             <View style={{ marginTop: 14, backgroundColor: G.dark, borderRadius: 24, padding: 18 }}>
-              <ILText role="eyebrow" color={G.pink} style={[af, { fontSize: 10, letterSpacing: 1.1 }]}>
+              <ILText role="eyebrow" color={G.pink} style={[af, { fontSize: 12, letterSpacing: 0.6 }]}>
                 From the Masterclass · 3 min read
               </ILText>
               {day.teach.map((t, i) => (
@@ -365,7 +365,7 @@ export default function GuestChallengeDayScreen({ navigation, route }) {
                   <ILText
                     role="title"
                     color="#FFFFFF"
-                    style={{ fontFamily: IL_FONTS.display, fontSize: 19, lineHeight: 25 }}
+                    style={{ fontFamily: IL_FONTS.displayBold, fontSize: 18, lineHeight: 25 }}
                   >
                     {t.h}
                   </ILText>
@@ -412,7 +412,7 @@ export default function GuestChallengeDayScreen({ navigation, route }) {
             >
               <MaterialIcons name={state === 'done' ? 'lock-open' : 'lock-outline'} size={18} color={G.meta} />
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 9, letterSpacing: 1 }]}>
+                <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 12, letterSpacing: 0.6 }]}>
                   Bonus · {state === 'done' ? 'Unlocked' : 'Unlocks on submit'}
                 </ILText>
                 <ILText role="label" color={G.ink} style={{ marginTop: 4, fontSize: 14, lineHeight: 20 }}>

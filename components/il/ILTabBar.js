@@ -5,7 +5,7 @@ import { markTabShown, markTabTap } from '../../utils/perfHud';
 
 // Screens with their own bottom composer; the floating bar would cover it.
 // Task and practice screens have their own back button; the floating bar covered the form.
-const FULL_SCREEN = new Set(['ManagerChat', 'Practice', 'CourseTask', 'CoursePhase']);
+const FULL_SCREEN = new Set(['ManagerChat', 'Practice', 'CourseTask', 'CoursePhase', 'LepStories']);
 
 const ICONS = {
   Home: { icon: 'home', outline: 'home-outline' },

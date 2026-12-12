@@ -11,7 +11,8 @@ import Pressable from '../../components/il/Press';
 import { useLepNav } from './useLepNav';
 import { CSUITE_HOME } from '../guest/guestData';
 import { PODCASTS } from './lepData';
-import { ENGAGE_VIDEO_SECTION, engageVideoShelfLabel } from '../../utils/learnMediaShelves';
+import { videoLength } from '../../constants/videoDurations';
+import { ENGAGE_VIDEO_SECTION } from '../../utils/learnMediaShelves';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 
 /** YouTube mobile “Up next” thumb size (~16:9). */
@@ -28,12 +29,6 @@ const CONFIG = {
     sub: 'Conversations with women who made the leap',
   },
 };
-
-function durationFromMeta(meta) {
-  if (!meta) return null;
-  const bit = String(meta).split('·').pop();
-  return bit ? bit.trim() : null;
-}
 
 function episodeFromMeta(meta) {
   if (!meta) return null;
@@ -107,8 +102,7 @@ export default function LepEngageMediaListScreen() {
           img: c.img,
           title: c.title,
           line1: c.who,
-          line2: engageVideoShelfLabel(c),
-          duration: null,
+          duration: videoLength(c.assetKey),
           watch: { assetKey: c.assetKey, title: c.title, sub: c.who },
         }))
       : PODCASTS.map((ep) => ({
@@ -117,7 +111,7 @@ export default function LepEngageMediaListScreen() {
           title: ep.title,
           line1: ep.who,
           line2: episodeFromMeta(ep.meta),
-          duration: durationFromMeta(ep.meta),
+          duration: videoLength(ep.assetKey),
           watch: { assetKey: ep.assetKey, title: ep.title, sub: ep.who },
         }));
 
