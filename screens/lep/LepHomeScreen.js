@@ -507,7 +507,7 @@ function EnrolledHome({ cmsBatch }) {
     if (next) nav.goPracticeItem(next);
   }, [openPractice, practice]);
   const day1Iso = useMemo(() => resolveLepDay1Iso(profile, cmsBatch), [cmsBatch, profile]);
-  const { today: ritualsToday, model: ritualsModel, toggleRitual, unmarkRitual, save: ritualsSave } =
+  const { today: ritualsToday, model: ritualsModel, toggleRitual, unmarkRitual } =
     useLepFiveRitualsTracker(day1Iso);
   // Batches with automatic reminders get the morning nudge from the scheduler instead.
   const serverDailyRituals = cmsBatch?.status === 'live' && cmsBatch?.automationEnabled === true;
@@ -715,8 +715,6 @@ function EnrolledHome({ cmsBatch }) {
         })),
     [dueWeek.items, taskIsDone, profile, guideFlow]
   );
-  // Not again what "Your next steps" already lists.
-  const dueRows = dueItemsWithDone.filter((item) => !item.done && !nextSteps.tasks.some((t) => t.taskId === item.taskId));
   const firstName = String(name || '').trim().split(/\s+/)[0] || '';
   // The task she should pick up first when she comes back: one due, else her next journey task.
   const welcomeBackTask = useMemo(() => {
@@ -780,7 +778,14 @@ function EnrolledHome({ cmsBatch }) {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <View style={{ flex: 1, paddingRight: 6 }}>
-            <SoftChip onDark>{heroChip || hero.programChip}</SoftChip>
+        <View style={{ alignItems: 'flex-start', gap: 6 }}>
+          {hero.programChip ? (
+            <SoftChip onDark icon="verified">
+              {hero.programChip}
+            </SoftChip>
+          ) : null}
+          {heroChip ? <SoftChip onDark>{heroChip}</SoftChip> : null}
+        </View>
         <ILText
           role="display"
           color="#FFFFFF"
@@ -788,6 +793,11 @@ function EnrolledHome({ cmsBatch }) {
         >
           You’re all set, {name}.
         </ILText>
+        {hero.subline ? (
+          <ILText role="body" color="rgba(255,255,255,0.72)" style={{ marginTop: 8, fontSize: 16, lineHeight: 22 }}>
+            {hero.subline}
+          </ILText>
+        ) : null}
           </View>
           <WomenStage width={stageW} height={216} me={name} onOpen={(w) => nav.goStories(w.id)} onMe={nav.goProfile} style={{ marginRight: -8 }} />
         </View>
@@ -801,73 +811,7 @@ function EnrolledHome({ cmsBatch }) {
         subtitle="Your guide"
       />
 
-      {/* No dates yet: nothing to add or join, so no card. */}
-      {upcoming.calendarUrl || upcoming.joinLink ? (
-        <WhiteCard style={{ marginTop: 16, borderRadius: 22, padding: 18 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            {upcoming.live ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#E6F4EC', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#1B7A4A', marginRight: 6 }} />
-                <ILText role="eyebrow" color="#1B7A4A" style={[af, { fontSize: 10 }]}>
-                  LIVE NOW
-                </ILText>
-              </View>
-            ) : (
-              <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10 }]}>
-                {upcoming.kicker}
-              </ILText>
-            )}
-            <MaterialIcons name="groups" size={18} color={G.ink} />
-          </View>
-          <ILText
-            role="title"
-            color={G.ink}
-            style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 28 }}
-          >
-            {upcoming.title}
-          </ILText>
-          <ILText role="body" color={G.body} style={{ marginTop: 10, fontSize: 14 }}>
-            {upcoming.when}
-          </ILText>
-          {upcoming.hours ? (
-            <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 13 }}>
-              {upcoming.hours}
-            </ILText>
-          ) : null}
-          {/* The tear line of a ticket */}
-          <View pointerEvents="none" style={{ height: 22, marginTop: 16, marginHorizontal: -18, justifyContent: 'center' }}>
-            <View style={{ marginHorizontal: 18, borderTopWidth: 2, borderStyle: 'dashed', borderColor: G.dash }} />
-            <View style={{ position: 'absolute', left: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: G.page }} />
-            <View style={{ position: 'absolute', right: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: G.page }} />
-          </View>
-          {/* Live: only the Zoom button (adding to the calendar no longer helps). */}
-          {upcoming.live ? null : (
-            <SessionCalendarAdd url={upcoming.calendarUrl} later={upcoming.later} onFail={nav.goSchedule} />
-          )}
-          {upcoming.joinLink ? (
-            <Pressable
-              onPress={() => {
-                recordSessionJoin(upcoming.code);
-                openMeetingUrl(upcoming.joinLink);
-              }}
-              accessibilityRole="button"
-              style={{ marginTop: upcoming.live ? 16 : 10, minHeight: 50, borderRadius: 25, backgroundColor: upcoming.live ? '#1B7A4A' : G.dark, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <ILText role="label" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 21 }}>
-                {upcoming.live ? 'Join live on Zoom' : 'Join on Zoom'}
-              </ILText>
-            </Pressable>
-          ) : (
-            <Pressable onPress={nav.goSchedule} accessibilityRole="button" style={{ marginTop: 6, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
-              <ILText role="label" color={G.ink} style={{ fontSize: 15, lineHeight: 20 }}>
-                See the full schedule
-              </ILText>
-            </Pressable>
-          )}
-        </WhiteCard>
-      ) : null}
-
-      {nextSteps.tasks.length ? (
+      {nextSteps.tasks.length || nextSteps.total ? (
         <View style={{ marginTop: 14 }}>
           <NextStepsCard
             onMore={() => nav.goMyProgram()}
@@ -906,6 +850,33 @@ function EnrolledHome({ cmsBatch }) {
             : 'Batch date needed for calendar dues'
         }
       />
+
+      <LepHomeTakeAMoment
+        todayIso={practiceTodayIso()}
+        day1Iso={day1Iso}
+        cmsBatch={cmsBatch}
+        nav={nav}
+        navigation={navigation}
+      />
+
+      {/* Nothing due: the section is left out rather than shown empty. */}
+      {dueItemsWithDone.some((item) => !item.done) ? (
+        <DueWeek
+          sub={dueWeek.sub}
+          onSchedule={nav.goSchedule}
+          // Done / submitted work is no longer due: it leaves the list (it used to stay, greyed out).
+          items={dueItemsWithDone.filter((item) => !item.done).map((item) => ({
+            ...item,
+            onPress: item.taskId
+              ? () => nav.goCourseTask(PROGRAMS.LEP, item.taskId)
+              : item.sessionCode
+                ? nav.goSchedule
+                : item.opens === 'journey'
+                  ? () => nav.goMyProgram()
+                  : undefined,
+          }))}
+        />
+      ) : null}
 
       <Pressable onPress={nav.goProgress}>
         <WhiteCard style={{ marginTop: 14, borderRadius: 22, padding: 16, flexDirection: 'row', alignItems: 'center' }}>
@@ -967,7 +938,6 @@ function EnrolledHome({ cmsBatch }) {
           model={ritualsModel}
           toggleRitual={toggleRitual}
           unmarkRitual={unmarkRitual}
-          save={ritualsSave}
           onOpenTracker={nav.goRitualsDashboard}
           onWatchVideo={() => nav.goPractice('lep', 'lep-rituals')}
           challenge={
@@ -997,36 +967,74 @@ function EnrolledHome({ cmsBatch }) {
         />
       ))}
 
-      {/* Nothing due: the section is left out rather than shown empty. */}
-      {dueRows.length ? (
-        <DueWeek
-          sub={dueWeek.sub}
-          onSchedule={nav.goSchedule}
-          // Done / submitted work is no longer due: it leaves the list (it used to stay, greyed out).
-          items={dueRows.map((item) => ({
-            ...item,
-            onPress: item.taskId
-              ? () => nav.goCourseTask(PROGRAMS.LEP, item.taskId)
-              : item.sessionCode
-                ? nav.goSchedule
-                : item.opens === 'journey'
-                  ? () => nav.goMyProgram()
-                  : undefined,
-          }))}
-        />
-      ) : null}
-
-      <LepHomeTakeAMoment
-        todayIso={practiceTodayIso()}
-        day1Iso={day1Iso}
-        cmsBatch={cmsBatch}
-        nav={nav}
-        navigation={navigation}
-      />
-
       {showPrelaunchBlocks ? (
         <GetReadyChecklistCard items={readyItems} onToggleItem={toggleReady} />
       ) : null}
+
+      <WhiteCard style={{ marginTop: 16, borderRadius: 22, padding: 18 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          {upcoming.live ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#E6F4EC', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#1B7A4A', marginRight: 6 }} />
+              <ILText role="eyebrow" color="#1B7A4A" style={[af, { fontSize: 10 }]}>
+                LIVE NOW
+              </ILText>
+            </View>
+          ) : (
+            <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10 }]}>
+              {upcoming.kicker}
+            </ILText>
+          )}
+          <MaterialIcons name="groups" size={18} color={G.ink} />
+        </View>
+        <ILText
+          role="title"
+          color={G.ink}
+          style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 28 }}
+        >
+          {upcoming.title}
+        </ILText>
+        <ILText role="body" color={G.body} style={{ marginTop: 10, fontSize: 14 }}>
+          {upcoming.when}
+        </ILText>
+        {upcoming.hours ? (
+          <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 13 }}>
+            {upcoming.hours}
+          </ILText>
+        ) : null}
+        {/* The tear line of a ticket */}
+        <View pointerEvents="none" style={{ height: 22, marginTop: 16, marginHorizontal: -18, justifyContent: 'center' }}>
+          <View style={{ marginHorizontal: 18, borderTopWidth: 2, borderStyle: 'dashed', borderColor: G.dash }} />
+          <View style={{ position: 'absolute', left: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: G.page }} />
+          <View style={{ position: 'absolute', right: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: G.page }} />
+        </View>
+        {/* Live: only the Zoom button (adding to the calendar no longer helps). */}
+        {upcoming.live ? null : (
+          <SessionCalendarAdd url={upcoming.calendarUrl} later={upcoming.later} onFail={nav.goSchedule} />
+        )}
+        <Pressable
+          onPress={() => {
+            if (upcoming.joinLink) {
+              recordSessionJoin(upcoming.code);
+              openMeetingUrl(upcoming.joinLink);
+            } else nav.goSchedule();
+          }}
+          style={{
+            marginTop: upcoming.live ? 16 : 10,
+            backgroundColor: upcoming.live ? '#1B7A4A' : G.dark,
+            borderRadius: 999,
+            paddingVertical: 14,
+            alignItems: 'center',
+          }}
+        >
+          <ILText role="label" color="#FFFFFF">
+            {upcoming.live && upcoming.ready ? 'Join live on Zoom' : upcoming.ready ? 'Join Zoom session' : 'Zoom Boardroom link'}
+          </ILText>
+          <ILText role="bodySm" color="rgba(255,255,255,0.6)" style={{ marginTop: 2, fontSize: 11 }}>
+            {upcoming.ready ? 'Opens your batch join link' : 'Unlocks when the host posts the link'}
+          </ILText>
+        </Pressable>
+      </WhiteCard>
 
       <BhagHomeCard
         bhag={enrolledBhag}
