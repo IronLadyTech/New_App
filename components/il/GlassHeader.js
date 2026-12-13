@@ -9,7 +9,6 @@ import { useNavigation } from '@react-navigation/native';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILLogoMark from './ILLogoMark';
 import ILText from './ILText';
-import { TourTarget } from './Tour';
 import { useNotificationBellBadge } from '../../hooks/useNotificationBellBadge';
 import { openInTab } from '../../utils/tabReturn';
 
@@ -204,9 +203,7 @@ function HeaderActions({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       {showCalendar ? (
-        <TourTarget name="header.calendar">
-          <GhostIcon name="calendar-today" onPress={onCalendar} label="Batch calendar" />
-        </TourTarget>
+        <GhostIcon name="calendar-today" onPress={onCalendar} label="Batch calendar" />
       ) : null}
       <GhostIcon name="notifications-none" onPress={onNotifications} label="Notifications" badge={showBadge} />
       {showProfile ? (

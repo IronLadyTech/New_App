@@ -145,7 +145,7 @@ export async function addToCalendar(url, { show = true } = {}) {
       const id = (await findEventOnDevice(event)) || (await addEventToDevice(event));
       if (id) {
         markCalendarAdded(key, id);
-        if (show) await openDeviceEvent(id);
+        if (show) await openDeviceEvent(id, event?.startDate);
         return true;
       }
     }
@@ -185,8 +185,17 @@ async function openLinkFor(url, key) {
 
 /** Tapping "In your calendar": open the event the app wrote, or add it again. */
 export async function openAddedEvent(url) {
-  const id = calendarEventId(calendarKeyFromUrl(url));
-  if (id && (await openDeviceEvent(id))) return true;
+  const key = calendarKeyFromUrl(url);
+  const id = calendarEventId(key);
+  if (id && (await deviceEventExists(id)) === false) {
+    // She deleted it in her calendar: add it again.
+    added = { ...added };
+    delete added[key];
+    save();
+    notify();
+  } else if (id && (await openDeviceEvent(id, eventFromCalendarUrl(url)?.startDate))) {
+    return true;
+  }
   return addToCalendar(url);
 }
 

@@ -8,7 +8,6 @@ import StretchBarFab, { STRETCH_FAB } from './StretchBarFab';
 import { LIQUID_TAB_PILL_STACK } from './LiquidTabBar';
 import { G, af } from '../../constants/guestTheme';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
-import { TourTarget, replayTour } from './Tour';
 import { SUPPORT_CONTACTS } from '../../constants/supportContacts';
 
 const CUTOUT = require('../../assets/il/il-guide-cutout.png');
@@ -40,8 +39,6 @@ export default function HelpGuideFab() {
 
   return (
     <>
-      {/* The button at rest, for the tour to point at (it stretches while it plays). */}
-      <TourTarget name="fab.help" pointerEvents="none" style={{ position: 'absolute', right: 16, bottom, width: STRETCH_FAB, height: STRETCH_FAB }} />
       <StretchBarFab
         title="Need help?"
         sub="Course or fee support"
@@ -123,28 +120,6 @@ export default function HelpGuideFab() {
                 </View>
               </Pressable>
             ))}
-            <Pressable
-              onPress={() => {
-                setOpen(false);
-                setTimeout(replayTour, 450); // once the sheet has gone down
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Show me around the app"
-              style={styles.row}
-            >
-              <View style={styles.rowIcon}>
-                <MaterialIcons name="explore" size={20} color={G.dark} />
-              </View>
-              <View style={{ flex: 1, marginHorizontal: 12 }}>
-                <ILText role="label" color={G.ink} style={[af, { fontSize: 15 }]}>
-                  Show me around
-                </ILText>
-                <ILText role="bodySm" color={G.meta} style={{ fontSize: 13, marginTop: 2 }}>
-                  A short tour of this page
-                </ILText>
-              </View>
-              <MaterialIcons name="chevron-right" size={22} color={G.meta} />
-            </Pressable>
           </View>
         </View>
       </Modal>

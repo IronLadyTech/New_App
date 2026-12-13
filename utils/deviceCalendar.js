@@ -162,10 +162,16 @@ export async function deviceEventExists(id) {
   }
 }
 
-/** Opens the event in her calendar app. */
-export function openDeviceEvent(id) {
-  if (!id) return Promise.resolve(false);
-  return Linking.openURL(`content://com.android.calendar/events/${id}`)
+/**
+ * Shows the event in her calendar app: the calendar opens on its day and time. Opening the event
+ * itself by its id failed in Google Calendar ("The requested event was not found") for an event
+ * it had not synced yet, or one deleted there and still kept on the phone.
+ */
+export function openDeviceEvent(id, startDate) {
+  if (!id && !startDate) return Promise.resolve(false);
+  const at = startDate instanceof Date ? startDate.getTime() : NaN;
+  const url = Number.isFinite(at) ? `content://com.android.calendar/time/${at}` : `content://com.android.calendar/events/${id}`;
+  return Linking.openURL(url)
     .then(() => true)
     .catch(() => false);
 }

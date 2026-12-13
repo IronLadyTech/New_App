@@ -16,7 +16,6 @@ import Reanimated, {
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
-import { TourTarget } from './Tour';
 
 /*
  * The bead, the socket it sits in and the drag all run on the UI thread (Reanimated +
@@ -418,9 +417,8 @@ export default function LiquidTabBar({ items, activeIndex, onPress }) {
             }}
           >
             {items.map((item, index) => (
-              <TourTarget
+              <View
                 key={item.key}
-                name={`tab.${item.name}`}
                 accessible
                 accessibilityRole="tab"
                 accessibilityLabel={item.label}
@@ -440,7 +438,7 @@ export default function LiquidTabBar({ items, activeIndex, onPress }) {
                     {item.label}
                   </Text>
                 )}
-              </TourTarget>
+              </View>
             ))}
           </View>
 

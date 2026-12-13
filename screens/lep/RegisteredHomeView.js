@@ -25,7 +25,6 @@ import { videoLength } from '../../constants/videoDurations';
 import { PREWORK_THUMBS } from '../../constants/preworkThumbs';
 import BrandBackdrop from '../../components/guest/BrandBackdrop';
 import { useBlockEntered } from '../../components/il/RevealScroll';
-import { TourTarget } from '../../components/il/Tour';
 import ILGuideWhisperLep from '../../components/il/ILGuideWhisperLep';
 import { IL_GUIDE_SURFACES } from '../../constants/ilGuide';
 import { GuideFace } from './LepBits';
@@ -395,7 +394,6 @@ export default function RegisteredHomeView({
           paddingBottom: 20,
         }}
       >
-        <TourTarget name="home.phase">
         <PhaseSlider
           firstName={model.firstName}
           phases={model.phases || []}
@@ -404,7 +402,6 @@ export default function RegisteredHomeView({
           onWoman={onWoman}
           onMe={onMe}
         />
-        </TourTarget>
       </View>
 
       {isLoudNudge(nudge) ? <EnrolmentNudgeBanner nudge={nudge} onEnrol={onEnrol} /> : null}
@@ -417,7 +414,6 @@ export default function RegisteredHomeView({
         style={{ borderRadius: 18 }}
       />
 
-      <TourTarget name="home.steps">
       <NextStepsCard
         countText={`${model.doneCount} of ${model.taskCount} done`}
         note={model.note}
@@ -429,7 +425,6 @@ export default function RegisteredHomeView({
         }
         onTask={onTask}
       />
-      </TourTarget>
 
       {onJourney ? <JourneyPreviewCard onPress={onJourney} /> : null}
 

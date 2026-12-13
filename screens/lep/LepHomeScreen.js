@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import {
   Animated,
@@ -7,6 +7,7 @@ import {
   Platform,
   StatusBar as RNStatusBar,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import Pressable from '../../components/il/Press';
 import { StatusBar } from 'expo-status-bar';
@@ -23,6 +24,7 @@ import {
   resolveLepDay1Iso,
   resolveLepEnrolledCohortPhase,
 } from '../../utils/lepEnrolledCohortPhase';
+import WomenStage from '../../components/lep/WomenStage';
 import LepAlumniGate from './LepAlumniGate';
 import { RevealBlocks, RevealProvider } from '../../components/il/RevealScroll';
 import { useSharedValue } from 'react-native-reanimated';
@@ -48,15 +50,22 @@ import { updateMyWelcomeProfile } from '../../services/functions';
 import { lockLepBatchChoice } from '../../utils/lockLepBatch';
 import { usePrograms } from '../../context/ProgramsContext';
 import RegisteredHomeView, {
+  BhagHomeCard,
+  JourneyRail,
+  NextStepsCard,
   openDay1Calendar,
 } from './RegisteredHomeView';
 import ChooseBatchDateScreen from '../auth/ChooseBatchDateScreen';
 import { buildLepDueWeek } from '../../utils/lepBatchDueWeek';
+import { nextCmsBatchSession } from '../../utils/cmsBatchSessions';
 import { useLearnerCmsBatch } from '../../hooks/useLearnerCmsBatch';
 import { useLepBatchGroup } from '../../hooks/useLepBatchGroup';
 import {
   LepHeader,
   Page,
+  RedCta,
+  SoftChip,
+  WeekRing,
   WhiteCard,
 } from './LepBits';
 import { useLepNav } from './useLepNav';
@@ -66,34 +75,31 @@ import { useEnrolledDailyPractice } from '../../hooks/useLepDailyPractice';
 import { useLepPracticeStreak } from '../../hooks/useLepPracticeStreak';
 import { useLepRitualsUnlocked } from '../../hooks/useLepRitualsUnlocked';
 import { filterLepPracticeItems, filterLepPrework, LEP_RITUALS_PRACTICE_ID } from '../../utils/lepRitualsUnlock';
+import ILGuideWhisperLep from '../../components/il/ILGuideWhisperLep';
 import HelpGuideFab from '../../components/il/HelpGuideFab';
+import { IL_GUIDE_SURFACES } from '../../constants/ilGuide';
+import { todayIsoIST } from '../../utils/lepDailyPractice';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import { useCourseDemo } from '../../context/CourseDemoContext';
 import { practiceKey } from '../../constants/practice';
+import { DueWeek } from '../program/ProgramKit';
 import {
   buildUpcomingSessionCard,
+  enrolledWhisperFallback,
 } from '../../utils/lepEnrolledHomeHint';
-import { isGuideTaskOpen } from '../../utils/ilGuideJourney';
+import { isGuideTaskOpen, nextJourneyTask } from '../../utils/ilGuideJourney';
 import { phaseFlowFromBatch } from '../../utils/phaseUnlock';
 import { enrolmentNudge, journeyNextSteps, journeyRail } from '../../utils/lepNudgePlan';
 import { makeTaskDoneChecker } from '../../utils/taskDone';
-import ClimbHome from '../../components/lep/home/ClimbHome';
-import { useTour, useTourReplay, useTourScroller } from '../../components/il/Tour';
-import { enrolledTour, registeredTour } from '../../constants/tours';
-import Fold from '../../components/lep/home/Fold';
-import { challengeDayLabel } from '../../components/lep/LepChallengeItems';
-import SessionToday from '../../components/lep/SessionToday';
-import WeekDays from '../../components/lep/WeekDays';
-import useTodayThree from '../../hooks/useTodayThree';
-import { LEP_PRINCIPLE_TITLES } from '../../constants/lepPrincipleWatch';
+import PracticeDeck from '../../components/lep/PracticeDeck';
 import LepHomeTakeAMoment from '../../components/lep/LepHomeTakeAMoment';
 import GetReadyChecklistCard from '../../components/lep/GetReadyChecklistCard';
+import PreworkBeforeDay1 from '../../components/lep/PreworkBeforeDay1';
 import LepRitualsTodayCard from '../../components/lep/LepRitualsTodayCard';
-import LepChallengeCard, { ChallengeToday } from '../../components/lep/LepChallengeCard';
+import LepChallengeCard from '../../components/lep/LepChallengeCard';
 import { LEP_CHALLENGES, lepChallengeState } from '../../utils/lepChallenges';
 import { useLepChallengeLog } from '../../hooks/useLepChallengeLog';
 import { useLepFiveRitualsTracker } from '../../hooks/useLepFiveRitualsTracker';
-import { formatDateIST } from '../../utils/lepBatchSchedule';
 import { mergeGetReadyItems, toggleGetReadyItem } from '../../utils/lepGetReadyChecklist';
 import { daysFromDay1, todayIsoIST as practiceTodayIso } from '../../utils/lepDailyPractice';
 import { recordSessionJoin } from '../../services/activityTracking';
@@ -102,6 +108,7 @@ import {
   cancelLepRitualsNotifications,
   scheduleLepRitualsNotifications,
 } from '../../services/lepRitualsNotifications';
+import { SessionCalendarAdd } from '../../components/il/AddToCalendarButton';
 
 function EnrolledRoute({ cmsBatch }) {
   const { profile } = useAuth();
@@ -137,12 +144,6 @@ export default function LepHomeScreen() {
 function RegisteredShell({ children, scrollY, headerGone, onScrollY }) {
   // Same scroll, also driving the page's scroll reveal (the header keeps its RN Animated value).
   const revealY = useSharedValue(0);
-  const page = useRef(null);
-  const at = useRef(0);
-  useTourScroller({
-    by: (dy) => page.current?.scrollTo({ y: Math.max(0, at.current + dy), animated: true }),
-    top: () => page.current?.scrollTo({ y: 0, animated: true }),
-  });
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
   const nav = useLepNav();
@@ -165,7 +166,6 @@ function RegisteredShell({ children, scrollY, headerGone, onScrollY }) {
         inert={headerGone}
       />
       <Animated.ScrollView
-        ref={page}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
@@ -174,7 +174,6 @@ function RegisteredShell({ children, scrollY, headerGone, onScrollY }) {
           useNativeDriver: false,
           listener: (e) => {
             revealY.value = e.nativeEvent.contentOffset.y;
-            at.current = e.nativeEvent.contentOffset.y;
             onScrollY?.(e.nativeEvent.contentOffset.y);
           },
         })}
@@ -199,7 +198,6 @@ function RegisteredHome({ cmsBatch, preview }) {
   const { getTaskSubmission } = usePrograms();
   const [roleDismissed, setRoleDismissed] = useState(false);
   const [batchOpen, setBatchOpen] = useState(false);
-  useTourReplay(useTour({ id: 'lep_registered', steps: registeredTour(lepFirstName(profile)), ready: !batchOpen }));
   const headerPad = useGlassHeaderPad();
   const scrollY = useRef(new Animated.Value(0)).current;
   const [headerGone, setHeaderGone] = useState(false);
@@ -450,10 +448,8 @@ function GraduationNudge({ day1Iso, onOpen, onAll }) {
   );
 }
 
-const ROW = { borderBottomWidth: 1, borderBottomColor: '#E2DDCC', paddingVertical: 8 };
-
 function EnrolledHome({ cmsBatch }) {
-  const { user, profile } = useAuth();
+  const { profile } = useAuth();
   const name = lepFirstName(profile);
   const nav = useLepNav();
   const demo = useCourseDemo();
@@ -543,24 +539,24 @@ function EnrolledHome({ cmsBatch }) {
   const { log: challengeLog, saveDay: saveChallengeDay, saveOnce: saveChallengeOnce } = useLepChallengeLog();
   const openChallengeTask = (taskId) => nav.goCourseTask('lep', taskId);
   const challengeStates = LEP_CHALLENGES.map((c) => lepChallengeState(c, day1Iso)).filter(Boolean);
-  const challengeInRituals = challengeStates.find((s) => s.phase === 'daily' && showRitualsTracker) || null;
+  const week1InRituals = challengeStates.find((s) => s.challenge.key === 'c1' && s.phase === 'daily' && showRitualsTracker) || null;
   const challengeCards = challengeStates
     .map((s) => {
       const sub = getTaskSubmission('lep', s.challenge.taskId);
       const summaryDone = Boolean(
         sub && (String(sub.textValue || '').trim() || ['submitted', 'under_review', 'completed'].includes(sub.status))
       );
-      const dailyHere = s.phase === 'daily' && s !== challengeInRituals;
+      const dailyHere = s.phase === 'daily' && !(week1InRituals && s.challenge.key === 'c1');
       const summaryDue = s.summaryOpen && !summaryDone && !s.summaryNudgeOver;
       return { state: s, summaryDone, hideDaily: !dailyHere, show: s.phase === 'soon' || dailyHere || summaryDue };
     })
-    .filter((c) => c.show)
-    // One challenge at a time: the next one waits until this week's is over.
-    .filter((c, _, all) => c.state.phase !== 'soon' || !(challengeInRituals || all.some((x) => !x.hideDaily && x.state.phase === 'daily')));
+    .filter((c) => c.show);
   const streak = useLepPracticeStreak();
   const enrolledBhag = String(
     learnerBhagText(profile) || demo.getSubmission('lep', practiceKey('lep-bhag'))?.data?.note || ''
   ).trim();
+  const { width: screenW } = useWindowDimensions();
+  const stageW = Math.round(Math.min(screenW * 0.42, 190));
   const hero = buildLepEnrolledHero(profile, group);
   const heroChip =
     cohortPhase === 'active' && day1Offset != null && day1Offset >= 0
@@ -585,6 +581,10 @@ function EnrolledHome({ cmsBatch }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cmsBatch, day1Iso, minuteTick]
   );
+  const nextSession = useMemo(
+    () => nextCmsBatchSession(cmsBatch || (day1Iso ? { day1Date: day1Iso } : null), new Date(), { day1Iso }),
+    [cmsBatch, day1Iso]
+  );
   const taskIsDone = useMemo(
     () => makeTaskDoneChecker({ isDone: demo.isDone, getTaskSubmission }),
     [demo.isDone, demo.done, getTaskSubmission]
@@ -601,10 +601,14 @@ function EnrolledHome({ cmsBatch }) {
     },
     [cmsBatch, day1Iso]
   );
+  const journeyNext = useMemo(
+    () => nextJourneyTask(PROGRAMS.LEP, profile, taskIsDone, guideFlow),
+    [profile, taskIsDone, guideFlow]
+  );
   // Same batch calendar as My Program: where she is, and what is still open to do.
   const rail = useMemo(() => journeyRail(profile, guideFlow), [profile, guideFlow]);
   const nextSteps = useMemo(
-    () => journeyNextSteps(profile, guideFlow, taskIsDone, 99),
+    () => journeyNextSteps(profile, guideFlow, taskIsDone),
     [profile, guideFlow, taskIsDone]
   );
   // Back after 2+ days away: the guide opens with one Iron Lady Speaks episode (a gentle way
@@ -616,6 +620,84 @@ function EnrolledHome({ cmsBatch }) {
     const ep = PODCASTS[dayIndex % PODCASTS.length];
     return ep ? { watch: { assetKey: ep.assetKey, title: ep.title, sub: ep.who }, title: ep.title, who: ep.who } : null;
   }, [daysAway]);
+  const guideContext = useMemo(() => {
+    const practiceDoneToday = practice.filter((p) => p.done).length;
+    return {
+      welcomeBack,
+      lepPractice: {
+        currentStreak: streak.currentStreak,
+        ritualsDoneToday: streak.ritualsDoneToday,
+        ritualsUnlocked,
+        weekActiveDays: streak.weekActiveDays,
+        practiceDoneToday,
+        practiceTotalToday: practice.length,
+      },
+      lepBatch:
+        cmsBatch || day1Iso
+          ? {
+              name: cmsBatch?.name || null,
+              day1Date: cmsBatch?.day1Date || day1Iso,
+              orientationDate: cmsBatch?.orientationDate || null,
+              nextSessionTitle: nextSession?.title || upcoming.title || null,
+              nextSessionWhen: nextSession?.meta || nextSession?.doneMeta || upcoming.when || null,
+            }
+          : null,
+      lepDues: (dueWeek.items || [])
+        .filter((item) => !item.taskId || isGuideTaskOpen(PROGRAMS.LEP, profile, guideFlow, item.taskId))
+        .map((item) => {
+          const lmsDone = item.taskId
+            ? isTaskDoneStatus(getTaskSubmission(PROGRAMS.LEP, item.taskId)?.status)
+            : false;
+          const done = item.taskId
+            ? demo.isDone(PROGRAMS.LEP, item.taskId) || lmsDone
+            : !!item.done;
+          return {
+            title: item.title,
+            due: item.due,
+            urgent: !!item.urgent,
+            taskId: item.taskId || null,
+            sessionCode: item.sessionCode || null,
+            done,
+          };
+        }),
+      openPractice: (() => {
+        const weekItem = practice.find(
+          (p) =>
+            !p.done &&
+            (String(p.id || '').startsWith('week-') ||
+              /next for this week|Video · Week/i.test(String(p.meta || '')))
+        );
+        const nextOpen = weekItem || practice.find((p) => !p.done) || null;
+        return nextOpen
+          ? {
+              title: nextOpen.title,
+              taskId: nextOpen.taskId || null,
+              practiceId: nextOpen.practiceId || null,
+              programId: PROGRAMS.LEP,
+              done: false,
+            }
+          : null;
+      })(),
+      journeyNextTask: journeyNext
+        ? { id: journeyNext.id, title: journeyNext.title, type: journeyNext.type }
+        : null,
+    };
+  }, [
+    welcomeBack,
+    streak,
+    practice,
+    cmsBatch,
+    day1Iso,
+    nextSession,
+    ritualsUnlocked,
+    dueWeek.items,
+    upcoming,
+    journeyNext,
+    demo,
+    getTaskSubmission,
+    profile,
+    guideFlow,
+  ]);
   const dueItemsWithDone = useMemo(
     () =>
       // Same check as the task list: submitted counts as done; sent back for changes is due again.
@@ -633,134 +715,38 @@ function EnrolledHome({ cmsBatch }) {
         })),
     [dueWeek.items, taskIsDone, profile, guideFlow]
   );
+  // Not again what "Your next steps" already lists.
+  const dueRows = dueItemsWithDone.filter((item) => !item.done && !nextSteps.tasks.some((t) => t.taskId === item.taskId));
   const firstName = String(name || '').trim().split(/\s+/)[0] || '';
-
-  // Today's three: one task, one ritual, one practice. Before the rituals open, the next thing
-  // to prepare stands in their place.
-  const threeSlots = useMemo(() => {
-    const task = (t, meta) => ({
-      key: `task:${t.taskId}`,
-      label: 'Task',
-      icon: 'edit-note',
-      title: t.title,
-      meta,
-      done: taskIsDone(PROGRAMS.LEP, t.taskId),
-      onPress: () => nav.goCourseTask(PROGRAMS.LEP, t.taskId),
-    });
-    const tasks = [
-      ...dueItemsWithDone.filter((d) => !d.done).map((d) => task(d, d.due ? String(d.due).replace(/^\w/, (x) => x.toLowerCase()) : '')),
-      ...nextSteps.tasks.filter((t) => t.state !== 'overdue').map((t) => task(t, t.meta)),
-      ...nextSteps.tasks.filter((t) => t.state === 'overdue').map((t) => task(t, 'from an earlier week')),
-    ];
-    const practices = practice
-      .filter((p) => p.practiceId !== LEP_RITUALS_PRACTICE_ID)
-      .map((p) =>
-        p.taskId
-          ? task(p, '')
-          : {
-              key: `practice:${p.practiceId}${p.principleN ? `:${p.principleN}` : ''}`,
-              label: 'Practice',
-              icon: p.principleN ? 'auto-stories' : 'self-improvement',
-              title: p.principleN && LEP_PRINCIPLE_TITLES[p.principleN] ? `Principle ${p.principleN}: ${LEP_PRINCIPLE_TITLES[p.principleN]}` : p.title,
-              meta: p.principleN ? '2 min' : '',
-              daily: Boolean(p.dailyReset),
-              done: p.done,
-              onPress: () => nav.goPracticeItem(p),
-            }
-      )
-      // The daily one first: it is the small thing she can finish in minutes.
-      .sort((a, b) => Number(Boolean(b.daily)) - Number(Boolean(a.daily)));
-    const ritual = showRitualsTracker
-      ? [{
-          key: 'ritual:daily',
-          label: 'Ritual',
-          icon: 'wb-sunny',
-          title: 'Do your daily rituals',
-          meta: 'even one counts',
-          daily: true,
-          done: ritualsSave.saved,
-          onPress: () => nav.goPractice('lep', LEP_RITUALS_PRACTICE_ID),
-        }]
-      : showRitualsWatch
-        ? [{
-            key: `practice:${LEP_RITUALS_PRACTICE_ID}`,
-            label: 'Ritual',
-            icon: 'play-arrow',
-            title: 'Learn the 5 Daily Rituals',
-            meta: 'watch once',
-            cta: 'Watch',
-            done: false,
-            onPress: () => nav.goPractice('lep', LEP_RITUALS_PRACTICE_ID),
-          }]
-        : [];
-    const watch = showWatchThese
-      ? prework.map((p) => ({
-          key: `practice:${p.practiceId}`,
-          label: 'Watch',
-          icon: 'play-arrow',
-          title: p.title,
-          meta: 'before Day 1',
-          cta: 'Watch',
-          done: p.done,
-          onPress: () => nav.goPractice('lep', p.practiceId),
-        }))
-      : [];
-    return [
-      { id: 'task', options: tasks },
-      { id: 'ritual', options: ritual.length ? ritual : [...watch, ...practices, ...tasks] },
-      { id: 'practice', options: [...practices, ...watch, ...tasks] },
-    ];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dueItemsWithDone, nextSteps, practice, prework, taskIsDone, showRitualsTracker, showRitualsWatch, showWatchThese, ritualsSave.saved]);
-  const threeDoneKey = useCallback(
-    (k) => {
-      const [kind, id] = k.split(':');
-      if (kind === 'task') {
-        if (!taskIsDone(PROGRAMS.LEP, id)) return false;
-        // Handed in on an earlier day (her saved work arrived after Home opened): not today's.
-        const at = getTaskSubmission(PROGRAMS.LEP, id)?.submittedAt;
-        const ms = at?.toMillis?.() ?? (at ? Date.parse(at) : NaN);
-        return !Number.isFinite(ms) || formatDateIST(new Date(ms)) === practiceTodayIso();
-      }
-      if (id === 'lep-bhag' && enrolledBhag) return true;
-      return Boolean(demo.isDone('lep', practiceKey(id)) || demo.isDone('lep', id));
-    },
-    [taskIsDone, getTaskSubmission, demo.done, enrolledBhag]
+  // The task she should pick up first when she comes back: one due, else her next journey task.
+  const welcomeBackTask = useMemo(() => {
+    if (!welcomeBack) return null;
+    const due = dueItemsWithDone.find((d) => !d.done && d.taskId);
+    if (due) return { id: due.taskId, title: due.title };
+    return journeyNext?.id ? { id: journeyNext.id, title: journeyNext.title } : null;
+  }, [welcomeBack, dueItemsWithDone, journeyNext]);
+  const whisperFallback = useMemo(
+    () =>
+      // Back after 2+ days: tasks first. An open task leads ("welcome back, pick up …"); only
+      // when nothing is open does the guide suggest a podcast to ease back in.
+      welcomeBack && !welcomeBackTask
+        ? `${firstName || 'Welcome'}, welcome back. Ease in with a podcast: ${welcomeBack.title} with ${welcomeBack.who}, on Iron Lady Speaks.`
+        : welcomeBack && welcomeBackTask
+          ? `${firstName || 'Welcome'}, welcome back. Pick up ${welcomeBackTask.title} first — it keeps you with your cohort.`
+          : enrolledWhisperFallback({
+        name,
+        nextSession,
+        nextTaskTitle: journeyNext?.title || '',
+        nextTaskId: journeyNext?.id || null,
+        dueItems: dueItemsWithDone,
+        practice,
+        ritualsUnlocked,
+        practiceDoneToday: practice.filter((p) => p.done).length,
+        practiceTotalToday: practice.length,
+        currentStreak: streak.currentStreak,
+      }),
+    [welcomeBack, welcomeBackTask, firstName, name, nextSession, journeyNext, dueItemsWithDone, practice, ritualsUnlocked, streak.currentStreak]
   );
-  const three = useTodayThree({
-    uid: profile?.uid || user?.uid,
-    today: practiceTodayIso(),
-    slots: threeSlots,
-    isDoneKey: threeDoneKey,
-  });
-  const picks = three.picks;
-  const doneToday = picks.filter((p) => p.done).length;
-  const classDay = day1Offset === 0 || day1Offset === 1;
-  const dayFull = picks.length > 0 && doneToday === picks.length;
-  const heroTitle = !picks.length
-    ? `You’re up to date, ${name}.`
-    : dayFull
-      ? `You made it up today, ${name}.`
-      : doneToday
-        ? `Keep climbing, ${name}.`
-        : classDay
-          ? `${name}, Day ${day1Offset + 1} is today.`
-          : welcomeBack
-            ? `Welcome back, ${name}.`
-            : `${name}, today’s climb is a short one.`;
-  const openPick = (p) => {
-    // One kept from earlier today carries no action of its own, only what it was.
-    const [kind, id] = p.key.split(':');
-    if (p.onPress) p.onPress();
-    else if (kind === 'task') nav.goCourseTask(PROGRAMS.LEP, id);
-    else nav.goPractice('lep', id);
-  };
-  // First visit: the guide shows her what is where. Never over a live class: Join comes first.
-  const startTour = useTour({ id: 'lep_enrolled', steps: enrolledTour(name), ready: !upcoming.live });
-  useTourReplay(startTour);
-  const todayIso = practiceTodayIso();
-  const sessionDays = upcoming.iso ? daysFromDay1(upcoming.iso, todayIso) : null;
-  const sessionBig = Boolean(upcoming.live) || sessionDays === 0 || sessionDays === 1;
   const savedReady = demo.getSubmission('lep', 'lep-get-ready')?.data?.checked;
   const readyItems = useMemo(() => mergeGetReadyItems(savedReady), [savedReady]);
   const toggleReady = (item) => {
@@ -781,30 +767,197 @@ function EnrolledHome({ cmsBatch }) {
         setHeaderGone((prev) => (prev === gone ? prev : gone));
       }}
     >
-      <ClimbHome
-        top={headerPad}
-        kicker={cohortPhase === 'active' && day1Offset > 1 ? `Day ${day1Offset + 1} of ${LEP_GRADUATION_DAY_OFFSET + 1}` : heroChip || 'Before Day 1'}
-        title={heroTitle}
-        bhag={enrolledBhag}
-        picks={picks}
-        onPick={openPick}
-        onBhag={() => nav.goPractice('lep', 'lep-bhag')}
-        onMe={nav.goProfile}
-        camp="Rest here. A new trail opens tomorrow."
+      <View
+        style={{
+          backgroundColor: G.dark,
+          marginHorizontal: -20,
+          borderBottomLeftRadius: 24,
+          borderBottomRightRadius: 24,
+          paddingTop: headerPad + 10,
+          paddingBottom: 22,
+          paddingHorizontal: 20,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flex: 1, paddingRight: 6 }}>
+            <SoftChip onDark>{heroChip || hero.programChip}</SoftChip>
+        <ILText
+          role="display"
+          color="#FFFFFF"
+          style={{ marginTop: 12, fontFamily: IL_FONTS.display, fontSize: screenW < 380 ? 26 : 30, lineHeight: screenW < 380 ? 33 : 38, letterSpacing: -0.6 }}
+        >
+          You’re all set, {name}.
+        </ILText>
+          </View>
+          <WomenStage width={stageW} height={216} me={name} onOpen={(w) => nav.goStories(w.id)} onMe={nav.goProfile} style={{ marginRight: -8 }} />
+        </View>
+        <JourneyRail rail={rail} onOpen={() => nav.goMyProgram()} />
+      </View>
+
+      <ILGuideWhisperLep
+        surface={IL_GUIDE_SURFACES.HOME}
+        guideContext={guideContext}
+        fallbackQuote={whisperFallback}
+        subtitle="Your guide"
       />
 
-      {/* No dates yet: nothing to add or join, so nothing is shown. */}
+      {/* No dates yet: nothing to add or join, so no card. */}
       {upcoming.calendarUrl || upcoming.joinLink ? (
-        <SessionToday
-          upcoming={upcoming}
-          big={sessionBig}
-          whenWord={sessionDays === 1 ? 'tomorrow' : 'today'}
-          onSchedule={nav.goSchedule}
-          onJoin={() => {
-            recordSessionJoin(upcoming.code);
-            openMeetingUrl(upcoming.joinLink);
-          }}
-          style={{ marginTop: 20 }}
+        <WhiteCard style={{ marginTop: 16, borderRadius: 22, padding: 18 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            {upcoming.live ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#E6F4EC', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#1B7A4A', marginRight: 6 }} />
+                <ILText role="eyebrow" color="#1B7A4A" style={[af, { fontSize: 10 }]}>
+                  LIVE NOW
+                </ILText>
+              </View>
+            ) : (
+              <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10 }]}>
+                {upcoming.kicker}
+              </ILText>
+            )}
+            <MaterialIcons name="groups" size={18} color={G.ink} />
+          </View>
+          <ILText
+            role="title"
+            color={G.ink}
+            style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 28 }}
+          >
+            {upcoming.title}
+          </ILText>
+          <ILText role="body" color={G.body} style={{ marginTop: 10, fontSize: 14 }}>
+            {upcoming.when}
+          </ILText>
+          {upcoming.hours ? (
+            <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 13 }}>
+              {upcoming.hours}
+            </ILText>
+          ) : null}
+          {/* The tear line of a ticket */}
+          <View pointerEvents="none" style={{ height: 22, marginTop: 16, marginHorizontal: -18, justifyContent: 'center' }}>
+            <View style={{ marginHorizontal: 18, borderTopWidth: 2, borderStyle: 'dashed', borderColor: G.dash }} />
+            <View style={{ position: 'absolute', left: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: G.page }} />
+            <View style={{ position: 'absolute', right: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: G.page }} />
+          </View>
+          {/* Live: only the Zoom button (adding to the calendar no longer helps). */}
+          {upcoming.live ? null : (
+            <SessionCalendarAdd url={upcoming.calendarUrl} later={upcoming.later} onFail={nav.goSchedule} />
+          )}
+          {upcoming.joinLink ? (
+            <Pressable
+              onPress={() => {
+                recordSessionJoin(upcoming.code);
+                openMeetingUrl(upcoming.joinLink);
+              }}
+              accessibilityRole="button"
+              style={{ marginTop: upcoming.live ? 16 : 10, minHeight: 50, borderRadius: 25, backgroundColor: upcoming.live ? '#1B7A4A' : G.dark, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <ILText role="label" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 21 }}>
+                {upcoming.live ? 'Join live on Zoom' : 'Join on Zoom'}
+              </ILText>
+            </Pressable>
+          ) : (
+            <Pressable onPress={nav.goSchedule} accessibilityRole="button" style={{ marginTop: 6, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <ILText role="label" color={G.ink} style={{ fontSize: 15, lineHeight: 20 }}>
+                See the full schedule
+              </ILText>
+            </Pressable>
+          )}
+        </WhiteCard>
+      ) : null}
+
+      {nextSteps.tasks.length ? (
+        <View style={{ marginTop: 14 }}>
+          <NextStepsCard
+            onMore={() => nav.goMyProgram()}
+            countText={nextSteps.total ? `${nextSteps.done} of ${nextSteps.total} done` : ''}
+            note={nextSteps.note}
+            more={nextSteps.more}
+            tasks={nextSteps.tasks.map((t) => ({
+              ...t,
+              state: t.state === 'overdue' ? 'now' : 'todo',
+              chip: t.state === 'overdue' ? 'Catch up' : null,
+              required: true,
+            }))}
+            onTask={(t) => nav.goCourseTask(PROGRAMS.LEP, t.taskId)}
+          />
+        </View>
+      ) : null}
+
+      <GraduationNudge day1Iso={day1Iso} onOpen={(taskId) => nav.goCourseTask(PROGRAMS.LEP, taskId)} onAll={nav.goGraduation} />
+
+      <PracticeDeck
+        items={practice}
+        streakLabel={streak.streakLabel}
+        onOpen={nav.goToday}
+        onStreakPress={nav.goProgress}
+        onItem={nav.goPracticeItem}
+        note={
+          day1Iso
+            ? (() => {
+                const off = daysFromDay1(practiceTodayIso(), day1Iso);
+                if (off == null) return 'Set your batch to unlock the calendar';
+                if (off < 0) return 'Pre-Day 1 · from your batch';
+                if (off === 0) return 'Day 1 · live today';
+                if (off === 1) return 'Day 2 · live today';
+                return `Day ${off + 1} of your batch journey`;
+              })()
+            : 'Batch date needed for calendar dues'
+        }
+      />
+
+      <Pressable onPress={nav.goProgress}>
+        <WhiteCard style={{ marginTop: 14, borderRadius: 22, padding: 16, flexDirection: 'row', alignItems: 'center' }}>
+          <WeekRing done={streak.weekActiveDays} total={streak.weekTotal} />
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <ILText role="label" color={G.ink}>
+              {streak.weekLabel}
+            </ILText>
+            {/* What counts as an active day is explained on the Progress page (tap the card). */}
+            <View style={{ flexDirection: 'row', marginTop: 8 }}>
+              {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+                <View
+                  key={`${d}${i}`}
+                  style={{
+                    width: 26,
+                    height: 26,
+                    borderRadius: 13,
+                    marginRight: 5,
+                    backgroundColor: streak.weekFilled[i] ? G.dark : G.mutedFill,
+                    borderWidth: streak.weekdays?.[i] === streak.today ? 1.5 : 0,
+                    borderColor: G.cta,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <ILText
+                    role="label"
+                    color={streak.weekFilled[i] ? '#FFFFFF' : G.meta}
+                    style={[af, { fontSize: 10 }]}
+                  >
+                    {d}
+                  </ILText>
+                </View>
+              ))}
+            </View>
+          </View>
+        </WhiteCard>
+      </Pressable>
+
+      {showWatchThese ? (
+        <PreworkBeforeDay1
+          items={prework}
+          onOpenItem={(item) => item.practiceId && nav.goPractice('lep', item.practiceId)}
+        />
+      ) : null}
+
+      {showRitualsWatch ? (
+        <PreworkBeforeDay1
+          heading="Start your 5 Daily Rituals"
+          description="Watch this once to learn the five rituals. From then on, tick them here each morning."
+          items={[ritualsWatch]}
+          onOpenItem={(item) => item.practiceId && nav.goPractice('lep', item.practiceId)}
         />
       ) : null}
 
@@ -817,70 +970,69 @@ function EnrolledHome({ cmsBatch }) {
           save={ritualsSave}
           onOpenTracker={nav.goRitualsDashboard}
           onWatchVideo={() => nav.goPractice('lep', 'lep-rituals')}
-        >
-          <WeekDays streak={streak} onPress={nav.goProgress} style={{ marginTop: 18, paddingTop: 16, borderTopWidth: 1, borderTopColor: G.line }} />
-        </LepRitualsTodayCard>
+          challenge={
+            week1InRituals
+              ? {
+                  state: week1InRituals,
+                  log: challengeLog,
+                  saveDay: saveChallengeDay,
+                  saveOnce: saveChallengeOnce,
+                  onOpenTask: openChallengeTask,
+                }
+              : null
+          }
+        />
+      ) : null}
+
+      {challengeCards.map((c) => (
+        <LepChallengeCard
+          key={c.state.challenge.key}
+          state={c.state}
+          log={challengeLog}
+          saveDay={saveChallengeDay}
+          saveOnce={saveChallengeOnce}
+          onOpenTask={openChallengeTask}
+          summaryDone={c.summaryDone}
+          hideDaily={c.hideDaily}
+        />
+      ))}
+
+      {/* Nothing due: the section is left out rather than shown empty. */}
+      {dueRows.length ? (
+        <DueWeek
+          sub={dueWeek.sub}
+          onSchedule={nav.goSchedule}
+          // Done / submitted work is no longer due: it leaves the list (it used to stay, greyed out).
+          items={dueRows.map((item) => ({
+            ...item,
+            onPress: item.taskId
+              ? () => nav.goCourseTask(PROGRAMS.LEP, item.taskId)
+              : item.sessionCode
+                ? nav.goSchedule
+                : item.opens === 'journey'
+                  ? () => nav.goMyProgram()
+                  : undefined,
+          }))}
+        />
       ) : null}
 
       <LepHomeTakeAMoment
         todayIso={practiceTodayIso()}
         day1Iso={day1Iso}
         cmsBatch={cmsBatch}
-        skipPrinciple={practice.some((p) => p.principleN)}
         nav={nav}
         navigation={navigation}
       />
 
-      {/* Everything else waits in one quiet list, closed until she wants it. */}
-      <View style={{ marginTop: 28 }}>
-        {challengeInRituals ? (
-          <Fold title={challengeInRituals.challenge.title} note={challengeDayLabel(challengeInRituals)} style={ROW}>
-            <ChallengeToday
-              state={challengeInRituals}
-              log={challengeLog}
-              saveDay={saveChallengeDay}
-              saveOnce={saveChallengeOnce}
-              onOpenTask={openChallengeTask}
-            />
-          </Fold>
-        ) : null}
-        {challengeCards.map((c) => (
-          <Fold
-            key={c.state.challenge.key}
-            title={c.state.challenge.title}
-            note={c.state.phase === 'daily' || c.state.phase === 'soon' ? challengeDayLabel(c.state) : 'Share how the week went'}
-            style={ROW}
-          >
-            <LepChallengeCard
-              state={c.state}
-              log={challengeLog}
-              saveDay={saveChallengeDay}
-              saveOnce={saveChallengeOnce}
-              onOpenTask={openChallengeTask}
-              summaryDone={c.summaryDone}
-              hideDaily={c.hideDaily}
-            />
-          </Fold>
-        ))}
+      {showPrelaunchBlocks ? (
+        <GetReadyChecklistCard items={readyItems} onToggleItem={toggleReady} />
+      ) : null}
 
-        {showPrelaunchBlocks ? (
-          <Fold title="Get ready checklist" note={`${readyItems.filter((i) => i.done).length} of ${readyItems.length} ready`} style={ROW}>
-            <GetReadyChecklistCard items={readyItems} onToggleItem={toggleReady} />
-          </Fold>
-        ) : null}
-        <Pressable onPress={() => nav.goMyProgram()} accessibilityRole="button" style={[ROW, { minHeight: 56, flexDirection: 'row', alignItems: 'center' }]}>
-          <View style={{ flex: 1 }}>
-            <ILText role="label" color={G.ink} style={{ fontSize: 15, lineHeight: 20 }}>
-              My Program
-            </ILText>
-            <ILText role="bodySm" color={G.meta} style={{ marginTop: 1, fontSize: 13, lineHeight: 18 }}>
-              All your tasks, when you want them
-            </ILText>
-          </View>
-          <MaterialIcons name="chevron-right" size={24} color={G.meta} />
-        </Pressable>
-      </View>
-      <GraduationNudge day1Iso={day1Iso} onOpen={(taskId) => nav.goCourseTask(PROGRAMS.LEP, taskId)} onAll={nav.goGraduation} />
+      <BhagHomeCard
+        bhag={enrolledBhag}
+        onBhag={() => nav.goPractice('lep', 'lep-bhag')}
+        style={{ marginTop: 16 }}
+      />
     </RegisteredShell>
   );
 }

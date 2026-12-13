@@ -5,10 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
-import Pressable from '../../components/il/Press';
 import GuestHeader from '../../components/il/GuestHeader';
-import { TourTarget, useTour } from '../../components/il/Tour';
-import { guestTour } from '../../constants/tours';
 import { G } from '../../constants/guestTheme';
 import {
   FindCta,
@@ -68,7 +65,6 @@ import McRecordingsCard from '../../components/guest/McRecordingsCard';
 export default function GuestHomeScreen() {
   const insets = useSafeAreaInsets();
   const headerPad = useGlassHeaderPad();
-  const startTour = useTour({ id: 'guest', steps: guestTour() });
   const { findRegistration, goProgram, goDrill, goChallenge, goWatch, goStories, goWomen, goEngageEvents, goMediaList } = useGuestActions();
   const cmsSlides = useGuestCms(GUEST_KINDS.HOME_SLIDE, null);
   const episodes = useGuestMedia(GUEST_KINDS.PODCAST);
@@ -109,13 +105,11 @@ export default function GuestHomeScreen() {
           </View>
         </View>
 
-        <TourTarget name="home.deck">
         <ProgrammeDeck
           slides={slides}
           onOpen={(s) => (s.id === 'link' ? s.url && Linking.openURL(s.url).catch(() => {}) : goProgram(s.id))}
           style={{ marginTop: 24 }}
         />
-        </TourTarget>
 
         </Band>
 
@@ -208,15 +202,6 @@ export default function GuestHomeScreen() {
             body="You can watch and read everything here as a guest. Tell us the number or email you registered with, and your own batch, principles and community open up."
             onPress={findRegistration}
           />
-          <Pressable
-            onPress={startTour}
-            accessibilityRole="button"
-            style={{ marginTop: 14, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <ILText role="label" color={G.cta} style={{ fontSize: 15, lineHeight: 20 }}>
-              Show me around again
-            </ILText>
-          </Pressable>
         </Band>
       </RevealScrollView>
     </Page>

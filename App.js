@@ -13,7 +13,6 @@ import { useILFonts } from './hooks/useILFonts';
 import ErrorBoundary from './components/ErrorBoundary';
 import IronLadyAnimatedSplash from './components/il/IronLadyAnimatedSplash';
 import OfflineBanner from './components/OfflineBanner';
-import TourHost from './components/il/Tour';
 import { DevLaunchSplashPreviewProvider } from './context/DevLaunchSplashPreviewContext';
 import { isAdminPath } from './utils/adminRoute';
 import { OTA_SKIP_INTRO_KEY, markSplashGone, useOtaUpdates } from './hooks/useOtaUpdates';
@@ -106,7 +105,6 @@ function Root() {
             <StatusBar style="dark" translucent backgroundColor="transparent" />
             <AppNavigator />
             <OfflineBanner />
-            <TourHost blocked={!splashDone} />
           </AuthProvider>
         </DevLaunchSplashPreviewProvider>
       ) : (
