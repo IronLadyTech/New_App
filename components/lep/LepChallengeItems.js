@@ -92,14 +92,112 @@ const inputStyle = {
 };
 
 /**
+ * Today's A-Game is kept as two plain lines, like the other entries, so Batch Hub on the web
+ * shows it as text: "At my best: …" and "Not at my best: …".
+ */
+function formatAgame(best, notBest) {
+  return `At my best: ${best.trim()}\nNot at my best: ${notBest.trim()}`;
+}
+
+function parseAgame(value) {
+  if (typeof value !== 'string') return null; // an old hand tick (true) has no text
+  const m = value.match(/^At my best: ([\s\S]*?)\nNot at my best: ([\s\S]*)$/);
+  return m ? { best: m[1], notBest: m[2] } : { best: value, notBest: '' };
+}
+
+/**
  * One challenge item: a tick, a line of text, or a link (optional) + Mark done.
  * `value` is what is saved (true / text / link); onSave(value) stores it.
  */
 export function ChallengeItem({ item, value, onSave, onOpen }) {
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState(false);
+  const [best, setBest] = useState('');
+  const [notBest, setNotBest] = useState('');
   const done = Boolean(value);
   const savedText = typeof value === 'string' ? value : '';
+
+  if (item.kind === 'agame') {
+    const saved = parseAgame(value);
+    if (done && !editing) {
+      return (
+        <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'flex-start' }}>
+          <Check on />
+          <View style={{ marginLeft: 10, flex: 1 }}>
+            <ILText role="body" color={G.ink} style={{ fontSize: 14 }}>
+              {item.label}
+            </ILText>
+            {saved ? (
+              <>
+                <ILText role="bodySm" color={G.meta} style={{ marginTop: 3, fontSize: 13, lineHeight: 18 }} numberOfLines={2}>
+                  {`At my best: ${saved.best}`}
+                </ILText>
+                {saved.notBest ? (
+                  <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 13, lineHeight: 18 }} numberOfLines={2}>
+                    {`Not at my best: ${saved.notBest}`}
+                  </ILText>
+                ) : null}
+              </>
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() => {
+              setBest(saved?.best || '');
+              setNotBest(saved?.notBest || '');
+              setEditing(true);
+            }}
+            accessibilityRole="button"
+            hitSlop={8}
+          >
+            <ILText role="label" color={G.meta} style={{ fontSize: 12 }}>
+              Edit
+            </ILText>
+          </Pressable>
+        </View>
+      );
+    }
+    const ready = best.trim() && notBest.trim();
+    return (
+      <View style={{ marginTop: 12 }}>
+        <ILText role="body" color={G.ink} style={{ fontSize: 14 }}>
+          {item.label}
+        </ILText>
+        <ILText role="bodySm" color={G.meta} style={{ marginTop: 8, fontSize: 12.5 }}>
+          At my best today
+        </ILText>
+        <TextInput
+          value={best}
+          onChangeText={setBest}
+          placeholder="When were you at your A-Game, and what did you do?"
+          placeholderTextColor="#B8B4A8"
+          accessibilityLabel="At my best today"
+          multiline
+          style={[inputStyle, { marginTop: 4 }]}
+        />
+        <ILText role="bodySm" color={G.meta} style={{ marginTop: 10, fontSize: 12.5 }}>
+          Not at my best today
+        </ILText>
+        <TextInput
+          value={notBest}
+          onChangeText={setNotBest}
+          placeholder="When weren't you, and what could you have done?"
+          placeholderTextColor="#B8B4A8"
+          accessibilityLabel="Not at my best today"
+          multiline
+          style={[inputStyle, { marginTop: 4 }]}
+        />
+        <SmallBtn
+          label="Save"
+          disabled={!ready}
+          onPress={() => {
+            if (!ready) return;
+            onSave(formatAgame(best, notBest));
+            setEditing(false);
+          }}
+        />
+      </View>
+    );
+  }
 
   if (item.kind === 'tick') {
     return (

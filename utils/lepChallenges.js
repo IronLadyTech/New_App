@@ -18,7 +18,9 @@ export const LEP_CHALLENGES = [
     title: 'Week 1 Challenge: A-Game & Crucible',
     short: 'A-Game & Crucible',
     daily: [
-      { id: 'agame', label: "Update today's A-Game table", kind: 'tick', openTaskId: 'lep-day1-agame-table' },
+      // Filled in here each day, not on the Day 1 A-Game task: that task gets reviewed by CX and
+      // then can no longer be edited, and re-saving it daily would put it back in their queue.
+      { id: 'agame', label: "Today's A-Game", kind: 'agame' },
       { id: 'mirror', label: "Today's learning from your mirror work", kind: 'text', placeholder: 'One line from today’s mirror work' },
     ],
   },
