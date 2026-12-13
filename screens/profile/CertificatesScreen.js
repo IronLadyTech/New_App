@@ -7,13 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ILText from '../../components/il/ILText';
 import { GlassBackBar } from '../../components/il/GlassHeader';
 import { G, af } from '../../constants/guestTheme';
-import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { PAYMENT_STATUS } from '../../constants/programs';
 import { courseTasks } from '../../constants/programCourseSlice';
 import { useAuth } from '../../context/AuthContext';
 import { usePrograms } from '../../context/ProgramsContext';
 import { useCourseDemo } from '../../context/CourseDemoContext';
-import { Page, WhiteCard } from '../guest/GuestBits';
+import { Page } from '../guest/GuestBits';
+import Reanimated from 'react-native-reanimated';
+import { SettingsGroup, SettingsRow } from '../../components/il/SettingsList';
+import { CompletionRing, FillBar, usePop } from '../../components/il/ListMotion';
 import {
   getEnrolledPrograms,
   learnerBatchLabel,
@@ -66,33 +68,50 @@ function certificateState(programId, paid, taskIsDone) {
   };
 }
 
-function Row({ icon, label, value, tone, onPress }) {
-  const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10 }}>
-      <MaterialIcons name={icon} size={18} color={tone || G.meta} />
-      <ILText role="bodySm" color={G.meta} style={{ marginLeft: 10, width: 92, fontSize: 13 }}>
-        {label}
-      </ILText>
-      <ILText role="label" color={tone || G.ink} style={{ flex: 1, fontSize: 13.5, lineHeight: 19 }}>
-        {value}
-      </ILText>
-      {onPress ? <MaterialIcons name="chevron-right" size={20} color={G.meta} /> : null}
-    </View>
-  );
-  return onPress ? (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${value}`}>
-      {body}
-    </Pressable>
-  ) : (
-    body
-  );
-}
-
-function SectionTitle({ children }) {
+/** One certificate: a ring that fills with her tasks, the seal inside, and what unlocks it. */
+function CertificateRow({ label, title, text, ready, percent, last, onPress, index }) {
+  const pop = usePop();
   return (
-    <ILText role="title" color={G.ink} style={{ marginTop: 22, fontFamily: IL_FONTS.display, fontSize: 22 }}>
-      {children}
-    </ILText>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityLabel={`${title}: ${text}`}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: 14,
+        paddingVertical: 14,
+        borderBottomWidth: last ? 0 : 1,
+        borderBottomColor: G.line,
+      }}
+    >
+      <Reanimated.View entering={pop(index)}>
+        <CompletionRing percent={ready ? 100 : percent} size={56} stroke={4}>
+          <View
+            style={{
+              width: 42,
+              height: 42,
+              borderRadius: 21,
+              backgroundColor: ready ? 'rgba(27,122,74,0.12)' : G.mutedFill,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <MaterialIcons name={ready ? 'workspace-premium' : 'lock-outline'} size={22} color={ready ? GREEN : G.meta} />
+          </View>
+        </CompletionRing>
+      </Reanimated.View>
+      <View style={{ flex: 1, marginLeft: 14 }}>
+        <ILText role="label" color={G.ink} style={[af, { fontSize: 15 }]}>
+          {label}
+        </ILText>
+        <ILText role="bodySm" color={ready ? GREEN : G.meta} style={[af, { fontSize: 12.5, lineHeight: 17, marginTop: 3 }]}>
+          {text}
+        </ILText>
+      </View>
+      {onPress ? <MaterialIcons name="chevron-right" size={20} color={G.meta} style={{ marginLeft: 6 }} /> : null}
+    </Pressable>
   );
 }
 
@@ -135,83 +154,84 @@ export default function CertificatesScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 16) + 28 }}
       >
-        {records.length ? <SectionTitle>Program record</SectionTitle> : null}
-        {records.map((r) => (
-          <WhiteCard key={r.id} style={{ marginTop: 12, borderRadius: 22, padding: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10, flex: 1 }]}>
-                {r.title}
-              </ILText>
-              <View
-                style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                  borderRadius: 999,
-                  backgroundColor: r.paid ? 'rgba(27,122,74,0.12)' : 'rgba(237,29,36,0.10)',
-                }}
-              >
-                <ILText role="eyebrow" color={r.paid ? GREEN : G.cta} style={[af, { fontSize: 9 }]}>
-                  {r.paid ? 'Enrolled' : r.pay === PAYMENT_STATUS.REGISTER ? 'Registered' : 'Pending'}
-                </ILText>
-              </View>
-            </View>
+        <SettingsGroup
+          label="Certificates"
+          note={records.length ? 'The ring fills as you finish your tasks.' : undefined}
+          order={0}
+        >
+          {records.map((r, i) => (
+            <CertificateRow
+              key={r.id}
+              index={i}
+              label={r.title}
+              title={r.shortLabel || r.code || r.title}
+              text={r.certificate.text}
+              ready={r.certificate.ready}
+              percent={r.progress.total ? (r.progress.done / r.progress.total) * 100 : 0}
+              last={i === records.length - 1 && !mcUrl}
+              onPress={r.certificate.ready ? () => navigation.navigate('MyProgram') : undefined}
+            />
+          ))}
+          {mcUrl ? (
+            <CertificateRow
+              index={records.length}
+              label="Masterclass"
+              title="Masterclass"
+              text="Issued · view or download"
+              ready
+              percent={100}
+              last
+              onPress={() => Linking.openURL(mcUrl).catch(() => {})}
+            />
+          ) : null}
+          {!records.length && !mcUrl ? (
+            <ILText role="bodySm" color={G.meta} style={{ padding: 16, fontSize: 14, lineHeight: 20 }}>
+              Your certificates appear here when you complete a program.
+            </ILText>
+          ) : null}
+        </SettingsGroup>
 
-            <View style={{ marginTop: 6 }}>
-              <Row icon="groups" label="Batch" value={r.batch || 'Not chosen yet'} />
-              {r.dates ? <Row icon="event" label="Dates" value={r.dates} /> : null}
-              <Row
+        {records.map((r, i) => {
+          const pct = r.progress.total ? Math.round((r.progress.done / r.progress.total) * 100) : 0;
+          return (
+            <SettingsGroup key={r.id} label={`${r.shortLabel || r.code || r.title} record`} order={i + 1}>
+              <SettingsRow
+                icon={r.paid ? 'verified' : 'how-to-reg'}
+                tint={r.paid ? 'rgba(27,122,74,0.12)' : G.pink}
+                iconColor={r.paid ? GREEN : G.cta}
+                label="Status"
+                value={r.paid ? 'Enrolled' : r.pay === PAYMENT_STATUS.REGISTER ? 'Registered' : 'Pending'}
+                valueTone={r.paid ? 'good' : 'action'}
+              />
+              <SettingsRow icon="groups" tint="#E4EFEF" iconColor={G.dark} label="Batch" value={r.batch || 'Not chosen yet'} />
+              {r.dates ? (
+                <SettingsRow icon="event" tint="#E4EFEF" iconColor={G.dark} label="Dates" value={r.dates} />
+              ) : null}
+              <SettingsRow
                 icon="receipt-long"
+                tint="#FFEDD5"
+                iconColor="#EA580C"
                 label="Payment"
-                value={
-                  r.paid
-                    ? 'Registration ✓ · Program balance ✓'
-                    : r.pay === PAYMENT_STATUS.REGISTER
-                      ? 'Registration ✓ · Balance due'
-                      : 'Registration pending'
-                }
-                tone={r.paid ? GREEN : undefined}
+                value={r.paid ? 'Paid in full' : r.pay === PAYMENT_STATUS.REGISTER ? 'Balance due' : 'Registration due'}
+                valueTone={r.paid ? 'good' : 'action'}
                 onPress={() =>
                   r.paid
                     ? navigation.navigate('Orders')
                     : navigation.navigate('PaymentEnrollment', { programId: r.id })
                 }
               />
-              <Row
+              <SettingsRow
                 icon="task-alt"
+                tint={G.mutedFill}
+                iconColor={G.ink}
                 label="Tasks"
-                value={r.progress.total ? `${r.progress.done} of ${r.progress.total} done` : 'None open yet'}
+                sub={r.progress.total ? `${r.progress.done} of ${r.progress.total} done` : 'None open yet'}
+                last
+                right={r.progress.total ? <FillBar percent={pct} width={96} delay={400 + i * 120} /> : null}
               />
-            </View>
-          </WhiteCard>
-        ))}
-
-        <SectionTitle>Certificates</SectionTitle>
-        <WhiteCard style={{ marginTop: 12, borderRadius: 22, paddingHorizontal: 16, paddingVertical: 6 }}>
-          {records.map((r) => (
-            <Row
-              key={r.id}
-              icon={r.certificate.ready ? 'workspace-premium' : 'lock-outline'}
-              label={r.shortLabel || r.code}
-              value={r.certificate.text}
-              tone={r.certificate.ready ? GREEN : undefined}
-              onPress={r.certificate.ready ? () => navigation.navigate('MyProgram') : undefined}
-            />
-          ))}
-          {mcUrl ? (
-            <Row
-              icon="workspace-premium"
-              label="Masterclass"
-              value="Issued · view or download"
-              tone={GREEN}
-              onPress={() => Linking.openURL(mcUrl).catch(() => {})}
-            />
-          ) : null}
-          {!records.length && !mcUrl ? (
-            <ILText role="bodySm" color={G.meta} style={{ paddingVertical: 14 }}>
-              Your certificates appear here when you complete a program.
-            </ILText>
-          ) : null}
-        </WhiteCard>
+            </SettingsGroup>
+          );
+        })}
       </ScrollView>
     </Page>
   );

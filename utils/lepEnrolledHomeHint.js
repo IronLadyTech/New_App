@@ -207,7 +207,13 @@ function practiceWhisperLine(item) {
  * Live whisper for this learner — never nudges a completed due/task.
  * Priority: urgent dues → this week’s journey task → other dues → daily principle → session → streak.
  */
-export function enrolledWhisperFallback({
+/** Without her name the line would start "today's next step…": sentences start with a capital. */
+export function enrolledWhisperFallback(args) {
+  const line = buildEnrolledWhisper(args);
+  return line ? line.charAt(0).toUpperCase() + line.slice(1) : line;
+}
+
+function buildEnrolledWhisper({
   name = '',
   nextSession = null,
   nextTaskTitle = '',

@@ -225,7 +225,19 @@ function DynamicWhisperCard({
  * Split only real quotation cards: `"quote" — Author. Coda`
  * Plain nudges (progress, next task) stay as one compact body — no false “— Day 1” author.
  */
+/** A sentence starts with a capital, whoever wrote the message (app, server or AI). */
+function capFirst(t) {
+  const s = String(t || '');
+  const i = s.search(/[A-Za-z]/);
+  return i < 0 ? s : s.slice(0, i) + s[i].toUpperCase() + s.slice(i + 1);
+}
+
 function parseWhisperParts(raw) {
+  const parts = splitWhisperParts(raw);
+  return { ...parts, quote: capFirst(parts.quote), coda: capFirst(parts.coda), plain: capFirst(parts.plain) };
+}
+
+function splitWhisperParts(raw) {
   const text = String(raw || '').trim();
   if (!text) return { quote: '', author: '', coda: '', plain: '' };
 

@@ -55,12 +55,14 @@ export default function LepRitualsTrackerPanel({
   unmarkRitual,
   showVideoLink = false,
   save,
+  hideSummary = false,
 }) {
   const navigation = useNavigation();
   const { grid, todayMarks, weekMarks, weekDays } = model;
 
   return (
     <>
+      {hideSummary ? null : (
       <WhiteCard style={{ marginTop: 14, padding: 14, borderRadius: 18 }}>
         <ILText role="eyebrow" color="#ED1D24" style={[af, { fontSize: 10 }]}>
           5 DAILY RITUALS
@@ -83,6 +85,7 @@ export default function LepRitualsTrackerPanel({
           </View>
         </View>
       </WhiteCard>
+      )}
 
       <WhiteCard style={{ marginTop: 14, padding: 12, borderRadius: 18, overflow: 'hidden' }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>

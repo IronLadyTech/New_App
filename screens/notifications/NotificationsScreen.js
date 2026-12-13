@@ -9,7 +9,10 @@ import ILText from '../../components/il/ILText';
 import ILLogoMark from '../../components/il/ILLogoMark';
 import { G, af } from '../../constants/guestTheme';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
-import { GuestBackBar, Page, WhiteCard } from '../guest/GuestBits';
+import { GuestBackBar, Page } from '../guest/GuestBits';
+import Reanimated, { ZoomOut, useReducedMotion } from 'react-native-reanimated';
+import { SettingsGroup } from '../../components/il/SettingsList';
+import { useCascade, usePop } from '../../components/il/ListMotion';
 import { useAuth } from '../../context/AuthContext';
 import { useProgramNavMaybe } from '../../context/ProgramNavContext';
 import { useLepNav } from '../lep/useLepNav';
@@ -110,6 +113,8 @@ export default function NotificationsScreen() {
     run(n.go);
   };
 
+  const cascade = useCascade();
+  const pop = usePop();
   const attention = items.filter((n) => n.kind === 'attention');
   const guide = items.filter((n) => n.kind === 'guide');
 
@@ -136,50 +141,59 @@ export default function NotificationsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: LIQUID_TAB_PAD + Math.max(insets.bottom, 8) }}
       >
-        {useLiveInbox && !live.loading && items.length === 0 ? (
-          <WhiteCard style={{ marginTop: 12, borderRadius: 22, padding: 18 }}>
-            <ILText role="body" color={G.meta} style={{ fontSize: 14, lineHeight: 20 }}>
+        {(useLiveInbox ? !live.loading : true) && items.length === 0 ? (
+          <Reanimated.View
+            entering={cascade(0)}
+            style={{ marginTop: 22, borderRadius: 18, backgroundColor: G.white, padding: 22, alignItems: 'center' }}
+          >
+            <Reanimated.View
+              entering={pop(0)}
+              style={{
+                width: 52,
+                height: 52,
+                borderRadius: 26,
+                backgroundColor: '#E4EFEF',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <MaterialIcons name="done-all" size={26} color={G.dark} />
+            </Reanimated.View>
+            <ILText role="label" color={G.ink} style={[af, { marginTop: 12, fontSize: 16 }]}>
+              All caught up
+            </ILText>
+            <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 13.5, lineHeight: 20, textAlign: 'center' }}>
               {NOTIFICATIONS_INBOX_EMPTY}
             </ILText>
-          </WhiteCard>
+          </Reanimated.View>
         ) : null}
         {attention.length ? (
-          <>
-            <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10, marginTop: 8 }]}>
-              Needs attention
-            </ILText>
-            <WhiteCard style={{ marginTop: 10, borderRadius: 22, overflow: 'hidden' }}>
-              {attention.map((n, i) => (
-                <NoticeRow
-                  key={n.id}
-                  item={n}
-                  read={isRead(n)}
-                  last={i === attention.length - 1}
-                  brandIcon={useLiveInbox}
-                  onPress={() => open(n)}
-                />
-              ))}
-            </WhiteCard>
-          </>
+          <SettingsGroup label="Needs attention" order={0}>
+            {attention.map((n, i) => (
+              <NoticeRow
+                key={n.id}
+                item={n}
+                read={isRead(n)}
+                last={i === attention.length - 1}
+                brandIcon={useLiveInbox}
+                onPress={() => open(n)}
+              />
+            ))}
+          </SettingsGroup>
         ) : null}
         {guide.length ? (
-          <>
-            <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10, marginTop: 22 }]}>
-              {audience === 'member' ? 'From IL Guide' : 'From Iron Lady'}
-            </ILText>
-            <WhiteCard style={{ marginTop: 10, borderRadius: 22, overflow: 'hidden' }}>
-              {guide.map((n, i) => (
-                <NoticeRow
-                  key={n.id}
-                  item={n}
-                  read={isRead(n)}
-                  last={i === guide.length - 1}
-                  brandIcon={useLiveInbox}
-                  onPress={() => open(n)}
-                />
-              ))}
-            </WhiteCard>
-          </>
+          <SettingsGroup label={audience === 'member' ? 'From IL Guide' : 'From Iron Lady'} order={1}>
+            {guide.map((n, i) => (
+              <NoticeRow
+                key={n.id}
+                item={n}
+                read={isRead(n)}
+                last={i === guide.length - 1}
+                brandIcon={useLiveInbox}
+                onPress={() => open(n)}
+              />
+            ))}
+          </SettingsGroup>
         ) : null}
       </ScrollView>
     </Page>
@@ -187,14 +201,16 @@ export default function NotificationsScreen() {
 }
 
 function NoticeRow({ item, read, last, brandIcon, onPress }) {
+  const reduce = useReducedMotion();
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={{
         flexDirection: 'row',
-        paddingHorizontal: 16,
+        paddingHorizontal: 14,
         paddingVertical: 14,
+        minHeight: 56,
         borderBottomWidth: last ? 0 : 1,
         borderBottomColor: G.line,
       }}
@@ -225,7 +241,10 @@ function NoticeRow({ item, read, last, brandIcon, onPress }) {
             {item.ago}
           </ILText>
           {!read ? (
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: G.cta, marginLeft: 6 }} />
+            <Reanimated.View
+              exiting={reduce ? undefined : ZoomOut.duration(220)}
+              style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: G.cta, marginLeft: 6 }}
+            />
           ) : null}
         </View>
         <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 12 }}>

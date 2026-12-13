@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Modal, ScrollView, TextInput, View } from 'react-native';
 import Pressable from '../../components/il/Press';
 import { MaterialIcons } from '@expo/vector-icons';
-import Svg, { Circle } from 'react-native-svg';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
 import { G, af } from '../../constants/guestTheme';
@@ -24,44 +23,22 @@ import { BhagComposer, CityPicker, FieldOfWorkPicker, SalaryPicker } from '../..
 
 const FILL = '#F7F1E1';
 
-function StrengthRing({ percent }) {
-  const size = 64;
-  const stroke = 5;
-  const c = size / 2;
-  const r = (size - stroke) / 2;
-  const circ = 2 * Math.PI * r;
-  const frac = Math.max(0, Math.min(1, percent / 100));
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={size} height={size} style={{ position: 'absolute' }}>
-        <Circle cx={c} cy={c} r={r} stroke={G.line} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={c}
-          cy={c}
-          r={r}
-          stroke={G.cta}
-          strokeWidth={stroke}
-          fill="none"
-          strokeDasharray={`${circ * frac} ${circ}`}
-          strokeLinecap="round"
-          transform={`rotate(-90 ${c} ${c})`}
-        />
-      </Svg>
-      <ILText role="display" color={G.cta} style={{ fontFamily: IL_FONTS.display, fontSize: 16, lineHeight: 20 }}>
-        {`${percent}%`}
-      </ILText>
-    </View>
-  );
+/** Same four fields everywhere: city, field of work, experience, B-HAG. */
+export function profileStrengthPercent(facts) {
+  const filled = [facts?.city, facts?.domain || facts?.industry, facts?.experience, facts?.bhag].filter(Boolean).length;
+  return Math.round((filled / 4) * 100);
 }
 
-function strengthLabel(percent) {
-  if (percent >= 100) return 'Complete';
-  if (percent >= 60) return 'Good';
-  if (percent >= 30) return 'Fair';
-  return 'Start';
-}
+const FIELD_ICONS = {
+  displayName: 'badge',
+  city: 'location-city',
+  domain: 'work-outline',
+  salaryRange: 'payments',
+  linkedinUrl: 'link',
+  experience: 'timeline',
+};
 
-export function ProfileStrengthCard({ facts, onSaved }) {
+export function ProfileStrengthCard({ facts, onSaved, editSignal, only, title = 'About you', note = 'Your cohort and mentors see you through these.', editorOnly = false }) {
   const domain = facts.domain || facts.industry || '';
   const fields = [
     {
@@ -106,8 +83,8 @@ export function ProfileStrengthCard({ facts, onSaved }) {
       placeholder: 'For example 8',
     },
   ];
-  const filled = [facts.city, domain, facts.experience, facts.bhag].filter(Boolean).length;
-  const percent = Math.round((filled / 4) * 100);
+  const percent = profileStrengthPercent(facts);
+  const missing = fields.filter((f) => !f.value && f.key !== 'linkedinUrl' && f.key !== 'salaryRange').length;
   const [edit, setEdit] = useState(null);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
@@ -116,6 +93,12 @@ export function ProfileStrengthCard({ facts, onSaved }) {
     setEdit(field);
     setDraft(String(field.value || '').replace(/\s*years$/i, ''));
   };
+  // A tap on a line of her profile cover opens the same editor.
+  useEffect(() => {
+    const field = editSignal?.key && fields.find((f) => f.key === editSignal.key);
+    if (field) openEdit(field);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editSignal]);
 
   const save = async (picked) => {
     const value = String(typeof picked === 'string' ? picked : draft).trim();
@@ -155,55 +138,7 @@ export function ProfileStrengthCard({ facts, onSaved }) {
     }
   };
 
-  return (
-    <WhiteCard style={{ marginTop: 14, borderRadius: 22, padding: 16 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10 }]}>
-            PROFILE STRENGTH
-          </ILText>
-          <View
-            style={{
-              marginLeft: 8,
-              backgroundColor: G.pink,
-              borderRadius: 999,
-              paddingHorizontal: 8,
-              paddingVertical: 3,
-            }}
-          >
-            <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 9 }]}>
-              {strengthLabel(percent)}
-            </ILText>
-          </View>
-        </View>
-        <StrengthRing percent={percent} />
-      </View>
-      {fields.map((field) => (
-        <Pressable
-          key={field.key}
-          onPress={() => openEdit(field)}
-          style={{
-            marginTop: 12,
-            backgroundColor: FILL,
-            borderRadius: 14,
-            padding: 12,
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <ILText role="label" color={G.ink}>
-              {field.title}
-            </ILText>
-            <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 12 }}>
-              {field.value || field.hint}
-            </ILText>
-          </View>
-          <ILText role="label" color={G.cta} style={[af, { fontSize: 12 }]}>
-            {field.value ? 'Edit' : '+ add'}
-          </ILText>
-        </Pressable>
-      ))}
+  const editor = (
       <Modal visible={!!edit} transparent animationType="fade" onRequestClose={() => setEdit(null)}>
         <Pressable
           style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 }}
@@ -283,11 +218,82 @@ export function ProfileStrengthCard({ facts, onSaved }) {
           </Pressable>
         </Pressable>
       </Modal>
+  );
+  if (editorOnly) return editor;
+
+  return (
+    <WhiteCard style={{ marginTop: 14, borderRadius: 22, padding: 16 }}>
+      {title ? (
+        <>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.display, fontSize: 21, lineHeight: 26 }}>
+          {title}
+        </ILText>
+        <ILText role="bodySm" color={percent >= 100 ? '#1B7A4A' : G.cta} style={[af, { fontSize: 12 }]}>
+          {only ? '' : percent >= 100 ? 'Profile complete' : `${missing} left to add`}
+        </ILText>
+      </View>
+      <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 13, lineHeight: 18 }}>
+        {note}
+      </ILText>
+        </>
+      ) : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: title ? 12 : 0, rowGap: 10 }}>
+        {fields.filter((f) => !only || only.includes(f.key)).map((field) => {
+          const on = !!field.value;
+          return (
+            <Pressable
+              key={field.key}
+              accessibilityRole="button"
+              accessibilityLabel={`${field.title}${on ? `: ${field.value}` : ', add'}`}
+              onPress={() => openEdit(field)}
+              style={{
+                width: '48.5%',
+                minHeight: 96,
+                borderRadius: 16,
+                padding: 12,
+                backgroundColor: on ? FILL : G.white,
+                borderWidth: on ? 0 : 1.5,
+                borderStyle: on ? 'solid' : 'dashed',
+                borderColor: G.dash,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <View
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 15,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: on ? G.dark : '#E4EFEF',
+                  }}
+                >
+                  <MaterialIcons name={FIELD_ICONS[field.key] || 'edit'} size={16} color={on ? '#FFFFFF' : G.dark} />
+                </View>
+                <MaterialIcons name={on ? 'edit' : 'add'} size={on ? 15 : 18} color={on ? G.meta : G.dark} />
+              </View>
+              <ILText role="bodySm" color={G.meta} style={[af, { marginTop: 10, fontSize: 12 }]}>
+                {field.title}
+              </ILText>
+              <ILText
+                role="label"
+                color={on ? G.ink : G.dark}
+                numberOfLines={2}
+                style={{ marginTop: 2, fontSize: 14, lineHeight: 19 }}
+              >
+                {on ? field.value : 'Add'}
+              </ILText>
+            </Pressable>
+          );
+        })}
+      </View>
+      {editor}
     </WhiteCard>
   );
 }
 
-export function ProfileBhagCard({ bhag, field, onSaved, openSignal }) {
+export function ProfileBhagCard({ bhag, field, onSaved, openSignal, onDark = false, editorOnly = false }) {
   const [edit, setEdit] = useState(false);
   const [draft, setDraft] = useState('');
   const [saving, setSaving] = useState(false);
@@ -322,36 +328,7 @@ export function ProfileBhagCard({ bhag, field, onSaved, openSignal }) {
     }
   };
 
-  return (
-    <WhiteCard style={{ marginTop: 14, borderRadius: 22, padding: 18 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <MaterialIcons name="auto-awesome" size={16} color={G.cta} />
-        <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10, marginLeft: 8, flex: 1 }]}>
-          MY B-HAG (BIG HAIRY AUDACIOUS GOAL)
-        </ILText>
-        <Pressable accessibilityRole="button" accessibilityLabel="Edit B-HAG" onPress={openEdit} hitSlop={8}>
-          <MaterialIcons name="edit" size={18} color={G.meta} />
-        </Pressable>
-      </View>
-      <Pressable onPress={openEdit} style={{ marginTop: 12, backgroundColor: FILL, borderRadius: 14, padding: 14 }}>
-        <ILText
-          role="title"
-          color={G.ink}
-          style={{ fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}
-        >
-          {bhag || 'Name the goal big enough to scare you'}
-        </ILText>
-        <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <ILText role="bodySm" color={G.meta} style={{ flex: 1, fontSize: 12, lineHeight: 17, paddingRight: 8 }}>
-            {bhag
-              ? 'Calibrated for Leadership Essentials · Foundation principle active'
-              : 'Write it in one sentence. We use it across LEP.'}
-          </ILText>
-          <ILText role="label" color={G.cta} style={[af, { fontSize: 12 }]}>
-            {bhag ? 'Edit' : '+ add'}
-          </ILText>
-        </View>
-      </Pressable>
+  const editor = (
       <Modal visible={edit} transparent animationType="fade" onRequestClose={() => setEdit(false)}>
         <Pressable
           style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 24 }}
@@ -387,6 +364,97 @@ export function ProfileBhagCard({ bhag, field, onSaved, openSignal }) {
           </Pressable>
         </Pressable>
       </Modal>
+  );
+
+  if (editorOnly) return editor;
+
+  if (onDark) {
+    // In the profile header: her goal as a pull quote, the first thing under her name.
+    return (
+      <View>
+      <Pressable
+        onPress={openEdit}
+        accessibilityRole="button"
+        accessibilityLabel={bhag ? `My B-HAG: ${bhag}. Edit` : 'Write your B-HAG'}
+        style={{ marginTop: 18, flexDirection: 'row' }}
+      >
+        <ILText
+          role="display"
+          color={G.cta}
+          style={[af, { fontFamily: IL_FONTS.display, fontSize: 64, lineHeight: 64, marginTop: -6, marginRight: 8 }]}
+        >
+          {'\u201C'}
+        </ILText>
+        <View style={{ flex: 1 }}>
+          <ILText role="bodySm" color="rgba(255,255,255,0.62)" style={[af, { fontSize: 12 }]}>
+            My B-HAG
+          </ILText>
+          <ILText
+            role="title"
+            color={bhag ? '#FFFFFF' : 'rgba(255,255,255,0.78)'}
+            style={{ marginTop: 4, fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 27 }}
+          >
+            {bhag || 'Name the goal big enough to scare you.'}
+          </ILText>
+          {bhag ? (
+            <ILText role="bodySm" color="rgba(255,255,255,0.62)" style={[af, { marginTop: 8, fontSize: 12 }]}>
+              Tap to sharpen it
+            </ILText>
+          ) : (
+            <View
+              style={{
+                alignSelf: 'flex-start',
+                marginTop: 12,
+                backgroundColor: G.cta,
+                borderRadius: 999,
+                paddingHorizontal: 16,
+                minHeight: 40,
+                justifyContent: 'center',
+              }}
+            >
+              <ILText role="label" color="#FFFFFF" style={[af, { fontSize: 14 }]}>
+                Write your B-HAG
+              </ILText>
+            </View>
+          )}
+        </View>
+      </Pressable>
+      {editor}
+      </View>
+    );
+  }
+
+  return (
+    <WhiteCard style={{ marginTop: 14, borderRadius: 22, padding: 18 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <MaterialIcons name="auto-awesome" size={16} color={G.cta} />
+        <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10, marginLeft: 8, flex: 1 }]}>
+          MY B-HAG (BIG HAIRY AUDACIOUS GOAL)
+        </ILText>
+        <Pressable accessibilityRole="button" accessibilityLabel="Edit B-HAG" onPress={openEdit} hitSlop={8}>
+          <MaterialIcons name="edit" size={18} color={G.meta} />
+        </Pressable>
+      </View>
+      <Pressable onPress={openEdit} style={{ marginTop: 12, backgroundColor: FILL, borderRadius: 14, padding: 14 }}>
+        <ILText
+          role="title"
+          color={G.ink}
+          style={{ fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}
+        >
+          {bhag || 'Name the goal big enough to scare you'}
+        </ILText>
+        <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <ILText role="bodySm" color={G.meta} style={{ flex: 1, fontSize: 12, lineHeight: 17, paddingRight: 8 }}>
+            {bhag
+              ? 'Calibrated for Leadership Essentials · Foundation principle active'
+              : 'Write it in one sentence. We use it across LEP.'}
+          </ILText>
+          <ILText role="label" color={G.cta} style={[af, { fontSize: 12 }]}>
+            {bhag ? 'Edit' : '+ add'}
+          </ILText>
+        </View>
+      </Pressable>
+      {editor}
     </WhiteCard>
   );
 }
@@ -572,7 +640,7 @@ function BillRow({ label, detail, amount, status }) {
   );
 }
 
-export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }) {
+export function PaymentBillingCard({ program, source, latest, onPay, onReceipt, bare = false }) {
   const pay = zohoPaymentDetail(source, program.id);
   const status = programPaymentStatus(source, program.id);
   const regPaid = registrationFeePaid(source, program.id);
@@ -597,8 +665,10 @@ export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }
         : '—';
   const paidUp = fullyPaid || view.balanceCleared;
 
+  const Wrap = bare ? View : WhiteCard;
   return (
-    <WhiteCard style={{ marginTop: 14, borderRadius: 22, padding: 18 }}>
+    <Wrap style={bare ? null : { marginTop: 14, borderRadius: 22, padding: 18 }}>
+      {bare ? null : (
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <MaterialIcons name="receipt-long" size={16} color={G.ink} />
@@ -610,7 +680,9 @@ export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }
           On your account
         </ILText>
       </View>
-      <View style={{ marginTop: 14, backgroundColor: FILL, borderRadius: 14, padding: 14 }}>
+      )}
+      <View style={{ marginTop: bare ? 0 : 14, backgroundColor: FILL, borderRadius: 14, padding: 14 }}>
+        {bare ? null : (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10, flex: 1 }]}>
             {program.title.toUpperCase()}
@@ -628,8 +700,9 @@ export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }
             </ILText>
           </View>
         </View>
+        )}
         {view.courseFeeLabel ? (
-          <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 12 }}>
+          <ILText role="bodySm" color={G.meta} style={{ marginTop: bare ? 0 : 6, fontSize: 12 }}>
             {`Course fee ${view.courseFeeLabel}`}
           </ILText>
         ) : null}
@@ -662,7 +735,7 @@ export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }
             <RedCta label="Pay balance" onPress={onPay} />
           </View>
         ) : null}
-        {fullyPaid && latest ? (
+        {latest ? (
           <Pressable
             onPress={() => onReceipt(latest)}
             style={{
@@ -682,7 +755,7 @@ export function PaymentBillingCard({ program, source, latest, onPay, onReceipt }
           </Pressable>
         ) : null}
       </View>
-    </WhiteCard>
+    </Wrap>
   );
 }
 

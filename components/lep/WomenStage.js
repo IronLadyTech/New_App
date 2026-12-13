@@ -36,7 +36,7 @@ const TURN_MS = 6000;
  * stands there herself. After her come the women who did LEP, each with her result. A tap on a
  * woman opens her story; a tap on her own place adds the photo, or opens her profile.
  */
-export default function WomenStage({ width, height, me, onOpen, onMe, style }) {
+export default function WomenStage({ width, height, me, onOpen, onMe, style, wordScale = 1 }) {
   const reduced = useReducedMotion();
   const focused = useIsFocused();
   const { photo, add, busy } = useProfilePhoto();
@@ -84,7 +84,7 @@ export default function WomenStage({ width, height, me, onOpen, onMe, style }) {
       />
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, overflow: 'hidden', borderBottomLeftRadius: disc / 2, borderBottomRightRadius: disc / 2 }}>
         {cast.map((w, i) => (
-          <Woman key={w.id} w={w} i={i} n={n} pos={at} rise={rise} width={width} height={height} disc={disc} photo={photo} />
+          <Woman key={w.id} w={w} i={i} n={n} pos={at} rise={rise} width={width} height={height} disc={disc} photo={photo} wordScale={wordScale} />
         ))}
       </View>
       <View style={{ position: 'absolute', left: -10, right: -10, bottom: 6, alignItems: 'center' }}>
@@ -107,8 +107,8 @@ function away(v, i, n) {
   return Math.min(d, n - d);
 }
 
-function Woman({ w, i, n, pos, rise, width, height, disc, photo }) {
-  const size = Math.min(width * 0.4, (width * 1.5) / Math.max(3, w.word.length));
+function Woman({ w, i, n, pos, rise, width, height, disc, photo, wordScale }) {
+  const size = Math.min(width * 0.4 * wordScale, (width * 1.5 * wordScale) / Math.max(3, w.word.length));
   const body = useAnimatedStyle(() => {
     const p = interpolate(away(pos.value, i, n), [0, 0.55], [1, 0], Extrapolation.CLAMP);
     return { opacity: p, transform: [{ translateY: (1 - p) * 34 + (1 - rise.value) * 60 }, { scale: 0.94 + p * 0.06 }] };

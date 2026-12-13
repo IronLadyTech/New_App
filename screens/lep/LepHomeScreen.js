@@ -556,7 +556,7 @@ function EnrolledHome({ cmsBatch }) {
     learnerBhagText(profile) || demo.getSubmission('lep', practiceKey('lep-bhag'))?.data?.note || ''
   ).trim();
   const { width: screenW } = useWindowDimensions();
-  const stageW = Math.round(Math.min(screenW * 0.42, 190));
+  const stageW = Math.round(Math.min(screenW * 0.34, 150));
   const hero = buildLepEnrolledHero(profile, group);
   const heroChip =
     cohortPhase === 'active' && day1Offset != null && day1Offset >= 0
@@ -776,9 +776,8 @@ function EnrolledHome({ cmsBatch }) {
           paddingHorizontal: 20,
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <View style={{ flex: 1, paddingRight: 6 }}>
-        <View style={{ alignItems: 'flex-start', gap: 6 }}>
+        {/* One line of badges across the top, so the headline and the picture start level below it. */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {hero.programChip ? (
             <SoftChip onDark icon="verified">
               {hero.programChip}
@@ -786,12 +785,14 @@ function EnrolledHome({ cmsBatch }) {
           ) : null}
           {heroChip ? <SoftChip onDark>{heroChip}</SoftChip> : null}
         </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
+          <View style={{ flex: 1, paddingRight: 10 }}>
         <ILText
           role="display"
           color="#FFFFFF"
-          style={{ marginTop: 12, fontFamily: IL_FONTS.display, fontSize: screenW < 380 ? 26 : 30, lineHeight: screenW < 380 ? 33 : 38, letterSpacing: -0.6 }}
+          style={{ marginTop: 0, fontFamily: IL_FONTS.display, fontSize: screenW < 380 ? 26 : 30, lineHeight: screenW < 380 ? 33 : 38, letterSpacing: -0.6 }}
         >
-          You’re all set, {name}.
+          {cohortPhase === 'prelaunch' ? `Your leap begins soon, ${name}.` : `Keep rising, ${name}.`}
         </ILText>
         {hero.subline ? (
           <ILText role="body" color="rgba(255,255,255,0.72)" style={{ marginTop: 8, fontSize: 16, lineHeight: 22 }}>
@@ -799,7 +800,7 @@ function EnrolledHome({ cmsBatch }) {
           </ILText>
         ) : null}
           </View>
-          <WomenStage width={stageW} height={216} me={name} onOpen={(w) => nav.goStories(w.id)} onMe={nav.goProfile} style={{ marginRight: -8 }} />
+          <WomenStage width={stageW} height={164} me={name} onOpen={(w) => nav.goStories(w.id)} onMe={nav.goProfile} wordScale={0.78} />
         </View>
         <JourneyRail rail={rail} onOpen={() => nav.goMyProgram()} />
       </View>

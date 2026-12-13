@@ -10,7 +10,6 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../../components/il/Press';
-import { doc, getDoc } from 'firebase/firestore';
 import { StatusBar } from 'expo-status-bar';
 import Constants from 'expo-constants';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -26,7 +25,6 @@ import { PAYMENT_STATUS, PROGRAMS } from '../../constants/programs';
 import { practiceKey } from '../../constants/practice';
 import {
   isZohoBatchDateRange,
-  learnerBatchId,
   learnerBhagText,
   learnerEnrollmentLabel,
   learnerLeadDetails,
@@ -34,11 +32,13 @@ import {
   programsOnProfile,
   zohoLeadBatchLabel,
 } from '../../utils/programAccess';
-import { buildProgramBatchCard, programBatchPhase, sortProgramsByCurrentBatch } from '../../utils/lepBatchHero';
-import { db } from '../../services/firebase';
 import { pickAndSaveProfilePhoto } from '../../services/profilePhoto';
-import { LepHeader, Page, SoftChip, WhiteCard } from './LepBits';
+import { LepHeader, Page } from './LepBits';
+import { SettingsGroup, SettingsRow } from '../../components/il/SettingsList';
+import { CompletionRing, useCascade } from '../../components/il/ListMotion';
+import Reanimated from 'react-native-reanimated';
 import { useLepNav } from './useLepNav';
+import { sortProgramsByCurrentBatch } from '../../utils/lepBatchHero';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import { useNotificationBellBadge } from '../../hooks/useNotificationBellBadge';
 import { useMyReceipts } from '../../hooks/useMyReceipts';
@@ -50,10 +50,13 @@ import { batchSyncStageLabel, batchZohoFeedback } from '../../utils/participantS
 import { resolveLepBatchDateLine } from '../../utils/lepDeskBatchDate';
 import { welcomeFieldsPayloadFromProfile } from '../../utils/pushWelcomeFieldsToZoho';
 import { BATCH_ZOHO_SAVE_TIMEOUT_MS, saveWelcomeProfileFields } from '../../services/functions';
+import { useLepPracticeStreak } from '../../hooks/useLepPracticeStreak';
+import { useLepPhaseBadges } from '../../hooks/useLepPhaseBadges';
 import {
   PaymentBillingCard,
   ProfileBhagCard,
   ProfileStrengthCard,
+  profileStrengthPercent,
 } from './LepProfileSections';
 import { applyPendingOtaIfAny, checkOtaQuietly, otaDiagnosticsLine, otaLabel } from '../../hooks/useOtaUpdates';
 import { useFocusEffect } from '@react-navigation/native';
@@ -100,47 +103,6 @@ function profileMenuRows({ anyEnrolled, hasMasterclass }) {
   return rows;
 }
 
-function useProgramGroups(profile, programIds) {
-  const idsKey = programIds
-    .map((programId) => {
-      const batchId = learnerBatchId(profile, programId);
-      const id = batchId && batchId !== 'default' && /^[A-Za-z0-9_-]+$/.test(batchId) ? batchId : '';
-      return id ? `${programId}:${id}` : '';
-    })
-    .filter(Boolean)
-    .join('|');
-  const [groups, setGroups] = useState({});
-
-  useEffect(() => {
-    const pairs = idsKey ? idsKey.split('|') : [];
-    if (!pairs.length) {
-      setGroups({});
-      return undefined;
-    }
-    let cancelled = false;
-    Promise.all(
-      pairs.map(async (pair) => {
-        const splitAt = pair.indexOf(':');
-        const programId = pair.slice(0, splitAt);
-        const batchId = pair.slice(splitAt + 1);
-        try {
-          const snap = await getDoc(doc(db, 'groups', batchId));
-          return [programId, snap.exists() ? { id: snap.id, ...snap.data() } : null];
-        } catch {
-          return [programId, null];
-        }
-      })
-    ).then((rows) => {
-      if (!cancelled) setGroups(Object.fromEntries(rows));
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [idsKey]);
-
-  return groups;
-}
-
 /** Learners whose welcome fields were re-sent to Zoho in this app run. */
 const WELCOME_RESYNCED = new Set();
 
@@ -159,11 +121,15 @@ export default function LepProfileScreen({ route, navigation }) {
   const headerPad = useGlassHeaderPad();
   const nav = useLepNav();
   const hasUnread = useNotificationBellBadge();
-  const { latest } = useMyReceipts();
+  const { orders: receiptRows } = useMyReceipts();
   const { batch: cmsBatch } = useLearnerCmsBatch('lep');
   const zohoWelcomeResyncRef = useRef(false);
   const [batchOpen, setBatchOpen] = useState(false);
   const [localFacts, setLocalFacts] = useState({});
+  const streak = useLepPracticeStreak();
+  const { stamps } = useLepPhaseBadges();
+  const [editSignal, setEditSignal] = useState(null);
+  const [bhagSignal, setBhagSignal] = useState(0);
   const source = {
     ...(profile || {}),
     ...(accountProfile || {}),
@@ -204,7 +170,6 @@ export default function LepProfileScreen({ route, navigation }) {
     ...localFacts,
   };
   const name = facts.name || lepFullName(profile);
-  const groups = useProgramGroups(source, programs.map((p) => p.id));
   const practiceBhag = String(demo.getSubmission('lep', practiceKey('lep-bhag'))?.data?.note || '').trim();
   const bhag = localFacts.bhag || learnerBhagText(source) || practiceBhag || '';
 
@@ -230,6 +195,109 @@ export default function LepProfileScreen({ route, navigation }) {
     cmsBatch,
     zohoLive: zohoLeadBatchLabel(source, PROGRAMS.LEP),
   });
+
+  const saveFacts = (partial) => {
+    setLocalFacts((prev) => ({ ...prev, ...partial }));
+    patchProfile(partial);
+    if (user?.uid && user.uid !== 'preview') {
+      updateUserProfile(user.uid, partial).catch(() => {});
+    }
+  };
+  const strength = profileStrengthPercent({ ...facts, bhag });
+  const years = String(facts.experience || '').trim();
+  const coverBadges = [
+    ...programs.map((p) => {
+      const label = learnerEnrollmentLabel(source, p.id);
+      return { text: `${p.code} ${label === 'Enrolled' ? 'Enrolled' : label === 'Registered' ? 'Registered' : 'Applicant'}`, warn: label !== 'Enrolled' };
+    }),
+    ...(hasMasterclass ? [{ text: 'Masterclass Registered' }] : []),
+  ];
+
+  const [payOpen, setPayOpen] = useState(null);
+  const cascade = useCascade();
+  const openFact = (key) => setEditSignal({ key, n: Date.now() });
+  const aboutRows = [
+    { key: 'displayName', icon: 'badge', label: 'Name on certificate', value: facts.displayName || facts.name || '', onPress: () => openFact('displayName') },
+    { key: 'city', icon: 'location-city', label: 'City', value: facts.city || '', onPress: () => openFact('city') },
+    { key: 'domain', icon: 'work-outline', label: 'Field of work', value: facts.domain || facts.industry || '', onPress: () => openFact('domain') },
+    { key: 'experience', icon: 'timeline', label: 'Experience', value: years ? (/year/i.test(years) ? years : `${years} years`) : '', onPress: () => openFact('experience') },
+    { key: 'bhag', icon: 'flag', label: 'My B-HAG', value: bhag, onPress: () => setBhagSignal(Date.now()) },
+    { key: 'linkedinUrl', icon: 'link', label: 'LinkedIn', value: facts.linkedinUrl || '', optional: true, onPress: () => openFact('linkedinUrl') },
+    { key: 'salaryRange', icon: 'payments', label: 'Annual income', value: facts.salaryRange || '', optional: true, onPress: () => openFact('salaryRange') },
+  ];
+  // Her latest real payment for one program (a Razorpay payment, not a pending order).
+  const receiptFor = (programId) =>
+    (receiptRows || []).find((row) => {
+      if ((row.programId || PROGRAMS.LEP) !== programId) return false;
+      if (row.status === 'failed' || row.status === 'refunded') return false;
+      const payId =
+        row.razorpayPaymentId ||
+        (row.transactionId && !String(row.transactionId).startsWith('order_') ? row.transactionId : null);
+      return !!payId && payId !== 'registration-fee';
+    }) || null;
+  // One block per program she is registered or enrolled in (LEP, 100BM, MBW …), current batch first.
+  const profilePrograms = programs.length ? sortProgramsByCurrentBatch(source, programs) : [lepProgram];
+  const programBlocks = profilePrograms.map((program) => {
+    const isLep = program.id === PROGRAMS.LEP;
+    const enrolled = learnerEnrollmentLabel(source, program.id) === 'Enrolled';
+    const paid = programPaymentStatus(source, program.id) === PAYMENT_STATUS.PAID;
+    const zohoDates = zohoLeadBatchLabel(source, program.id) || '';
+    const dateLine = isLep ? lepBatchLine?.dateLine : isZohoBatchDateRange(zohoDates) ? zohoDates : '';
+    const rows = [
+      {
+        key: 'status',
+        icon: enrolled ? 'verified' : 'how-to-reg',
+        label: enrolled ? 'Enrolled' : 'Registered',
+        value: enrolled ? '' : 'Complete enrollment',
+        valueTone: enrolled ? null : 'action',
+        onPress: enrolled ? undefined : () => nav.goEnrollIn(program.id),
+      },
+      {
+        key: 'batch',
+        icon: 'event',
+        label: 'Batch',
+        value: dateLine || (isLep && !enrolled ? 'Choose a date' : 'Not set yet'),
+        valueTone: dateLine ? null : isLep && !enrolled ? 'action' : null,
+        onPress: isLep ? (enrolled ? nav.goSchedule : () => setBatchOpen(true)) : undefined,
+      },
+      {
+        key: 'pay',
+        icon: 'receipt-long',
+        label: 'Payment & receipts',
+        value: paid ? (receiptFor(program.id) ? 'Paid · receipt' : 'Paid') : 'Due',
+        valueTone: paid ? 'good' : 'action',
+        onPress: () => setPayOpen((open) => (open === program.id ? null : program.id)),
+        expanded:
+          payOpen === program.id ? (
+            <PaymentBillingCard
+              bare
+              program={program}
+              source={source}
+              latest={receiptFor(program.id)}
+              onPay={() => nav.goEnrollIn(program.id)}
+              onReceipt={nav.goReceipt}
+            />
+          ) : null,
+      },
+    ];
+    return { program, rows };
+  });
+  const progressRow = anyEnrolled
+    ? {
+        key: 'progress',
+        icon: 'local-fire-department',
+        label: 'Progress & streak',
+        value:
+          streak.currentStreak > 0
+            ? `${streak.currentStreak}-day streak`
+            : `${stamps.filter((x) => x.state === 'stamped').length}/${stamps.length} phases`,
+        onPress: nav.goProgress,
+      }
+    : null;
+  const accountRows = [
+    ...menuRows,
+    { icon: 'tune', label: 'Reminders', sub: '', go: 'goNudges' },
+  ];
 
   const photoUrl = profile?.photoURL || '';
   const initial = String(name || '?').trim().charAt(0).toUpperCase();
@@ -308,7 +376,7 @@ export default function LepProfileScreen({ route, navigation }) {
 
   useEffect(() => {
     if (Platform.OS !== 'android') return undefined;
-    RNStatusBar.setBarStyle('light-content');
+    RNStatusBar.setBarStyle('dark-content');
     return undefined;
   }, []);
 
@@ -342,7 +410,7 @@ export default function LepProfileScreen({ route, navigation }) {
   return (
     <View style={{ flex: 1 }}>
     <Page>
-      <StatusBar style="light" translucent backgroundColor="transparent" />
+      <StatusBar style="dark" translucent backgroundColor="transparent" />
       <LepHeader
         floating
         scrim={false}
@@ -359,320 +427,144 @@ export default function LepProfileScreen({ route, navigation }) {
           paddingBottom: LIQUID_TAB_PAD + Math.max(insets.bottom, 24) + 24,
         }}
       >
-        <View
-          style={{
-            backgroundColor: G.dark,
-            marginHorizontal: -20,
-            paddingHorizontal: 20,
-            paddingTop: headerPad + 20,
-            paddingBottom: 22,
-            borderBottomLeftRadius: 12,
-            borderBottomRightRadius: 12,
-          }}
-        >
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <SoftChip onDark icon="fiber-manual-record">
-              {anyEnrolled ? 'Your profile' : 'Registered participant'}
-            </SoftChip>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-              onPress={nav.goNudges}
-              hitSlop={8}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: 'rgba(255,255,255,0.12)',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <MaterialIcons name="settings" size={18} color="rgba(255,255,255,0.85)" />
-            </Pressable>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
-            <Pressable
-              onPress={onPickPhoto}
-              disabled={uploadingPhoto}
-              accessibilityRole="button"
-              accessibilityLabel="Upload profile photo"
-              style={{ width: 64, height: 64 }}
-            >
+        <View style={{ paddingTop: headerPad + 18 }}>
+          <ILText role="display" color={G.ink} style={[af, { fontFamily: IL_FONTS.display, fontSize: 30, lineHeight: 36 }]}>
+            Profile
+          </ILText>
+        </View>
+
+        {/* Who she is: photo (tap to change) and name */}
+        <Reanimated.View entering={cascade(0)} style={{ marginTop: 14, backgroundColor: G.white, borderRadius: 18, padding: 16, flexDirection: 'row', alignItems: 'center' }}>
+          <Pressable
+            onPress={onPickPhoto}
+            disabled={uploadingPhoto}
+            accessibilityRole="button"
+            accessibilityLabel={`${photoUrl ? 'Change' : 'Add'} profile photo. Profile ${strength}% complete`}
+          >
+            <CompletionRing percent={strength} size={80}>
               {photoUrl ? (
-                <Image
-                  source={{ uri: photoUrl }}
-                  style={{ width: 64, height: 64, borderRadius: 32, opacity: uploadingPhoto ? 0.55 : 1 }}
-                />
+                <Image source={{ uri: photoUrl }} style={{ width: 66, height: 66, borderRadius: 33, opacity: uploadingPhoto ? 0.55 : 1 }} />
               ) : (
-                <View
-                  style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: 32,
-                    backgroundColor: 'rgba(255,255,255,0.16)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <ILText role="title" color="#FFFFFF" style={{ fontFamily: IL_FONTS.display, fontSize: 24 }}>
+                <View style={{ width: 66, height: 66, borderRadius: 33, backgroundColor: G.dark, alignItems: 'center', justifyContent: 'center' }}>
+                  <ILText role="display" color="#FFFFFF" style={[af, { fontFamily: IL_FONTS.display, fontSize: 28, lineHeight: 34 }]}>
                     {initial}
                   </ILText>
                 </View>
               )}
-              <View
-                style={{
-                  position: 'absolute',
-                  right: -2,
-                  bottom: -2,
-                  width: 26,
-                  height: 26,
-                  borderRadius: 13,
-                  backgroundColor: G.cta,
-                  borderWidth: 2,
-                  borderColor: G.dark,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <MaterialIcons name="photo-camera" size={14} color="#FFFFFF" />
-              </View>
-            </Pressable>
-            <View style={{ flex: 1, marginLeft: 14, minWidth: 0 }}>
-              <ILText role="title" color="#FFFFFF" numberOfLines={2} style={{ fontFamily: IL_FONTS.display, fontSize: 24 }}>
-                {name}
-              </ILText>
+            </CompletionRing>
+            <View style={{ position: 'absolute', right: 0, bottom: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: G.cta, borderWidth: 2, borderColor: G.white, alignItems: 'center', justifyContent: 'center' }}>
+              <MaterialIcons name="photo-camera" size={13} color="#FFFFFF" />
+            </View>
+          </Pressable>
+          <View style={{ flex: 1, marginLeft: 14 }}>
+            <ILText role="title" color={G.ink} numberOfLines={2} style={[af, { fontFamily: IL_FONTS.display, fontSize: 22, lineHeight: 27 }]}>
+              {name}
+            </ILText>
+            <ILText role="bodySm" color={strength >= 100 ? '#1B7A4A' : G.cta} style={[af, { fontSize: 12, marginTop: 2 }]}>
+              {strength >= 100 ? 'Profile complete' : `Profile ${strength}% complete`}
+            </ILText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+              {coverBadges.map((b) => (
+                <View key={b.text} style={{ borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: b.warn ? G.pink : '#E3EEE8' }}>
+                  <ILText role="label" color={b.warn ? G.cta : '#1B7A4A'} style={[af, { fontSize: 11 }]}>
+                    {b.text}
+                  </ILText>
+                </View>
+              ))}
             </View>
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14, gap: 8 }}>
-            {programs.map((p) => {
-              const label = learnerEnrollmentLabel(source, p.id);
-              const text =
-                label === 'Enrolled'
-                  ? `${p.code} Enrolled`
-                  : label === 'Registered'
-                    ? `${p.code} Registered`
-                    : `${p.code} Applicant`;
-              return (
-                <Badge key={p.id} on={label !== 'Enrolled'}>
-                  {text}
-                </Badge>
-              );
-            })}
-            {hasMasterclass ? <Badge>Masterclass Registered</Badge> : null}
-          </View>
-        </View>
+        </Reanimated.View>
 
-        <ProfileStrengthCard
-          facts={{ ...facts, bhag }}
-          onSaved={(partial) => {
-            setLocalFacts((prev) => ({ ...prev, ...partial }));
-            patchProfile(partial);
-            if (user?.uid && user.uid !== 'preview') {
-              updateUserProfile(user.uid, partial).catch(() => {});
-            }
-          }}
-        />
-        <ProfileBhagCard
-          bhag={bhag}
-          openSignal={openBhag}
-          field={facts.domain}
-          onSaved={(partial) => {
-            setLocalFacts((prev) => ({ ...prev, ...partial }));
-            patchProfile(partial);
-            if (user?.uid && user.uid !== 'preview') {
-              updateUserProfile(user.uid, partial).catch(() => {});
-            }
-          }}
-        />
-        {programs.length ? (
-          <WhiteCard style={{ marginTop: 14, borderRadius: 22, padding: 18 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <MaterialIcons name="event" size={16} color={G.ink} />
-              <ILText role="eyebrow" color={G.meta} style={[af, { fontSize: 10, marginLeft: 8 }]}>
-                Your batches
-              </ILText>
-            </View>
-            {sortProgramsByCurrentBatch(source, programs).map((program, index) => {
-              const enrolled = learnerEnrollmentLabel(source, program.id) === 'Enrolled';
-              const batchCard = buildProgramBatchCard(source, program.id, groups[program.id]);
-              const phase = programBatchPhase(source, program.id);
-              const current = phase === 'current';
-              const isLep = program.id === PROGRAMS.LEP;
-              // Same date source as Enrollment Status — no double story.
-              const { dateLine, awaitingZoho } = isLep
-                ? lepBatchLine
-                : {
-                    dateLine: isZohoBatchDateRange(zohoLeadBatchLabel(source, program.id) || '')
-                      ? zohoLeadBatchLabel(source, program.id)
-                      : '',
-                    awaitingZoho: false,
-                  };
-              return (
-                <View
-                  key={program.id}
-                  style={{
-                    marginTop: index === 0 ? 14 : 0,
-                    paddingTop: index === 0 ? 0 : 14,
-                    borderTopWidth: index === 0 ? 0 : 1,
-                    borderTopColor: G.line,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                      {current ? (
-                        <View style={{ backgroundColor: G.ink, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 }}>
-                          <ILText role="eyebrow" color={G.white} style={[af, { fontSize: 9 }]}>
-                            Current
-                          </ILText>
-                        </View>
-                      ) : null}
-                    </View>
-                    <View
-                      style={{
-                        backgroundColor: enrolled ? '#E8F6EE' : G.pink,
-                        borderRadius: 999,
-                        paddingHorizontal: 10,
-                        paddingVertical: 4,
-                        marginLeft: 8,
-                      }}
-                    >
-                      <ILText role="eyebrow" color={enrolled ? '#1B7A4A' : G.cta} style={[af, { fontSize: 9 }]}>
-                        {enrolled ? 'Enrolled' : 'Registered'}
-                      </ILText>
-                    </View>
-                  </View>
-                  <ILText
-                    role="title"
-                    color={G.ink}
-                    style={{
-                      marginTop: 8,
-                      fontFamily: IL_FONTS.display,
-                      fontSize: current ? 22 : 18,
-                      lineHeight: current ? 28 : 24,
-                    }}
-                  >
-                    {program.title}
-                  </ILText>
-                  <ILText
-                    role="bodySm"
-                    color={dateLine ? G.ink : G.meta}
-                    style={{ marginTop: 6, fontSize: 15, lineHeight: 22 }}
-                  >
-                    {dateLine || 'You haven’t selected a batch yet'}
-                  </ILText>
-                  {dateLine && batchCard.body ? (
-                    <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, fontSize: 13, lineHeight: 18 }}>
-                      {batchCard.body}
-                    </ILText>
-                  ) : null}
-                  {isLep && !enrolled ? (
-                    <Pressable onPress={() => setBatchOpen(true)} style={{ marginTop: 10 }}>
-                      <ILText role="label" color={G.cta} style={{ fontSize: 13 }}>
-                        {dateLine ? 'Change batch date →' : 'Choose batch date →'}
-                      </ILText>
-                    </Pressable>
-                  ) : null}
-                  {!enrolled ? (
-                    <Pressable onPress={nav.goEnroll} style={{ marginTop: 8 }}>
-                      <ILText role="label" color={G.cta} style={{ fontSize: 13 }}>
-                        Complete your enrollment →
-                      </ILText>
-                    </Pressable>
-                  ) : null}
-                </View>
-              );
-            })}
-          </WhiteCard>
-        ) : null}
-        {lepProgram ? (
-          <PaymentBillingCard
-            program={lepProgram}
-            source={source}
-            latest={latest}
-            onPay={nav.goEnroll}
-            onReceipt={nav.goReceipt}
-          />
-        ) : null}
-
-        <WhiteCard style={{ marginTop: 14, borderRadius: 22, overflow: 'hidden' }}>
-          {menuRows.map((row, i) => (
-            <Pressable
-              key={row.label}
-              accessibilityRole="button"
-              accessibilityLabel={row.label}
-              onPress={() => onMenuPress(row)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingHorizontal: 16,
-                paddingVertical: 14,
-                minHeight: 52,
-                borderTopWidth: i ? 1 : 0,
-                borderTopColor: G.line,
-              }}
-            >
-              <MaterialIcons name={row.icon} size={20} color={G.ink} />
-              <View style={{ flex: 1, marginLeft: 12, marginRight: 8 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <ILText role="label" color={G.ink}>
-                    {row.label}
-                  </ILText>
-                  {row.badge ? (
-                    <View
-                      style={{
-                        marginLeft: 8,
-                        backgroundColor: G.cta,
-                        borderRadius: 999,
-                        paddingHorizontal: 8,
-                        paddingVertical: 3,
-                      }}
-                    >
-                      <ILText role="eyebrow" color="#FFFFFF" style={[af, { fontSize: 10 }]}>
-                        {row.badge}
-                      </ILText>
-                    </View>
-                  ) : null}
-                </View>
-                {row.sub ? (
-                  <ILText role="bodySm" color={G.meta} style={{ marginTop: 2, fontSize: 12 }}>
-                    {row.sub}
-                  </ILText>
-                ) : null}
-              </View>
-              {row.notify && hasUnread ? (
-                <View
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: G.cta,
-                    marginRight: 8,
-                  }}
-                />
-              ) : null}
-              <MaterialIcons name="chevron-right" size={18} color={G.meta} />
-            </Pressable>
+        <SettingsGroup order={1} label="About me" note="Your cohort and mentors see these.">
+          {aboutRows.map((row, i) => (
+            <SettingsRow
+              key={row.key}
+              icon={row.icon}
+              tint={G.pink}
+              iconColor={G.cta}
+              label={row.label}
+              value={row.value}
+              optional={row.optional}
+              fillable
+              last={i === aboutRows.length - 1}
+              onPress={row.onPress}
+            />
           ))}
-        </WhiteCard>
+        </SettingsGroup>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Log out"
-          onPress={onLogout}
-          style={{ marginTop: 22, alignItems: 'center', paddingVertical: 8 }}
-        >
-          <ILText role="label" color={G.ink}>
-            Log out
-          </ILText>
-        </Pressable>
+        {programBlocks.map((block, bi) => (
+          <SettingsGroup key={block.program.id} label={block.program.title} order={2 + bi}>
+            {block.rows.map((row, i) => (
+              <React.Fragment key={row.key}>
+                <SettingsRow
+                  icon={row.icon}
+                  tint="#E4EFEF"
+                  iconColor={G.dark}
+                  label={row.label}
+                  value={row.value}
+                  valueTone={row.valueTone}
+                  expanded={row.expanded}
+                  last={i === block.rows.length - 1 && !row.expanded}
+                  onPress={row.onPress}
+                />
+                {row.expanded ? <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>{row.expanded}</View> : null}
+              </React.Fragment>
+            ))}
+          </SettingsGroup>
+        ))}
+
+        {progressRow ? (
+          <SettingsGroup label="My progress" order={2 + programBlocks.length}>
+            <SettingsRow
+              icon={progressRow.icon}
+              tint="#FFEDD5"
+              iconColor="#EA580C"
+              label={progressRow.label}
+              value={progressRow.value}
+              onPress={progressRow.onPress}
+              last
+            />
+          </SettingsGroup>
+        ) : null}
+
+        <SettingsGroup label="Account" order={3 + programBlocks.length}>
+          {accountRows.map((row, i) => (
+            <SettingsRow
+              key={row.label}
+              icon={row.icon}
+              tint={G.mutedFill}
+              iconColor={G.ink}
+              label={row.label}
+              value={row.badge || ''}
+              dot={row.notify && hasUnread}
+              last={i === accountRows.length - 1}
+              onPress={() => onMenuPress(row)}
+            />
+          ))}
+        </SettingsGroup>
+
+        <ProfileStrengthCard editorOnly facts={{ ...facts, bhag }} onSaved={saveFacts} editSignal={editSignal} />
+        <ProfileBhagCard editorOnly bhag={bhag} openSignal={bhagSignal || openBhag} field={facts.domain} onSaved={saveFacts} />
+
+        <View style={{ marginTop: 22, backgroundColor: G.white, borderRadius: 18, overflow: 'hidden' }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Log out"
+            onPress={onLogout}
+            style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <ILText role="label" color={G.cta} style={{ fontSize: 16 }}>
+              Log out
+            </ILText>
+          </Pressable>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete account"
           onPress={onDeleteAccount}
-          style={{ alignItems: 'center', paddingVertical: 6 }}
+          style={{ marginTop: 6, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
         >
-          <ILText role="bodySm" color={G.cta} style={{ fontSize: 13 }}>
+          <ILText role="bodySm" color={G.meta} style={{ fontSize: 13 }}>
             Delete account
           </ILText>
         </Pressable>
@@ -716,23 +608,3 @@ export default function LepProfileScreen({ route, navigation }) {
     </View>
   );
 }
-
-function Badge({ children, on }) {
-  return (
-    <View
-      style={{
-        maxWidth: '100%',
-        borderRadius: 999,
-        paddingHorizontal: 10,
-        paddingVertical: 5,
-        borderWidth: 1,
-        borderColor: on ? G.cta : 'rgba(255,255,255,0.28)',
-      }}
-    >
-      <ILText role="label" color="#FFFFFF" style={[af, { fontSize: 11 }]}>
-        {children}
-      </ILText>
-    </View>
-  );
-}
-

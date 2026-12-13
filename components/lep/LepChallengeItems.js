@@ -5,7 +5,7 @@ import Pressable from '../il/Press';
 import ILText from '../il/ILText';
 import { G } from '../../constants/guestTheme';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
-import { CHALLENGE_DAYS, isChallengeDayDone } from '../../utils/lepChallenges';
+import { CHALLENGE_DAYS, challengeLinkProblem, isChallengeDayDone } from '../../utils/lepChallenges';
 
 const RED = '#E52A2A';
 
@@ -161,6 +161,8 @@ export function ChallengeItem({ item, value, onSave, onOpen }) {
 
   const isLink = item.kind === 'link';
   const text = draft.trim();
+  // A link is checked before it can be marked done; the hint shows once she has typed something.
+  const linkProblem = isLink ? challengeLinkProblem(item, text) : '';
   return (
     <View style={{ marginTop: 12 }}>
       <ILText role="body" color={G.ink} style={{ fontSize: 14 }}>
@@ -174,13 +176,19 @@ export function ChallengeItem({ item, value, onSave, onOpen }) {
         autoCapitalize={isLink ? 'none' : 'sentences'}
         keyboardType={isLink ? 'url' : 'default'}
         multiline={!isLink}
-        style={inputStyle}
+        style={[inputStyle, isLink && text && linkProblem ? { borderColor: RED } : null]}
       />
+      {isLink && text && linkProblem ? (
+        <ILText role="bodySm" color={RED} style={{ marginTop: 6, fontSize: 12.5, lineHeight: 17 }}>
+          {linkProblem}
+        </ILText>
+      ) : null}
       <SmallBtn
         label={isLink ? 'Mark done' : 'Save'}
-        disabled={!isLink && !text}
+        disabled={isLink ? Boolean(linkProblem) : !text}
         onPress={() => {
-          onSave(text || true);
+          if (isLink && linkProblem) return;
+          onSave(isLink ? (/^https?:\/\//i.test(text) ? text : `https://${text}`) : text);
           setEditing(false);
         }}
       />

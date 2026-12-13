@@ -29,9 +29,9 @@ export const LEP_CHALLENGES = [
     afterSession: 'S4',
     title: 'Week 2 Challenge: Build your brand',
     short: 'Build your brand',
-    once: { id: 'profile', label: 'Your LinkedIn profile link', kind: 'link', placeholder: 'https://www.linkedin.com/in/…' },
+    once: { id: 'profile', label: 'Your LinkedIn profile link', kind: 'link', linkedin: 'profile', placeholder: 'https://www.linkedin.com/in/…' },
     daily: [
-      { id: 'post', label: "Today's LinkedIn post, article or share", kind: 'link', placeholder: 'Paste the post link (optional)' },
+      { id: 'post', label: "Today's LinkedIn post, article or share", kind: 'link', linkedin: 'post', placeholder: 'Paste the link to your post' },
     ],
   },
   {
@@ -64,6 +64,29 @@ function toMins(hhmm) {
 }
 
 /** A day counts when every daily item has an entry. */
+/**
+ * A link item is done only with a real LinkedIn link: her profile (linkedin.com/in/…) for the
+ * profile item, any LinkedIn post / article / share link for the daily one.
+ * Returns '' when it is fine, otherwise what to fix.
+ */
+export function challengeLinkProblem(item, raw) {
+  const text = String(raw || '').trim();
+  if (!text) return 'Paste the link first.';
+  // Plain matching rather than URL(): it behaves the same on every phone.
+  const m = text.match(/^(?:https?:\/\/)?([^/?#\s]+)([^?#\s]*)/i);
+  const host = m ? m[1].toLowerCase() : '';
+  const onLinkedIn = host === 'linkedin.com' || host.endsWith('.linkedin.com') || host === 'lnkd.in';
+  if (!m || /\s/.test(text) || !onLinkedIn) return 'This is not a LinkedIn link. Copy it from the LinkedIn app or site.';
+  const path = (m[2] || '').replace(/\/+$/, '');
+  if (item?.linkedin === 'profile' && !/^\/in\/[^/]+/i.test(path)) {
+    return 'Use your profile link: it has /in/ and your name, like linkedin.com/in/your-name.';
+  }
+  if (item?.linkedin === 'post' && (!path || /^\/in\/[^/]+$/i.test(path) || /^\/feed$/i.test(path))) {
+    return 'Use the link to the post itself: tap Share → Copy link on your post.';
+  }
+  return '';
+}
+
 export function isChallengeDayDone(challenge, entry) {
   if (!entry) return false;
   return challenge.daily.every((d) => Boolean(entry[d.id]));

@@ -12,6 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { GuestBackBar } from '../guest/GuestBits';
 import { LepHeader, Page, ProgressDark, RedCta, Seal, SoftChip, WhisperCard, WhiteCard } from './LepBits';
 import LepYourProgressContent from '../../components/lep/LepYourProgressContent';
+import RemindersSettings from '../../components/lep/RemindersSettings';
 import { useLepNav } from './useLepNav';
 import { PROGRAMS } from '../../constants/programs';
 import { isLepEnrolled, lepFirstName } from '../../utils/lepState';
@@ -746,23 +747,8 @@ function lepFullNameSafe(profile) {
 
 export function LepNudgeSettingsScreen() {
   return (
-    <Shell title="Nudges & reminders" sub="You control the volume">
-      {['Push', 'WhatsApp', 'Email'].map((c) => (
-        <WhiteCard key={c} style={{ marginTop: 10, borderRadius: 16, padding: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
-          <ILText role="label" color={G.ink}>
-            {c}
-          </ILText>
-          <ILText role="label" color={G.cta}>
-            On
-          </ILText>
-        </WhiteCard>
-      ))}
-      <ILText role="bodySm" color={G.meta} style={{ marginTop: 16, fontSize: 13, lineHeight: 18 }}>
-        Quiet hours 9 PM – 7 AM · max 2 nudges a day · IL Guide’s tone: Gentle
-      </ILText>
-      <View style={{ marginTop: 20 }}>
-        <RedCta label="Save" />
-      </View>
+    <Shell title="Reminders" sub="What we remind you about, and when">
+      <RemindersSettings />
     </Shell>
   );
 }

@@ -6,6 +6,13 @@ import ILLogoMark from '../il/ILLogoMark';
 import { G, af } from '../../constants/guestTheme';
 import { ERRC_HANDBOOK_ROW_COUNT } from '../../constants/lepFormTemplates';
 
+/**
+ * Each column is a fixed share of the table, the same in the header and every row. With flex the
+ * header (which has padding) and the rows (which have none) were sized differently, so the
+ * columns did not line up on iOS or Android.
+ */
+const colWidth = (col) => `${(col.flex / 11) * 100}%`;
+
 const HANDBOOK_FIELDS = [
   { key: 'task', label: 'Tasks', flex: 5, header: ['Tasks'], minHeight: 40 },
   { key: 'avgTime', label: 'Average time taken (mins)', flex: 2, header: ['Time', '(mins)'], minHeight: 32 },
@@ -76,7 +83,7 @@ function SheetHeader() {
         </ILText>
       </View>
       <ILText role="label" color={G.ink} style={{ fontFamily: IL_FONTS.semibold, fontSize: 15 }}>
-        Week1:
+        Week 1
       </ILText>
     </View>
   );
@@ -87,12 +94,12 @@ function HandbookTable({ rows, setCell, onInputFocus }) {
   return (
     <View style={{ borderWidth: 1, borderColor: G.ink }}>
       <View style={{ flexDirection: 'row', backgroundColor: G.dark }}>
-        {HANDBOOK_FIELDS.map((col) => (
+        {HANDBOOK_FIELDS.map((col, c) => (
           <View
             key={col.key}
             style={{
-              flex: col.flex,
-              borderRightWidth: 1,
+              width: colWidth(col),
+              borderRightWidth: c === HANDBOOK_FIELDS.length - 1 ? 0 : 1,
               borderRightColor: 'rgba(255,255,255,0.2)',
               padding: 6,
               justifyContent: 'center',
@@ -114,12 +121,12 @@ function HandbookTable({ rows, setCell, onInputFocus }) {
       </View>
       {rows.slice(0, ERRC_HANDBOOK_ROW_COUNT).map((row, i) => (
         <View key={`ht-${i}`} style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: G.ink }}>
-          {HANDBOOK_FIELDS.map((col) => (
+          {HANDBOOK_FIELDS.map((col, c) => (
             <View
               key={col.key}
               style={{
-                flex: col.flex,
-                borderRightWidth: 1,
+                width: colWidth(col),
+                borderRightWidth: c === HANDBOOK_FIELDS.length - 1 ? 0 : 1,
                 borderRightColor: G.line,
                 backgroundColor: col.key === 'task' ? G.mutedFill : G.white,
                 minHeight: col.minHeight,

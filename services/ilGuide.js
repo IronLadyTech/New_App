@@ -356,7 +356,14 @@ export async function fetchILGuideWhisper(context) {
   }
 
   await rememberMessage(uid, surface, result.id);
-  return result;
+  return result?.message ? { ...result, message: sentenceStart(result.message) } : result;
+}
+
+/** Every IL Guide message starts with a capital letter, whoever wrote it (app, server or AI). */
+function sentenceStart(text) {
+  const s = String(text || '');
+  const i = s.search(/[A-Za-z]/);
+  return i < 0 ? s : s.slice(0, i) + s[i].toUpperCase() + s.slice(i + 1);
 }
 
 export async function markILGuideOnboarded(uid) {

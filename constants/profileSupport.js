@@ -14,7 +14,7 @@ export function supportEmailFor(profile) {
 export const PROFILE_FAQ = [
   {
     q: 'How do I pick or change my LEP batch date?',
-    a: 'Open Profile → Your batches → Choose batch date (or Change batch date). Your choice is saved in the app first; Home and My Program update within a few minutes.',
+    a: 'Open Profile and tap Batch under your program. Your choice is saved in the app first; Home and My Program update within a few minutes.',
   },
   {
     q: 'I paid but still see “Registered” instead of “Enrolled”.',

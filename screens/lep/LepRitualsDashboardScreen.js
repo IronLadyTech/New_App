@@ -4,7 +4,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import ILText from '../../components/il/ILText';
-import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
 import { GuestBackBar } from '../guest/GuestBits';
 import { Page } from './LepBits';
@@ -15,6 +14,7 @@ import { resolveLepDay1Iso } from '../../utils/lepEnrolledCohortPhase';
 import { useLepFiveRitualsTracker } from '../../hooks/useLepFiveRitualsTracker';
 import LepRitualsTrackerPanel from '../../components/lep/LepRitualsTrackerPanel';
 import LepRitualsMonthCard from '../../components/lep/LepRitualsMonthCard';
+import { RitualsTodayList } from '../../components/lep/ProgressList';
 
 export default function LepRitualsDashboardScreen() {
   const navigation = useNavigation();
@@ -50,11 +50,18 @@ export default function LepRitualsDashboardScreen() {
           paddingBottom: Math.max(insets.bottom, 16) + 24,
         }}
       >
-        <ILText role="title" color={G.ink} style={{ marginTop: 8, fontFamily: IL_FONTS.display, fontSize: 26 }}>
-          Rituals tracker
-        </ILText>
-        <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, lineHeight: 20 }}>
-          Tick each ritual you did today. Marks roll up to your weekly consistency on Home.
+        <RitualsTodayList
+          label="Today"
+          order={0}
+          grid={model.grid}
+          today={today}
+          todayMarks={model.todayMarks}
+          weekMarks={model.weekMarks}
+          toggleRitual={toggleRitual}
+          unmarkRitual={unmarkRitual}
+        />
+        <ILText role="label" color={G.meta} style={{ marginTop: 22, marginLeft: 4, fontSize: 13 }}>
+          This week · missed one earlier? Tap its box to mark it.
         </ILText>
         <LepRitualsTrackerPanel
           today={today}
@@ -63,6 +70,7 @@ export default function LepRitualsDashboardScreen() {
           unmarkRitual={unmarkRitual}
           save={save}
           showVideoLink
+          hideSummary
         />
         {/* The month at a glance, under the week. */}
         <LepRitualsMonthCard today={today} />

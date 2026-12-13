@@ -1,16 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, Linking, ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Reanimated from 'react-native-reanimated';
 import ILText from '../../components/il/ILText';
 import { G, af } from '../../constants/guestTheme';
+import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { PROFILE_FAQ, supportEmailFor } from '../../constants/profileSupport';
 import { useAuth } from '../../context/AuthContext';
-import { GuestBackBar, WhiteCard } from '../guest/GuestBits';
-import { Page, RedCta } from '../lep/LepBits';
+import { GuestBackBar } from '../guest/GuestBits';
+import { Page } from '../lep/LepBits';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import Pressable from '../../components/il/Press';
+import { SettingsAnswer, SettingsDisclosure, SettingsGroup, SettingsRow } from '../../components/il/SettingsList';
+import { useCascade } from '../../components/il/ListMotion';
 
 async function openSupportEmail(email) {
   const url = `mailto:${email}?subject=${encodeURIComponent('Iron Lady app help')}`;
@@ -21,15 +25,20 @@ async function openSupportEmail(email) {
   }
 }
 
+/** Help & Support: the fastest way to a person first, then answers that open in place. */
 export default function HelpSupportScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { profile } = useAuth();
   const supportEmail = supportEmailFor(profile);
+  const cascade = useCascade();
+  const [openQ, setOpenQ] = useState(null);
 
   return (
     <Page>
       <StatusBar style="dark" />
-      <GuestBackBar title="Help & Support" onBack={() => navigation.goBack()} />
+      <View style={{ paddingTop: Math.max(insets.top, 8) }}>
+        <GuestBackBar title="Help & Support" onBack={() => navigation.goBack()} />
+      </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
@@ -37,49 +46,87 @@ export default function HelpSupportScreen({ navigation }) {
           paddingBottom: LIQUID_TAB_PAD + Math.max(insets.bottom, 16),
         }}
       >
-        <WhiteCard style={{ marginTop: 16, borderRadius: 22, padding: 18 }}>
-          <MaterialIcons name="help-outline" size={28} color={G.cta} />
-          <ILText role="title" color={G.ink} style={{ marginTop: 12, fontSize: 20, lineHeight: 26 }}>
-            Frequently asked
-          </ILText>
-          {PROFILE_FAQ.map((item) => (
-            <View key={item.q} style={{ marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: G.line }}>
-              <ILText role="label" color={G.ink} style={{ fontSize: 14, lineHeight: 20 }}>
-                {item.q}
-              </ILText>
-              <ILText role="bodySm" color={G.body} style={{ marginTop: 6, fontSize: 13, lineHeight: 19 }}>
-                {item.a}
-              </ILText>
+        <Reanimated.View
+          entering={cascade(0)}
+          style={{ marginTop: 16, borderRadius: 20, backgroundColor: G.dark, padding: 18 }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                backgroundColor: 'rgba(248,214,212,0.16)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <MaterialIcons name="support-agent" size={22} color={G.pink} />
             </View>
-          ))}
-        </WhiteCard>
-
-        <WhiteCard style={{ marginTop: 16, borderRadius: 22, padding: 18 }}>
-          <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
-            STILL STUCK?
-          </ILText>
-          <ILText role="body" color={G.body} style={{ marginTop: 8, fontSize: 15, lineHeight: 22 }}>
-            Raise a ticket. Your CEM and the Iron Lady team reply in the app, and you can follow it under My tickets.
-          </ILText>
-          <View style={{ marginTop: 14 }}>
-            <RedCta label="Raise a ticket" icon="support-agent" onPress={() => navigation.navigate('SupportTickets', { compose: true })} />
+            <ILText
+              role="title"
+              color="#FFFFFF"
+              style={{ marginLeft: 12, flex: 1, fontFamily: IL_FONTS.display, fontSize: 21, lineHeight: 27 }}
+            >
+              How can we help?
+            </ILText>
           </View>
+          <ILText role="body" color="rgba(248,214,212,0.9)" style={{ marginTop: 10, fontSize: 14, lineHeight: 21 }}>
+            Raise a ticket and your team replies right here in the app.
+          </ILText>
           <Pressable
-            onPress={() => navigation.navigate('SupportTickets')}
+            onPress={() => navigation.navigate('SupportTickets', { compose: true })}
             accessibilityRole="button"
-            style={{ marginTop: 12, alignSelf: 'center' }}
+            style={{
+              marginTop: 14,
+              minHeight: 46,
+              borderRadius: 14,
+              backgroundColor: G.cta,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
-            <ILText role="label" color={G.ink} style={{ fontSize: 14 }}>
-              My tickets
+            <MaterialIcons name="edit" size={18} color="#FFFFFF" />
+            <ILText role="label" color="#FFFFFF" style={[af, { marginLeft: 8, fontSize: 15 }]}>
+              Raise a ticket
             </ILText>
           </Pressable>
-        </WhiteCard>
+        </Reanimated.View>
 
-        <Pressable onPress={() => openSupportEmail(supportEmail)} accessibilityRole="button" style={{ marginTop: 16, alignSelf: 'center' }}>
-          <ILText role="bodySm" color={G.meta} style={{ fontSize: 13 }}>
-            {`Or email ${supportEmail}`}
-          </ILText>
-        </Pressable>
+        <SettingsGroup label="Other ways" order={1}>
+          <SettingsRow
+            icon="inbox"
+            tint="#E4EFEF"
+            iconColor={G.dark}
+            label="My tickets"
+            sub="Replies and status"
+            onPress={() => navigation.navigate('SupportTickets')}
+          />
+          <SettingsRow
+            icon="mail-outline"
+            tint="#FFEDD5"
+            iconColor="#EA580C"
+            label="Email us"
+            sub={supportEmail}
+            last
+            onPress={() => openSupportEmail(supportEmail)}
+          />
+        </SettingsGroup>
+
+        <SettingsGroup label="Common questions" note="Tap a question to see the answer." order={2}>
+          {PROFILE_FAQ.map((item, i) => (
+            <SettingsDisclosure
+              key={item.q}
+              label={item.q}
+              open={openQ === i}
+              onToggle={() => setOpenQ((cur) => (cur === i ? null : i))}
+              last={i === PROFILE_FAQ.length - 1}
+            >
+              <SettingsAnswer>{item.a}</SettingsAnswer>
+            </SettingsDisclosure>
+          ))}
+        </SettingsGroup>
       </ScrollView>
     </Page>
   );
