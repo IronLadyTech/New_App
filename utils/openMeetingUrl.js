@@ -10,7 +10,7 @@ export const ZOOM_QA_REGISTRATION_URL =
  * REAL iPhone LEARNERS ALSO GET THE TEST LINK WHILE THIS IS ON: set it to false before live
  * sessions, then publish a production update.
  */
-const ZOOM_TEST_ALL_IPHONES = true;
+const ZOOM_TEST_ALL_IPHONES = false;
 
 export function zoomTestAllJoins() {
   if (Platform.OS === 'ios' && ZOOM_TEST_ALL_IPHONES) return true;
