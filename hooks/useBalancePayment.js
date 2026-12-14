@@ -44,7 +44,7 @@ export function useBalancePayment(vm, { onDone, onReceipt } = {}) {
       name: payer.name,
       email: payer.email,
       contact: payer.phone,
-      description: `${vm.programTitle} — programme balance`,
+      description: `${vm.programTitle} — program balance`,
     });
     if (!cloudOrder) return local;
     return { ...local, ...cloudOrder, prefill: { ...local.prefill, ...(cloudOrder.prefill || {}) } };
@@ -89,7 +89,7 @@ export function useBalancePayment(vm, { onDone, onReceipt } = {}) {
         amountPaise: amountRef.current,
         programId: vm.programId,
         programTitle: vm.programTitle,
-        description: `${vm.programTitle} — programme balance`,
+        description: `${vm.programTitle} — program balance`,
         payerName: vm.payer?.name || '',
         payerEmail: vm.payer?.email || '',
         payerPhone: vm.payer?.phone || '',
@@ -117,7 +117,7 @@ export function useBalancePayment(vm, { onDone, onReceipt } = {}) {
     if (vm && vm.canPayOnline === false) {
       Alert.alert(
         'Balance not confirmed yet',
-        'Your programme balance amount is not on your account yet. The Iron Lady team will confirm it, then you can pay here.'
+        'Your program balance amount is not on your account yet. The Iron Lady team will confirm it, then you can pay here.'
       );
       return;
     }

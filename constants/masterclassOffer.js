@@ -99,6 +99,8 @@ export function masterclassOffer(rows, now = Date.now()) {
     first: evening(o.date1, o.start1, o.end1),
     second: evening(o.date2, o.start2, o.end2),
     starts: days <= 0 ? (o.start1 < '16:00' ? 'Starts today' : 'Starts tonight') : days === 1 ? 'Starts tomorrow' : `Starts in ${days} days`,
+    /** The row that was picked, or null when these are the built-in weekly dates. */
+    row: next || null,
   };
 }
 

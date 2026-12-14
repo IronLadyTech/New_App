@@ -452,7 +452,7 @@ export async function savePaymentOrder(payload) {
     amountRupees: (payload.amountPaise || 0) / 100,
     programId: payload.programId || null,
     programTitle: payload.programTitle || '',
-    description: payload.description || 'Programme balance',
+    description: payload.description || 'Program balance',
     payerName: payload.payerName || '',
     payerEmail: payload.payerEmail || '',
     payerPhone: payload.payerPhone || '',
@@ -517,7 +517,7 @@ export function subscribeToMyRazorpayPayments(uid, onData, onError) {
               amountRupees: (row.amountPaise || 0) / 100,
               programId: row.programId,
               programTitle: row.programTitle || '',
-              description: 'Programme balance',
+              description: 'Program balance',
               paidAt: row.verifiedAt || row.paidAt,
               createdAt: row.verifiedAt || row.createdAt,
             };

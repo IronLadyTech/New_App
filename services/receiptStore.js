@@ -67,7 +67,7 @@ export function receiptsFromAccount(profile) {
           (row.amountPaise != null ? row.amountPaise / 100 : 1),
         programId,
         programTitle: programTitleForId(programId, row.programTitle),
-        description: 'Programme balance',
+        description: 'Program balance',
         payerName: profile?.displayName || '',
         payerPhone: profile?.phoneNumber || profile?.phone || '',
         paidAt: row.fullPaidAt || row.paidAt,

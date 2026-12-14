@@ -10,7 +10,7 @@ export function buildLocalCheckout({ programId, name, email, contact, descriptio
     amount: RAZORPAY_TEST_AMOUNT_PAISE,
     currency: 'INR',
     name: 'Iron Lady',
-    description: description || 'Programme balance — ₹1',
+    description: description || 'Program balance — ₹1',
     programId,
     prefill: {
       name: name || '',
@@ -52,6 +52,53 @@ export async function verifyRazorpayPayment({
   }
 }
 
+/**
+ * Registration fee (Masterclass ₹129, LEP ₹2,999, MBW ₹8,999, 100BM ₹10,000). The server sets
+ * the amount. A guest is not signed in, so she sends the mobile she verified. No stand-in
+ * checkout: without a server order she is not charged.
+ */
+export async function createRegistrationOrder(programId, phone) {
+  try {
+    const { data } = await httpsCallable(functions, 'createRegistrationOrder')({
+      programId,
+      ...(phone ? { phone } : {}),
+    });
+    if (data?.orderId && data?.keyId) return data;
+  } catch (err) {
+    throw new Error(formatCallableError(err, 'Could not start the payment. Please try again.'));
+  }
+  throw new Error('Could not start the payment. Please try again.');
+}
+
+/**
+ * The next Masterclass open for admission, from Zoho's Meeting Link Manager:
+ * { live, batch }. `batch` is { date1, start1, end1, date2, start2, end2, batchId } or null.
+ * `live` says the server takes registration payments at all; false on any error, so the
+ * tickets keep the website and the phone call.
+ */
+export async function getMasterclassBatch() {
+  try {
+    const { data } = await httpsCallable(functions, 'getMasterclassBatch')({});
+    return { live: true, batch: data?.batch || null };
+  } catch {
+    return { live: false, batch: null };
+  }
+}
+
+export async function verifyRegistrationPayment({ orderId, paymentId, signature, phone }) {
+  try {
+    const { data } = await httpsCallable(functions, 'verifyRegistrationPayment')({
+      orderId,
+      paymentId,
+      signature,
+      ...(phone ? { phone } : {}),
+    });
+    return data;
+  } catch (err) {
+    throw new Error(formatCallableError(err, 'Payment verification failed.'));
+  }
+}
+
 function loadRazorpayScript() {
   if (typeof document === 'undefined') {
     return Promise.reject(new Error('Razorpay needs a browser window.'));
@@ -82,7 +129,7 @@ export async function openRazorpayInBrowser(checkout) {
       amount: checkout.amount,
       currency: checkout.currency || 'INR',
       name: checkout.name || 'Iron Lady',
-      description: checkout.description || 'Programme balance',
+      description: checkout.description || 'Program balance',
       prefill: checkout.prefill || {},
       theme: checkout.theme || { color: '#E8272A' },
       modal: {

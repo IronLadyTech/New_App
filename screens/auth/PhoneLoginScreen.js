@@ -421,7 +421,7 @@ export default function PhoneLoginScreen({ navigation }) {
               </ILText>
             ) : programReady ? (
               <ILText role="bodySm" color={IL_BRAND.ink || '#112B32'} style={{ marginTop: 10 }}>
-                Your programme is ready. Verify your number to open it.
+                Your program is ready. Verify your number to open it.
               </ILText>
             ) : null}
 

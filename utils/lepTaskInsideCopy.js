@@ -94,7 +94,7 @@ export function lepTaskInsideSteps(task) {
   if (id === 'lep-orientation-framework') {
     return [
       'Open Leadership Essentials Program Information under Batch materials and read it in the app.',
-      'Tick the checklist when you understand the programme framework.',
+      'Tick the checklist when you understand the program framework.',
       'Tap Submit checklist.',
     ];
   }
@@ -214,7 +214,7 @@ export function lepTaskInsideSteps(task) {
     return ['Your CEM records live attendance.', 'Confirm here that your attendance record looks correct.'];
   }
   if (id === 'lep-certification') {
-    return ['When you have met programme requirements, your certificate is issued by the team.', 'Tick here when you have received or downloaded it.'];
+    return ['When you have met program requirements, your certificate is issued by the team.', 'Tick here when you have received or downloaded it.'];
   }
   return ['Follow the instructions above.', 'Use Batch materials if you need PDFs or external links.', 'Submit when you are done.'];
 }

@@ -9,6 +9,8 @@ import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G, af } from '../../constants/guestTheme';
 import { SUPPORT_CONTACTS } from '../../constants/supportContacts';
 import { registrationFee } from './ProgramPosters';
+import { useRegistrationPayment } from '../../hooks/useRegistrationPayment';
+import { useRegistrationLive } from '../../hooks/useMasterclassOffer';
 
 const TICKETS = {
   lep: { name: 'Leadership Essentials Program', title: 'Take your place in the next batch.', facts: [['One month', 'live and online'], ['Every Saturday', 'a new batch starts']] },
@@ -16,10 +18,17 @@ const TICKETS = {
   mbw: { name: 'Master of Business Warfare', title: 'Make your opening move.', facts: [['One year', 'four quarters'], ['A small circle', 'of senior women']] },
 };
 
-/** The program's own ticket: what it is, when, and what it costs to register. It ends the page. */
+/**
+ * The program's own ticket: what it is, when, and what it costs to register. It ends the page.
+ * She can pay the registration fee here (Razorpay; her Zoho Lead moves to "<Program> Enrolled"),
+ * or call the team first.
+ */
 export default function ProgramTicket({ id, notch = G.page, style }) {
   const t = TICKETS[id];
   const who = SUPPORT_CONTACTS[0];
+  const pay = useRegistrationPayment();
+  const live = useRegistrationLive();
+  const fee = registrationFee(id);
   const entered = useBlockEntered();
   const reduced = useReducedMotion();
   const stub = useAnimatedStyle(() => {
@@ -58,26 +67,56 @@ export default function ProgramTicket({ id, notch = G.page, style }) {
                 Registration
               </ILText>
               <ILText role="title" color="#FFFFFF" maxFontSizeMultiplier={1} style={[af, { fontFamily: IL_FONTS.displayBold, fontSize: 40, lineHeight: 50, letterSpacing: -1.2 }]}>
-                {registrationFee(id)}
+                {fee}
               </ILText>
             </View>
-            <Pressable
-              onPress={() => Linking.openURL(`tel:${who.tel}`).catch(() => {})}
-              accessibilityRole="button"
-              accessibilityLabel={`Call to register for ${registrationFee(id)}. Calls ${who.name}`}
-              style={{ marginTop: 12, minHeight: 54, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 27, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center' }}
-            >
-              <MaterialIcons name="call" size={18} color={G.ink} />
-              <ILText role="label" color={G.ink} maxFontSizeMultiplier={1.15} style={{ marginLeft: 8, fontSize: 16, lineHeight: 21 }}>
-                Call to register
-              </ILText>
-            </Pressable>
+            {live ? (
+              <>
+              <Pressable
+                onPress={() => pay.start(id)}
+                disabled={pay.paying}
+                accessibilityRole="button"
+                accessibilityState={{ busy: pay.paying }}
+                accessibilityLabel={`Pay ${fee} and register for the ${t.name}`}
+                style={{ marginTop: 12, minHeight: 54, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 27, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center' }}
+              >
+                <ILText role="label" color={G.ink} maxFontSizeMultiplier={1.15} style={{ fontSize: 16, lineHeight: 21 }}>
+                  Pay {fee} and register
+                </ILText>
+                <MaterialIcons name="arrow-forward" size={18} color={G.ink} style={{ marginLeft: 8 }} />
+              </Pressable>
+              <Pressable
+                onPress={() => Linking.openURL(`tel:${who.tel}`).catch(() => {})}
+                accessibilityRole="button"
+                accessibilityLabel={`Questions first? Calls ${who.name}`}
+                style={{ marginTop: 10, minHeight: 48, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 24, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', flexDirection: 'row', alignItems: 'center' }}
+              >
+                <MaterialIcons name="call" size={18} color="#FFFFFF" />
+                <ILText role="label" color="#FFFFFF" maxFontSizeMultiplier={1.15} style={{ marginLeft: 8, fontSize: 16, lineHeight: 21 }}>
+                  Questions first? Call us
+                </ILText>
+              </Pressable>
+              </>
+            ) : (
+              <Pressable
+                onPress={() => Linking.openURL(`tel:${who.tel}`).catch(() => {})}
+                accessibilityRole="button"
+                accessibilityLabel={`Call to register for ${fee}. Calls ${who.name}`}
+                style={{ marginTop: 12, minHeight: 54, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 27, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center' }}
+              >
+                <MaterialIcons name="call" size={18} color={G.ink} />
+                <ILText role="label" color={G.ink} maxFontSizeMultiplier={1.15} style={{ marginLeft: 8, fontSize: 16, lineHeight: 21 }}>
+                  Call to register
+                </ILText>
+              </Pressable>
+            )}
           </View>
           <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 18, right: 18, borderTopWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.7)' }} />
           <View pointerEvents="none" style={[dot, { left: -11 }]} />
           <View pointerEvents="none" style={[dot, { right: -11 }]} />
         </View>
       </Reanimated.View>
+      {pay.overlays}
     </View>
   );
 }

@@ -18,7 +18,7 @@ import { db } from './firebase';
 const TICKETS = 'tickets';
 
 export const TICKET_CATEGORIES = [
-  { value: 'course', label: 'Programme or task' },
+  { value: 'course', label: 'Program or task' },
   { value: 'login', label: 'Login' },
   { value: 'payment', label: 'Payment' },
   { value: 'other', label: 'Something else' },

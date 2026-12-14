@@ -19,10 +19,10 @@ import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G, af } from '../../constants/guestTheme';
 
 const LOOK = {
-  mc: { bg: G.cta, ink: '#FFFFFF', big: '#FFFFFF', n: '2', unit: 'evenings' },
-  lep: { bg: G.teal, ink: '#FFFFFF', big: G.pink, n: '4', unit: 'weeks' },
-  '100bm': { bg: G.pink, ink: G.ink, big: G.cta, n: '6', unit: 'months' },
-  mbw: { bg: G.tealMid, ink: '#FFFFFF', big: G.page, n: '1', unit: 'year' },
+  mc: { bg: G.cta, ink: '#FFFFFF', big: '#FFFFFF', name: G.cta, n: '2', unit: 'evenings' },
+  lep: { bg: G.teal, ink: '#FFFFFF', big: G.pink, name: G.teal, n: '4', unit: 'weeks' },
+  '100bm': { bg: G.pink, ink: G.ink, big: G.cta, name: G.cta, n: '6', unit: 'months' },
+  mbw: { bg: G.tealMid, ink: '#FFFFFF', big: G.page, name: G.tealMid, n: '1', unit: 'year' },
 };
 const HEIGHT = 430;
 const STEP_MS = 5000;
@@ -116,11 +116,11 @@ export default function ProgrammeDeck({ slides, onOpen, style }) {
       </GestureDetector>
       {n > 1 ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 10 }}>
-          <Arrow name="arrow-back" label="Previous programme" onPress={() => go(-1)} />
+          <Arrow name="arrow-back" label="Previous program" onPress={() => go(-1)} />
           <ILText role="label" color={G.ink} align="center" style={{ fontSize: 14, width: 72 }}>
             {`${index + 1} of ${n}`}
           </ILText>
-          <Arrow name="arrow-forward" label="Next programme" onPress={() => go(1)} />
+          <Arrow name="arrow-forward" label="Next program" onPress={() => go(1)} />
         </View>
       ) : null}
     </View>
@@ -266,15 +266,53 @@ function Poster({ s, i, n, pos, width, top, onOpen }) {
         ) : (
           <View style={{ height: 150 }} />
         )}
-        <ILText role="label" color={ink} numberOfLines={1} style={{ marginTop: 10, fontSize: 14 }}>
-          {s.program}
-        </ILText>
+        {/* What kind of card this is: the Masterclass is the first step, not one of the programs. */}
+        {s.id !== 'link' ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: 18,
+              right: 18,
+              paddingHorizontal: 12,
+              paddingVertical: 5,
+              borderRadius: 999,
+              borderWidth: 1.5,
+              borderColor: ink,
+            }}
+          >
+            <ILText role="label" color={ink} maxFontSizeMultiplier={1.1} style={{ fontSize: 13, lineHeight: 17 }}>
+              {s.id === 'mc' ? 'Masterclass · first step' : 'Program'}
+            </ILText>
+          </View>
+        ) : null}
+        {/* The program name, set in a white pill so it reads first. */}
+        <View
+          style={{
+            alignSelf: 'flex-start',
+            marginTop: 10,
+            paddingHorizontal: 12,
+            paddingVertical: 5,
+            borderRadius: 999,
+            backgroundColor: '#FFFFFF',
+            maxWidth: '100%',
+          }}
+        >
+          <ILText
+            role="label"
+            color={photo ? G.ink : look.name}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.1}
+            style={{ fontFamily: IL_FONTS.displayBold, fontSize: 16, lineHeight: 20 }}
+          >
+            {s.program}
+          </ILText>
+        </View>
         <ILText
           role="title"
           color={ink}
           numberOfLines={2}
           maxFontSizeMultiplier={1.1}
-          style={{ marginTop: 6, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 31 }}
+          style={{ marginTop: 8, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 31 }}
         >
           {s.title}
         </ILText>

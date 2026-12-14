@@ -13,6 +13,7 @@ import { useHasMasterclass } from './MasterclassTicket';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G, af } from '../../constants/guestTheme';
 import { bookMasterclass } from '../../constants/masterclassOffer';
+import { useRegistrationPayment } from '../../hooks/useRegistrationPayment';
 import { getWatchMeta } from '../../constants/watchMeta';
 import { useMasterclassOffer } from '../../hooks/useMasterclassOffer';
 import { GUEST_KINDS } from '../../constants/cms';
@@ -61,6 +62,7 @@ export default function GuestWatch({ navigation, params, uri, poster }) {
   const reduced = useReducedMotion();
   const hasSeat = useHasMasterclass();
   const offer = useMasterclassOffer();
+  const pay = useRegistrationPayment();
   const { who, label, tone, scene, next } = useMemo(() => programmeOf(params), [params]);
   const takeaways = useMemo(() => getWatchMeta(params).takeaways, [params]);
   // Enrolled learners open videos here from a program page: the class is not offered to them.
@@ -208,7 +210,8 @@ export default function GuestWatch({ navigation, params, uri, poster }) {
           ) : null}
           {guest && !hasSeat ? (
             <Pressable
-              onPress={() => bookMasterclass('watch', offer.url)}
+              onPress={() => (offer.inApp ? pay.start('mc') : bookMasterclass('watch', offer.url))}
+              disabled={pay.paying}
               accessibilityRole="button"
               style={{ marginTop: 12, minHeight: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: onPink ? '#D3151C' : 'transparent', borderWidth: onPink ? 0 : 1.5, borderColor: '#FFFFFF' }}
             >
@@ -219,6 +222,7 @@ export default function GuestWatch({ navigation, params, uri, poster }) {
           ) : null}
         </View>
       </ScrollView>
+      {pay.overlays}
     </View>
   );
 }

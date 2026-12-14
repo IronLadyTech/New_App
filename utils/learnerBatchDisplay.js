@@ -60,7 +60,7 @@ export const PROFILE_NO_PROGRAM_HINT =
   'No program linked yet. Tap “Update my enrollment” below after payment, or sign in with the mobile number you registered with.';
 
 export const CONFIRM_100BM_COHORT_INTRO =
-  'Payment is complete. Pick your programme start date — we will confirm your seat and unlock your journey.';
+  'Payment is complete. Pick your program start date — we will confirm your seat and unlock your journey.';
 
 export const SETTINGS_PROFILE_SAVED = 'Profile updated.';
 

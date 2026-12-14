@@ -15,6 +15,7 @@ import { G, af } from '../../constants/guestTheme';
 import { bookMasterclass } from '../../constants/masterclassOffer';
 import { useMasterclassOffer } from '../../hooks/useMasterclassOffer';
 import { getGuestIdentity } from '../../services/appGuest';
+import { useRegistrationPayment } from '../../hooks/useRegistrationPayment';
 
 /** True for a guest who already holds a Masterclass seat: she is never sold it again. */
 export function useHasMasterclass() {
@@ -52,7 +53,8 @@ function Evening({ d, n }) {
 
 /**
  * The Masterclass as a real ticket: two dated evenings and a ₹129 stub that tears open as she
- * scrolls to it. The button goes straight to Iron Lady's booking page.
+ * scrolls to it. When Zoho has a batch open for admission she pays ₹129 right here (and that
+ * batch's date goes on her Lead); otherwise the button opens Iron Lady's booking page.
  * `notch` is the colour behind the ticket; `from` tells the booking page which screen she came from.
  */
 export default function MasterclassTicket({ from = 'home', title = 'Your turn. Two evenings, live.', notch = G.page, brief = false, style }) {
@@ -60,6 +62,8 @@ export default function MasterclassTicket({ from = 'home', title = 'Your turn. T
   const reduced = useReducedMotion();
   const has = useHasMasterclass();
   const next = useMasterclassOffer();
+  const pay = useRegistrationPayment();
+  const book = () => (next.inApp ? pay.start('mc') : bookMasterclass(from, next.url));
   const stub = useAnimatedStyle(() => {
     if (reduced || !entered) return {};
     const p = interpolate(entered.value, [330, 560], [0, 1], Extrapolation.CLAMP);
@@ -124,9 +128,15 @@ export default function MasterclassTicket({ from = 'home', title = 'Your turn. T
               ) : null}
             </View>
             <Pressable
-              onPress={() => bookMasterclass(from, next.url)}
+              onPress={book}
+              disabled={pay.paying}
               accessibilityRole="button"
-              accessibilityLabel={`Book my Masterclass seat for ${next.price}. Opens the booking page`}
+              accessibilityState={{ busy: pay.paying }}
+              accessibilityLabel={
+                next.inApp
+                  ? `Book my Masterclass seat. Pay ${next.price}`
+                  : `Book my Masterclass seat for ${next.price}. Opens the booking page`
+              }
               style={{
                 minHeight: 54,
                 paddingHorizontal: 22,
@@ -150,6 +160,7 @@ export default function MasterclassTicket({ from = 'home', title = 'Your turn. T
           <View pointerEvents="none" style={[dot, { right: -11 }]} />
         </View>
       </Reanimated.View>
+      {pay.overlays}
     </View>
   );
 }

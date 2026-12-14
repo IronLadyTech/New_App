@@ -129,7 +129,7 @@ export default function PaymentsAdmin() {
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24 }}>
       <H style={{ marginBottom: 4 }}>App payments</H>
       <T color={A.muted} style={{ marginBottom: 14, maxWidth: 820 }}>
-        Every balance paid in the app. When a payment comes in, her programme opens and Zoho is updated: Lead Status moves
+        Every balance paid in the app. When a payment comes in, her program opens and Zoho is updated: Lead Status moves
         from Enrolled to Started and a Note records the amount and Razorpay ids. If Zoho fails, it is tried again every 30
         minutes. Every night Razorpay is checked for payments the app never confirmed (e.g. the app closed while paying).
       </T>

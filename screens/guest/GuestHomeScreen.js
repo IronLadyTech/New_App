@@ -109,11 +109,43 @@ export default function GuestHomeScreen() {
           </View>
         </View>
 
+        <View style={{ marginTop: 30, flexDirection: 'row', alignItems: 'center' }}>
+          <View
+            style={{
+              width: 46,
+              height: 46,
+              borderRadius: 23,
+              backgroundColor: G.cta,
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginRight: 12,
+            }}
+          >
+            <ILText role="title" color="#FFFFFF" style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 26 }}>
+              {slides.filter((s) => s.id !== 'link' && s.id !== 'mc').length}
+            </ILText>
+          </View>
+          <View style={{ flex: 1 }}>
+            <ILText
+              role="title"
+              color={G.ink}
+              accessibilityRole="header"
+              style={{ fontFamily: IL_FONTS.displayBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 }}
+            >
+              Programs we offer
+            </ILText>
+            <View style={{ width: 56, height: 4, borderRadius: 2, backgroundColor: G.cta, marginTop: 6 }} />
+          </View>
+        </View>
+        <ILText role="bodySm" color={G.body} style={{ marginTop: 10, fontSize: 16, lineHeight: 22 }}>
+          Start with the Masterclass, then choose your program. Tap a card to open it.
+        </ILText>
+
         <TourTarget name="home.deck">
           <ProgrammeDeck
             slides={slides}
             onOpen={(s) => (s.id === 'link' ? s.url && Linking.openURL(s.url).catch(() => {}) : goProgram(s.id))}
-            style={{ marginTop: 24 }}
+            style={{ marginTop: 16 }}
           />
         </TourTarget>
 
