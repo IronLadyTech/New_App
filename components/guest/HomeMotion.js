@@ -114,21 +114,39 @@ function RollingDigit({ digit, i, size, color, font }) {
   );
 }
 
-/** A number that rolls up to its value like a mileage counter, e.g. "78,000+". */
+/**
+ * A number that rolls up to its value like a mileage counter, e.g. "78,000+". When the roll
+ * has had its time it is swapped for the plain number, so a phone that pauses or cuts the
+ * animation (app sent to the background, splash, a slow device) still shows every digit.
+ */
 export function RollingNumber({ value, size = 26, color = G.cta, font = IL_FONTS.bold }) {
+  const reduced = useReducedMotion();
+  const seen = useScreenSeen();
+  const [settled, setSettled] = useState(reduced);
+  useEffect(() => {
+    if (reduced) {
+      setSettled(true);
+      return undefined;
+    }
+    if (!seen || settled) return undefined;
+    const t = setTimeout(() => setSettled(true), 350 + value.length * 110 + 1700);
+    return () => clearTimeout(t);
+  }, [reduced, seen, settled, value]);
+  const text = { fontFamily: font, fontSize: size, lineHeight: Math.round(size * 1.25) };
+  if (settled) {
+    return (
+      <ILText accessibilityLabel={value} role="label" color={color} maxFontSizeMultiplier={1} style={[af, text]}>
+        {value}
+      </ILText>
+    );
+  }
   return (
     <View accessible accessibilityLabel={value} style={{ flexDirection: 'row' }}>
       {value.split('').map((c, i) =>
         /\d/.test(c) ? (
           <RollingDigit key={i} digit={Number(c)} i={i} size={size} color={color} font={font} />
         ) : (
-          <ILText
-            key={i}
-            role="label"
-            color={color}
-            maxFontSizeMultiplier={1}
-            style={[af, { fontFamily: font, fontSize: size, lineHeight: Math.round(size * 1.25) }]}
-          >
+          <ILText key={i} role="label" color={color} maxFontSizeMultiplier={1} style={[af, text]}>
             {c}
           </ILText>
         )
