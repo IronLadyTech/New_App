@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { PieceHero, useHeroBar } from '../../components/il/ChessHero';
 import ILText from '../../components/il/ILText';
+import CommunityTracks from '../../components/program/CommunityTracks';
 import { G, af } from '../../constants/guestTheme';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import { useAuth } from '../../context/AuthContext';
@@ -621,25 +622,7 @@ function CohortBody({ preview = false, alumniGraduate = false, cohort, onEnroll 
         <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 13, lineHeight: 18 }}>
           Small-group sessions with women working through the same problems.
         </ILText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
-          {circles.map((c) => (
-            <View
-              key={c}
-              style={{
-                marginRight: 8,
-                marginBottom: 8,
-                backgroundColor: G.mutedFill,
-                borderRadius: 999,
-                paddingHorizontal: 12,
-                paddingVertical: 6,
-              }}
-            >
-              <ILText role="label" color={G.ink} style={[af, { fontSize: 11 }]}>
-                {c}
-              </ILText>
-            </View>
-          ))}
-        </View>
+        <CommunityTracks names={circles} style={{ marginTop: 8, marginBottom: 4 }} />
         {alumniGraduate ? (
           <Pressable
             onPress={nav.goEngage}

@@ -48,7 +48,7 @@ export const FACTS = {
     ],
     said: [
       ['I grew more in 3 years than I had in the previous 10.', 'Sushma Patil', 'Principal Consultant, Infosys'],
-      ['I took on 2x the responsibility and felt steady.', 'Anu Kannan', 'VP, Domain Architecture, Deutsche Bank'],
+      ['I took on twice the responsibility, and I handled it with confidence.', 'Anu Kannan', 'VP, Domain Architecture, Deutsche Bank'],
       ['Often the only woman in the room. The program changed that.', 'Harvinder Kaur', 'Founder & CEO, Monaargy Consultancy'],
       ['Zero to ₹30 crore. One state to fourteen. In two years.', 'Minal Bhagat', 'Co-Founder & Director, Ensonic Computech'],
     ],

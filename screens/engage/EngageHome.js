@@ -6,6 +6,7 @@ import OneByOneRail from '../../components/il/OneByOneRail';
 import { MaterialIcons } from '@expo/vector-icons';
 import { IL_BRAND, IL_SPACE } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
+import CommunityTracks from '../../components/program/CommunityTracks';
 import { useProgramNav } from '../../context/ProgramNavContext';
 import { DateBadge, PeopleRow, ProgramPage, SoftCard } from '../program/ProgramKit';
 import { CoverThumb } from '../lep/LepBits';
@@ -18,7 +19,6 @@ import { useArmyEventCalendar } from '../../hooks/useArmyEventCalendar';
 import { armyEventCalendarUrl, armyEventModeLabel } from '../../utils/armyEventCalendar';
 import { openInTab } from '../../utils/tabReturn';
 
-const CIRCLES = ['YUKTI', 'DISHA', 'UDAAN', 'Visibility Platform'];
 const INDUSTRIES = ['Finance', 'Technology', 'Marketing'];
 
 function RedButton({ label, icon, onPress }) {
@@ -201,25 +201,7 @@ function EnrolledEngage({ navigation, onWatch }) {
             {featured.whenLabel}
           </ILText>
           {featured.mode === 'online' && !featured.highlight ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12 }}>
-              {CIRCLES.map((label) => (
-                <View
-                  key={label}
-                  style={{
-                    marginRight: 8,
-                    marginBottom: 8,
-                    borderRadius: 999,
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                    backgroundColor: '#F3EFE8',
-                  }}
-                >
-                  <ILText role="label" style={{ fontSize: 12 }}>
-                    {label}
-                  </ILText>
-                </View>
-              ))}
-            </View>
+            <CommunityTracks style={{ marginTop: 8 }} />
           ) : null}
           <RedButton icon="event" label="Add to calendar" onPress={() => addCal(featured)} />
         </SoftCard>

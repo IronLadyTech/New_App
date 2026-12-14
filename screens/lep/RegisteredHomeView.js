@@ -346,7 +346,7 @@ function JourneyPreviewCard({ onPress }) {
           See the full LEP journey
         </ILText>
         <ILText role="bodySm" color={T.muted} style={{ marginTop: 2, fontSize: 12.5 }}>
-          All 11 phases — Day 1, Day 2, four weeks, certificate. Locked ones open on enrolment.
+          Day 1 and Day 2, then 4 weeks to your certificate. Locked parts open on enrolment.
         </ILText>
       </View>
       <MaterialIcons name="chevron-right" size={22} color={T.muted} />

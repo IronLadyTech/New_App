@@ -271,13 +271,30 @@ function AskTask({ a, set }) {
 
 const TASKS = { bhag: BhagTask, worth: WorthTask, brand: BrandTask, ask: AskTask };
 
-function canSubmit(task, a) {
-  const has = (s, min = 3) => String(s || '').trim().length >= min;
-  if (task === 'bhag') return has(a.bhag, 8) && (a.actions || []).length > 0;
-  if (task === 'worth') return Number(a.years) > 0 && has(a.hidden);
-  if (task === 'brand') return has(a.strength) && has(a.story);
-  if (task === 'ask') return has(a.ask) && has(a.opening, 8);
-  return false;
+const has = (s) => String(s || '').trim().length >= 2;
+
+/**
+ * What is still missing before she can submit, in her words; empty when she can. The button used
+ * to stay grey with no reason given (Day 1 wanted 8+ letters in the BHAG), so it looked broken.
+ */
+function missing(task, a) {
+  if (task === 'bhag') {
+    if (!has(a.bhag)) return 'Write your BHAG to submit.';
+    if (!(a.actions || []).length) return 'Pick at least one action to submit.';
+  }
+  if (task === 'worth') {
+    if (!(Number(a.years) > 0)) return 'Add your years of experience to submit.';
+    if (!has(a.hidden)) return 'Write your one line to submit.';
+  }
+  if (task === 'brand') {
+    if (!has(a.strength)) return 'Write your differentiated strength to submit.';
+    if (!has(a.story)) return 'Write one story of accomplishment to submit.';
+  }
+  if (task === 'ask') {
+    if (!has(a.ask)) return 'Write your ask to submit.';
+    if (!has(a.opening)) return 'Write your first three sentences to submit.';
+  }
+  return '';
 }
 
 export default function GuestChallengeDayScreen({ navigation, route }) {
@@ -308,7 +325,8 @@ export default function GuestChallengeDayScreen({ navigation, route }) {
 
   const Task = TASKS[day.task];
   const a = answers || {};
-  const ok = canSubmit(day.task, a);
+  const need = missing(day.task, a);
+  const ok = !need;
 
   const submit = async () => {
     if (!ok || busy) return;
@@ -398,6 +416,11 @@ export default function GuestChallengeDayScreen({ navigation, route }) {
               </ILText>
               <MaterialIcons name="arrow-forward" size={16} color="#FFFFFF" style={{ marginLeft: 6 }} />
             </Pressable>
+            {need && answers ? (
+              <ILText role="bodySm" color={G.meta} align="center" style={{ marginTop: 8, fontSize: 13, lineHeight: 18 }}>
+                {need}
+              </ILText>
+            ) : null}
 
             <View
               style={{

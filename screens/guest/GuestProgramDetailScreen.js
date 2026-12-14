@@ -13,6 +13,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
+import CommunityTracks from '../../components/program/CommunityTracks';
 import { G, af } from '../../constants/guestTheme';
 import {
   FindCta,
@@ -45,7 +46,7 @@ import { CSUITE_HOME, EPISODES } from './guestData';
 
 const META = {
   mc: { title: 'Masterclass (MC)', sub: 'Start here · two live evenings' },
-  lep: { title: 'Leadership Essentials Program (LEP)', sub: 'Most chosen · 11 steps' },
+  lep: { title: 'Leadership Essentials Program (LEP)', sub: 'Most chosen · 4 weeks' },
   '100bm': { title: '100 Board Members (100BM)', sub: 'Board-ready · 6 months' },
   mbw: { title: 'Master of Business Warfare (MBW)', sub: 'By application · 1 year' },
 };
@@ -291,17 +292,8 @@ function LepBody({ onFind, onWatch, guest }) {
 
         <Band>
           <Head title="Every Thursday, your community" sub="8 to 9 PM, and it goes on after the month ends." />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 14 }}>
-            {['YUKTI', 'DISHA', 'UDAAN', 'Visibility Platform'].map((c, i) => (
-              <View
-                key={c}
-                style={{ marginRight: 8, marginBottom: 8, backgroundColor: [G.pink, '#FFFDF7', G.dark, '#C8161D'][i], borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12 }}
-              >
-                <ILText role="label" color={i > 1 ? '#FFFFFF' : G.ink} style={{ fontSize: 16, lineHeight: 20 }}>
-                  {c}
-                </ILText>
-              </View>
-            ))}
+          <View style={{ marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 6 }}>
+            <CommunityTracks />
           </View>
           <View style={{ marginTop: 10, backgroundColor: G.pink, borderRadius: 22, padding: 18, flexDirection: 'row', alignItems: 'center' }}>
             <StatNum color="#C8161D" size={44}>

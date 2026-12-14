@@ -291,6 +291,8 @@ export default function PracticeVideo({ uri, poster, trackKey = uri, onStart, on
   const insets = useSafeAreaInsets();
   useVideoLandscape(landscape);
   const frame = fit16x9(stage.width, stage.height);
+  // Sideways, the notch is on one side: keep that much clear on both, so the video stays centred.
+  const side = Math.max(insets.left, insets.right);
 
   if (!uri) return null;
 
@@ -355,20 +357,21 @@ export default function PracticeVideo({ uri, poster, trackKey = uri, onStart, on
         onRequestClose={closeLandscape}
       >
         <View style={{ flex: 1, backgroundColor: '#000' }}>
+          {/* The video uses the full height. Only the sides keep clear of the notch. The insets
+              here can still be the upright ones (notch on top, home bar below) when the modal
+              turns, and taking those off top and bottom made the full-screen video small. */}
           <View
             style={{
               flex: 1,
               alignItems: 'center',
               justifyContent: 'center',
-              paddingTop: insets.top,
-              paddingBottom: insets.bottom,
-              paddingLeft: insets.left,
-              paddingRight: insets.right,
+              paddingLeft: side,
+              paddingRight: side,
             }}
             onLayout={(e) => {
               const { width, height: measured } = e.nativeEvent.layout;
-              const nextW = Math.max(0, Math.round(width - insets.left - insets.right));
-              const nextH = Math.max(0, Math.round(measured - insets.top - insets.bottom));
+              const nextW = Math.max(0, Math.round(width - 2 * side));
+              const nextH = Math.max(0, Math.round(measured));
               setStage((prev) => (prev.width === nextW && prev.height === nextH ? prev : { width: nextW, height: nextH }));
             }}
           >
@@ -396,8 +399,8 @@ export default function PracticeVideo({ uri, poster, trackKey = uri, onStart, on
             hitSlop={10}
             style={{
               position: 'absolute',
-              top: insets.top + 8,
-              right: insets.right + 8,
+              top: 12,
+              right: side + 8,
               width: 40,
               height: 40,
               borderRadius: 20,

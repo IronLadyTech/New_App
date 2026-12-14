@@ -20,7 +20,7 @@ import { G, af } from '../../constants/guestTheme';
 
 const LOOK = {
   mc: { bg: G.cta, ink: '#FFFFFF', big: '#FFFFFF', n: '2', unit: 'evenings' },
-  lep: { bg: G.teal, ink: '#FFFFFF', big: G.pink, n: '11', unit: 'steps' },
+  lep: { bg: G.teal, ink: '#FFFFFF', big: G.pink, n: '4', unit: 'weeks' },
   '100bm': { bg: G.pink, ink: G.ink, big: G.cta, n: '6', unit: 'months' },
   mbw: { bg: G.tealMid, ink: '#FFFFFF', big: G.page, n: '1', unit: 'year' },
 };
@@ -127,11 +127,17 @@ export default function ProgrammeDeck({ slides, onOpen, style }) {
   );
 }
 
-/** Depth in the pile: 0 on top, 1 under it …; between -1 and 0 the card is being thrown aside. */
+/**
+ * Depth in the pile: 0 on top, 1 under it …; between -1 and 0 the card is being thrown aside.
+ * The last hair of the spring counts as settled: a card left at scale 0.999 for the seconds the
+ * spring takes to rest drew its words soft, and they sharpened only when it stopped.
+ */
 function depthOf(i, pos, n) {
   'worklet';
   const r = (((i - pos) % n) + n) % n;
-  return n > 1 && r > n - 1 ? r - n : r;
+  const d = n > 1 && r > n - 1 ? r - n : r;
+  const whole = Math.round(d);
+  return Math.abs(d - whole) < 0.02 ? whole : d;
 }
 
 function Poster({ s, i, n, pos, width, top, onOpen }) {
@@ -143,6 +149,10 @@ function Poster({ s, i, n, pos, width, top, onOpen }) {
 
   const card = useAnimatedStyle(() => {
     const d = depthOf(i, pos.value, n);
+    if (d === 0) {
+      // On top and still: no transform at all, so the text is drawn at its own size.
+      return { zIndex: n, opacity: 1, transform: [] };
+    }
     if (d < 0) {
       return {
         zIndex: n + 1,
@@ -166,13 +176,13 @@ function Poster({ s, i, n, pos, width, top, onOpen }) {
       ],
     };
   });
+  // The big number slides in; it is not scaled, so it stays sharp.
   const big = useAnimatedStyle(() => {
     const d = depthOf(i, pos.value, n);
+    if (d === 0) return { opacity: 1, transform: [] };
     return {
-      transform: [
-        { translateX: d < 0 ? d * -90 : interpolate(d, [0, 1], [0, 70], Extrapolation.CLAMP) },
-        { scale: d < 0 ? 1 : interpolate(d, [0, 1], [1, 0.55], Extrapolation.CLAMP) },
-      ],
+      opacity: d < 0 ? 1 : interpolate(d, [0, 1], [1, 0], Extrapolation.CLAMP),
+      transform: [{ translateX: d < 0 ? d * -90 : interpolate(d, [0, 1], [0, 70], Extrapolation.CLAMP) }],
     };
   });
 
@@ -190,96 +200,113 @@ function Poster({ s, i, n, pos, width, top, onOpen }) {
           borderRadius: 28,
           overflow: 'hidden',
           backgroundColor: look.bg,
-          padding: 22,
         },
         card,
       ]}
     >
-      {photo ? (
-        <>
-          <Image
-            source={photo}
-            style={{ position: 'absolute', top: 0, left: 0, width, height: HEIGHT }}
-            resizeMode="cover"
-          />
-          <View
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              width,
-              height: HEIGHT,
-              backgroundColor: 'rgba(10,32,40,0.6)',
-            }}
-          />
-        </>
-      ) : null}
-      {known && !photo ? (
-        <Reanimated.View style={[{ flexDirection: 'row', alignItems: 'flex-end', height: 150 }, big]}>
-          <ILText
-            role="title"
-            color={look.big}
-            maxFontSizeMultiplier={1}
-            style={[af, { fontFamily: IL_FONTS.displayBold, fontSize: 168, lineHeight: 168, letterSpacing: -10 }]}
-          >
-            {look.n}
-          </ILText>
-          <ILText
-            role="title"
-            color={look.big}
-            maxFontSizeMultiplier={1}
-            style={[
-              af,
-              { fontFamily: IL_FONTS.displayBold, fontSize: 34, lineHeight: 40, marginLeft: 16, marginBottom: 18 },
-            ]}
-          >
-            {look.unit}
-          </ILText>
-        </Reanimated.View>
-      ) : (
-        <View style={{ height: 150 }} />
-      )}
-      <ILText role="label" color={ink} numberOfLines={1} style={{ marginTop: 10, fontSize: 14 }}>
-        {s.program}
-      </ILText>
-      <ILText
-        role="title"
-        color={ink}
-        numberOfLines={2}
-        maxFontSizeMultiplier={1.1}
-        style={{ marginTop: 6, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 31 }}
-      >
-        {s.title}
-      </ILText>
-      <ILText
-        role="bodySm"
-        color={ink}
-        numberOfLines={3}
-        maxFontSizeMultiplier={1.1}
-        style={{ marginTop: 8, fontSize: 14, lineHeight: 20 }}
-      >
-        {s.body}
-      </ILText>
+      {/* The whole card opens the programme, not only the button at the bottom. */}
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        style={{
-          position: 'absolute',
-          left: 22,
-          right: 22,
-          bottom: 22,
-          minHeight: 50,
-          backgroundColor: '#FFFFFF',
-          borderRadius: 999,
-          alignItems: 'center',
-          flexDirection: 'row',
-          justifyContent: 'center',
-        }}
+        accessibilityLabel={`${s.program}. ${s.title}. ${s.cta}`}
+        style={{ flex: 1, padding: 22 }}
       >
-        <ILText role="label" color={G.ink} style={{ fontSize: 16 }}>
-          {s.cta}
+        {photo ? (
+          <>
+            <Image
+              source={photo}
+              style={{ position: 'absolute', top: 0, left: 0, width, height: HEIGHT }}
+              resizeMode="cover"
+            />
+            <View
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width,
+                height: HEIGHT,
+                backgroundColor: 'rgba(10,32,40,0.6)',
+              }}
+            />
+          </>
+        ) : null}
+        {known && !photo ? (
+          <Reanimated.View style={[{ flexDirection: 'row', alignItems: 'flex-end', height: 150 }, big]}>
+            {/* Line height above the font size and room on the right: at 168/168 with tight
+                letter-spacing the top and the right edge of a single digit (the 6) were cut. */}
+            <ILText
+              role="title"
+              color={look.big}
+              maxFontSizeMultiplier={1}
+              style={[
+                af,
+                {
+                  fontFamily: IL_FONTS.displayBold,
+                  fontSize: 140,
+                  lineHeight: 150,
+                  letterSpacing: look.n.length > 1 ? -6 : 0,
+                  paddingRight: 6,
+                },
+              ]}
+            >
+              {look.n}
+            </ILText>
+            <ILText
+              role="title"
+              color={look.big}
+              maxFontSizeMultiplier={1}
+              style={[
+                af,
+                { fontFamily: IL_FONTS.displayBold, fontSize: 34, lineHeight: 40, marginLeft: 16, marginBottom: 18 },
+              ]}
+            >
+              {look.unit}
+            </ILText>
+          </Reanimated.View>
+        ) : (
+          <View style={{ height: 150 }} />
+        )}
+        <ILText role="label" color={ink} numberOfLines={1} style={{ marginTop: 10, fontSize: 14 }}>
+          {s.program}
         </ILText>
-        <MaterialIcons name="arrow-forward" size={18} color={G.ink} style={{ marginLeft: 8 }} />
+        <ILText
+          role="title"
+          color={ink}
+          numberOfLines={2}
+          maxFontSizeMultiplier={1.1}
+          style={{ marginTop: 6, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 31 }}
+        >
+          {s.title}
+        </ILText>
+        <ILText
+          role="bodySm"
+          color={ink}
+          numberOfLines={3}
+          maxFontSizeMultiplier={1.1}
+          style={{ marginTop: 8, fontSize: 14, lineHeight: 20 }}
+        >
+          {s.body}
+        </ILText>
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 22,
+            right: 22,
+            bottom: 22,
+            minHeight: 50,
+            backgroundColor: '#FFFFFF',
+            borderRadius: 999,
+            alignItems: 'center',
+            flexDirection: 'row',
+            justifyContent: 'center',
+          }}
+        >
+          <ILText role="label" color={G.ink} style={{ fontSize: 16 }}>
+            {s.cta}
+          </ILText>
+          <MaterialIcons name="arrow-forward" size={18} color={G.ink} style={{ marginLeft: 8 }} />
+        </View>
       </Pressable>
     </Reanimated.View>
   );

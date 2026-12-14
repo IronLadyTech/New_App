@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
 import GuestHeader from '../../components/il/GuestHeader';
+import { TourTarget, useTour } from '../../components/il/Tour';
+import { guestTour } from '../../constants/tours';
 import { G } from '../../constants/guestTheme';
 import {
   FindCta,
@@ -65,6 +67,8 @@ import McRecordingsCard from '../../components/guest/McRecordingsCard';
 export default function GuestHomeScreen() {
   const insets = useSafeAreaInsets();
   const headerPad = useGlassHeaderPad();
+  // First time on this phone, a short guide shows what is where.
+  useTour({ id: 'guest', steps: guestTour() });
   const { findRegistration, goProgram, goDrill, goChallenge, goWatch, goStories, goWomen, goEngageEvents, goMediaList } = useGuestActions();
   const cmsSlides = useGuestCms(GUEST_KINDS.HOME_SLIDE, null);
   const episodes = useGuestMedia(GUEST_KINDS.PODCAST);
@@ -105,11 +109,13 @@ export default function GuestHomeScreen() {
           </View>
         </View>
 
-        <ProgrammeDeck
-          slides={slides}
-          onOpen={(s) => (s.id === 'link' ? s.url && Linking.openURL(s.url).catch(() => {}) : goProgram(s.id))}
-          style={{ marginTop: 24 }}
-        />
+        <TourTarget name="home.deck">
+          <ProgrammeDeck
+            slides={slides}
+            onOpen={(s) => (s.id === 'link' ? s.url && Linking.openURL(s.url).catch(() => {}) : goProgram(s.id))}
+            style={{ marginTop: 24 }}
+          />
+        </TourTarget>
 
         </Band>
 
@@ -134,21 +140,6 @@ export default function GuestHomeScreen() {
 
         <Band>
           <ChallengePicture onOpen={goChallenge} />
-          <View style={{ flexDirection: 'row', marginTop: 10 }}>
-            {[
-              ['3-Day Challenge', 'Starts any day'],
-              ['Weekend Challenge', 'Sat & Sun'],
-            ].map(([t, d], i) => (
-              <View key={t} style={{ flex: 1, marginLeft: i ? 10 : 0, borderRadius: 18, padding: 14, backgroundColor: '#FFFDF7' }}>
-                <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 20 }}>
-                  {t}
-                </ILText>
-                <ILText role="bodySm" color={G.body} style={{ marginTop: 2, fontSize: 14, lineHeight: 19 }}>
-                  {d}
-                </ILText>
-              </View>
-            ))}
-          </View>
         </Band>
 
         <Band look="dark">

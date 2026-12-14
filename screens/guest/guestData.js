@@ -28,7 +28,7 @@ export const PROGRAM_CARDS = [
     num: '02',
     badge: 'MOST CHOSEN',
     title: 'Leadership Essentials Program (LEP)',
-    body: 'An 11-step personal transformation sprint — from your first belief-shift to your certificate.',
+    body: 'A 4-week personal transformation sprint — from your first belief-shift to your certificate.',
     chips: ['1 month', 'Certification', 'Starts every Saturday'],
   },
   {
@@ -342,8 +342,8 @@ export const HOME_SLIDES = [
   {
     kicker: 'Most chosen',
     program: 'Leadership Essentials (LEP)',
-    title: '11 steps. One transformation.',
-    body: 'Two full days, then four weeks of practice — from identity to execution, with a certificate.',
+    title: '4 weeks. One transformation.',
+    body: 'Two full days live, then weekly practice — from identity to execution, with a certificate.',
     chips: ['1 month', 'Certificate'],
     cta: 'Explore LEP',
     id: 'lep',
