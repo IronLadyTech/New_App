@@ -16,9 +16,14 @@ import { bookMasterclass } from '../../constants/masterclassOffer';
 import { useMasterclassOffer } from '../../hooks/useMasterclassOffer';
 import { getGuestIdentity } from '../../services/appGuest';
 import { useRegistrationPayment } from '../../hooks/useRegistrationPayment';
+import { useAuth } from '../../context/AuthContext';
+import { useRegistration } from '../../services/registrations';
+import { masterclassEvenings } from '../../constants/masterclassOffer';
+import { MasterclassJoining } from '../payment/RegistrationDoneView';
 
 /** True for a guest who already holds a Masterclass seat: she is never sold it again. */
 export function useHasMasterclass() {
+  const booked = useRegistration('mc');
   const [has, setHas] = useState(false);
   useEffect(() => {
     let alive = true;
@@ -27,7 +32,41 @@ export function useHasMasterclass() {
       alive = false;
     };
   }, []);
-  return has;
+  return has || Boolean(booked);
+}
+
+/** Her booked Masterclass: both evenings, WhatsApp group, Zoom links and the receipt. */
+function BookedMasterclass({ reg, onReceipt, style }) {
+  const ev = masterclassEvenings(reg.mc);
+  return (
+    <View style={[{ backgroundColor: '#FFFDF7', borderRadius: 24, padding: 20 }, style]}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <ILText role="label" color={G.ink} style={{ fontSize: 14 }}>
+          Iron Lady Masterclass
+        </ILText>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <MaterialIcons name="verified" size={16} color="#1B7A4A" />
+          <ILText role="label" color="#1B7A4A" style={{ marginLeft: 4, fontSize: 14 }}>
+            Seat booked
+          </ILText>
+        </View>
+      </View>
+      <ILText
+        role="title"
+        color={G.ink}
+        accessibilityRole="header"
+        style={{ marginTop: 10, marginBottom: 14, fontFamily: IL_FONTS.displayBold, fontSize: 26, lineHeight: 34, letterSpacing: -0.5 }}
+      >
+        {ev ? `You’re in. See you on ${ev.first.day} ${ev.first.date} ${ev.first.month}.` : 'You’re in.'}
+      </ILText>
+      <MasterclassJoining mc={reg.mc} />
+      <Pressable onPress={onReceipt} accessibilityRole="button" style={{ marginTop: 10, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <ILText role="label" color={G.cta} style={{ fontSize: 15 }}>
+          View receipt
+        </ILText>
+      </Pressable>
+    </View>
+  );
 }
 
 function Evening({ d, n }) {
@@ -60,6 +99,8 @@ function Evening({ d, n }) {
 export default function MasterclassTicket({ from = 'home', title = 'Your turn. Two evenings, live.', notch = G.page, brief = false, style }) {
   const entered = useBlockEntered();
   const reduced = useReducedMotion();
+  const { user, isGuest } = useAuth();
+  const booked = useRegistration('mc', Boolean(user && !isGuest));
   const has = useHasMasterclass();
   const next = useMasterclassOffer();
   const pay = useRegistrationPayment();
@@ -69,6 +110,16 @@ export default function MasterclassTicket({ from = 'home', title = 'Your turn. T
     const p = interpolate(entered.value, [330, 560], [0, 1], Extrapolation.CLAMP);
     return { transform: [{ translateY: p * 7 }, { rotateZ: `${p * -1.6}deg` }] };
   });
+  if (booked) {
+    const ev = masterclassEvenings(booked.mc);
+    if (!ev || ev.over()) return null;
+    return (
+      <View style={style}>
+        <BookedMasterclass reg={booked} onReceipt={() => pay.show(booked)} />
+        {pay.overlays}
+      </View>
+    );
+  }
   if (has) return null;
 
   const dot = { position: 'absolute', top: -11, width: 22, height: 22, borderRadius: 11, backgroundColor: notch };

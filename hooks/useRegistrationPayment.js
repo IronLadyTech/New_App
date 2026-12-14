@@ -2,9 +2,10 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import RazorpayCheckoutModal from '../components/RazorpayCheckoutModal';
-import PaymentSuccessView from '../components/payment/PaymentSuccessView';
+import RegistrationDoneView from '../components/payment/RegistrationDoneView';
 import { IL_BRAND, IL_FONTS } from '../constants/ironLadyBrand';
 import { getGuestIdentity } from '../services/appGuest';
+import { saveRegistration } from '../services/registrations';
 import { refreshMyAccess } from '../services/functions';
 import {
   createRegistrationOrder,
@@ -13,20 +14,6 @@ import {
   verifyRegistrationPayment,
 } from '../services/razorpay';
 import { showAlert } from '../utils/showAlert';
-
-const TITLE = {
-  mc: 'Masterclass',
-  lep: 'Leadership Essentials Program',
-  mbw: 'Master of Business Warfare',
-  '100bm': '100 Board Members',
-};
-
-const NEXT = {
-  mc: 'Your Masterclass details will reach you on WhatsApp.',
-  lep: 'The Iron Lady team will call you to pick your batch.',
-  mbw: 'The Iron Lady team will call you about your cohort.',
-  '100bm': 'The Iron Lady team will call you about your cohort.',
-};
 
 /**
  * Registration fee through Razorpay, in the app: Masterclass ₹129, LEP ₹2,999, MBW ₹8,999,
@@ -48,8 +35,9 @@ export function useRegistrationPayment() {
       return;
     }
     setPaying(true);
+    let res;
     try {
-      await verifyRegistrationPayment({ orderId, paymentId, signature, phone: ctx.current.phone });
+      res = await verifyRegistrationPayment({ orderId, paymentId, signature, phone: ctx.current.phone });
     } catch (err) {
       setPaying(false);
       showAlert(
@@ -59,8 +47,20 @@ export function useRegistrationPayment() {
       return;
     }
     if (user && !isGuest) refreshMyAccess().catch(() => {});
+    const reg = {
+      programId: res?.programId || ctx.current.programId,
+      paymentId,
+      orderId,
+      amountPaise: Number(res?.amountPaise) || ctx.current.amount,
+      paidAt: res?.paidAt || new Date().toISOString(),
+      testMode: Boolean(res?.testMode),
+      ...(res?.mc ? { mc: res.mc } : {}),
+    };
+    await saveRegistration(reg);
     setPaying(false);
-    setDone({ programId: ctx.current.programId, amountRupees: ctx.current.amount / 100, reference: paymentId });
+    // Let the checkout window finish closing first: a second window opened while the first
+    // is still sliding away does not show on some phones.
+    setTimeout(() => setDone({ reg, fresh: true }), 450);
   };
 
   const start = async (programId) => {
@@ -88,6 +88,8 @@ export function useRegistrationPayment() {
   };
 
   const finish = () => setDone(null);
+  /** Open a saved registration again (links and receipt). */
+  const show = (reg) => reg && setDone({ reg, fresh: false });
 
   const overlays = (
     <>
@@ -107,23 +109,13 @@ export function useRegistrationPayment() {
           <Text style={styles.busyText}>One moment…</Text>
         </View>
       </Modal>
-      <Modal visible={Boolean(done)} animationType="fade" onRequestClose={finish}>
-        {done ? (
-          <PaymentSuccessView
-            amountLabel={`₹ ${Number(done.amountRupees).toLocaleString('en-IN')}`}
-            programTitle={TITLE[done.programId] || 'Iron Lady'}
-            reference={done.reference}
-            statusChip="Registered · your seat is booked"
-            nextLabel={NEXT[done.programId] || 'The Iron Lady team will be in touch.'}
-            onNext={finish}
-            onReceipt={null}
-          />
-        ) : null}
+      <Modal visible={Boolean(done)} animationType="slide" onRequestClose={finish}>
+        {done ? <RegistrationDoneView reg={done.reg} fresh={done.fresh} onClose={finish} /> : null}
       </Modal>
     </>
   );
 
-  return { start, paying, overlays };
+  return { start, show, paying, overlays };
 }
 
 const styles = StyleSheet.create({

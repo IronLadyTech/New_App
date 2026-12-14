@@ -21,7 +21,7 @@ export async function saveGuestIdentity({ phone, tier }) {
     const prevPhone = await AsyncStorage.getItem(PHONE_KEY);
     // A different number on this phone: forget the previous guest's name.
     if (nextPhone && prevPhone && prevPhone !== nextPhone) {
-      await AsyncStorage.multiRemove([NAME_KEY, 'il_guest_pass_no']);
+      await AsyncStorage.multiRemove([NAME_KEY, 'il_guest_pass_no', 'il_registrations']);
     }
     if (nextPhone) await AsyncStorage.setItem(PHONE_KEY, nextPhone);
     await AsyncStorage.setItem(TIER_KEY, tier === 'mc' ? 'mc' : 'explore');

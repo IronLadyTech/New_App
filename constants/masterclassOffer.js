@@ -49,6 +49,18 @@ const evening = (iso, start, end) => {
   return { day: DAYS[d.getUTCDay()], date: String(d.getUTCDate()), month: MONTHS[d.getUTCMonth()], time: timeRange(start, end) };
 };
 
+/** The two evenings of a batch she has booked, for her seat card. */
+export function masterclassEvenings(row) {
+  if (!row || !validDate(row.date1) || !validTime(row.start1)) return null;
+  const date2 = validDate(row.date2) ? row.date2 : row.date1;
+  return {
+    first: evening(row.date1, row.start1, validTime(row.end1) ? row.end1 : row.start1),
+    second: evening(date2, validTime(row.start2) ? row.start2 : row.start1, validTime(row.end2) ? row.end2 : row.start1),
+    /** True once the second evening has ended. */
+    over: (now = Date.now()) => now > at(date2, validTime(row.end2) ? row.end2 : '23:59'),
+  };
+}
+
 /** What is wrong with a CMS row, in words for the person typing it. Null when it is fine. */
 export function masterclassRowError(row) {
   if (!validDate(row.date1) || !validDate(row.date2)) return 'Pick both dates.';

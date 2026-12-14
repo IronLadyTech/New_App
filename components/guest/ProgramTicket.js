@@ -11,6 +11,8 @@ import { SUPPORT_CONTACTS } from '../../constants/supportContacts';
 import { registrationFee } from './ProgramPosters';
 import { useRegistrationPayment } from '../../hooks/useRegistrationPayment';
 import { useRegistrationLive } from '../../hooks/useMasterclassOffer';
+import { useAuth } from '../../context/AuthContext';
+import { useRegistration } from '../../services/registrations';
 
 const TICKETS = {
   lep: { name: 'Leadership Essentials Program', title: 'Take your place in the next batch.', facts: [['One month', 'live and online'], ['Every Saturday', 'a new batch starts']] },
@@ -28,6 +30,8 @@ export default function ProgramTicket({ id, notch = G.page, style }) {
   const who = SUPPORT_CONTACTS[0];
   const pay = useRegistrationPayment();
   const live = useRegistrationLive();
+  const { user, isGuest } = useAuth();
+  const booked = useRegistration(id, Boolean(user && !isGuest));
   const fee = registrationFee(id);
   const entered = useBlockEntered();
   const reduced = useReducedMotion();
@@ -70,7 +74,26 @@ export default function ProgramTicket({ id, notch = G.page, style }) {
                 {fee}
               </ILText>
             </View>
-            {live ? (
+            {booked ? (
+              <>
+              <View style={{ marginTop: 12, minHeight: 54, paddingHorizontal: 20, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.16)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+                <MaterialIcons name="verified" size={20} color="#FFFFFF" />
+                <ILText role="label" color="#FFFFFF" maxFontSizeMultiplier={1.15} style={{ marginLeft: 8, fontSize: 16, lineHeight: 21 }}>
+                  You’re registered
+                </ILText>
+              </View>
+              <Pressable
+                onPress={() => pay.show(booked)}
+                accessibilityRole="button"
+                style={{ marginTop: 10, minHeight: 48, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 24, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', flexDirection: 'row', alignItems: 'center' }}
+              >
+                <MaterialIcons name="receipt-long" size={18} color="#FFFFFF" />
+                <ILText role="label" color="#FFFFFF" maxFontSizeMultiplier={1.15} style={{ marginLeft: 8, fontSize: 16, lineHeight: 21 }}>
+                  View receipt
+                </ILText>
+              </Pressable>
+              </>
+            ) : live ? (
               <>
               <Pressable
                 onPress={() => pay.start(id)}
