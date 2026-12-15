@@ -25,6 +25,7 @@ import {
   resolveLepEnrolledCohortPhase,
 } from '../../utils/lepEnrolledCohortPhase';
 import WomenStage from '../../components/lep/WomenStage';
+import { LearnerMasterclassCard } from '../../components/guest/MasterclassTicket';
 import LepAlumniGate from './LepAlumniGate';
 import { RevealBlocks, RevealProvider } from '../../components/il/RevealScroll';
 import { useSharedValue } from 'react-native-reanimated';
@@ -811,6 +812,8 @@ function EnrolledHome({ cmsBatch }) {
         fallbackQuote={whisperFallback}
         subtitle="Your guide"
       />
+
+      <LearnerMasterclassCard style={{ marginTop: 14 }} />
 
       {nextSteps.tasks.length || nextSteps.total ? (
         <View style={{ marginTop: 14 }}>

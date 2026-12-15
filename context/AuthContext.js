@@ -20,6 +20,7 @@ import { devToolsEnabled } from '../utils/devToolsEnabled';
 import { useChangeProbe } from '../utils/perfHud';
 import { Timestamp } from 'firebase/firestore';
 import { resolvePhoneAccess } from '../services/functions';
+import { clearRegistrations } from '../services/registrations';
 
 /**
  * Her last profile, kept on the phone: on the next open the app shows her own screen at once
@@ -396,6 +397,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     AsyncStorage.removeItem(PROFILE_CACHE_KEY).catch(() => {});
+    clearRegistrations();
     cacheRef.current = Promise.resolve(null);
     previewRef.current = false;
     setPreview(false);
@@ -428,6 +430,16 @@ export function AuthProvider({ children }) {
     if (fromDemo) await AsyncStorage.setItem(DEMO_KEY, '1');
     else await AsyncStorage.removeItem(DEMO_KEY);
     await AsyncStorage.multiRemove([LAB_LEP_KEY, LAB_JOURNEY_KEY]);
+  }, []);
+
+  /**
+   * A guest who registered for a program: to sign-in with her number filled in. The code proves
+   * it is her, then her account opens on the program's registered screens.
+   */
+  const openProgramFromGuest = useCallback(async (phone) => {
+    if (phone) await AsyncStorage.setItem(LOGIN_PHONE_KEY, String(phone)).catch(() => {});
+    await AsyncStorage.multiRemove([GUEST_KEY, GUEST_RECHECK_KEY]).catch(() => {});
+    setGuestMode(false);
   }, []);
 
   const enterAuthFromGuest = useCallback(async () => {
@@ -556,6 +568,7 @@ export function AuthProvider({ children }) {
       enterGuest,
       enterPreview,
       enterAuthFromGuest,
+      openProgramFromGuest,
       enterLepPreview,
       enterJourneyPreview,
       enterAuthDemo,
@@ -579,6 +592,7 @@ export function AuthProvider({ children }) {
       enterGuest,
       enterPreview,
       enterAuthFromGuest,
+      openProgramFromGuest,
       enterLepPreview,
       enterJourneyPreview,
       exitToLogin,

@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import RazorpayCheckoutModal from '../components/RazorpayCheckoutModal';
-import RegistrationDoneView from '../components/payment/RegistrationDoneView';
+import RegistrationDoneView, { OPEN_PROGRAM } from '../components/payment/RegistrationDoneView';
 import { IL_BRAND, IL_FONTS } from '../constants/ironLadyBrand';
 import { getGuestIdentity } from '../services/appGuest';
 import { saveRegistration } from '../services/registrations';
@@ -22,7 +22,7 @@ import { showAlert } from '../utils/showAlert';
  * verified; a signed-in learner pays as herself. Render `overlays` once in the screen.
  */
 export function useRegistrationPayment() {
-  const { user, isGuest } = useAuth();
+  const { user, isGuest, openProgramFromGuest } = useAuth();
   const [paying, setPaying] = useState(false);
   const [checkout, setCheckout] = useState(null);
   const [done, setDone] = useState(null);
@@ -91,6 +91,15 @@ export function useRegistrationPayment() {
   /** Open a saved registration again (links and receipt). */
   const show = (reg) => reg && setDone({ reg, fresh: false });
 
+  /** A guest registered for a program: close this, then sign-in opens the program's screens. */
+  const openProgram = async () => {
+    const { phone } = await getGuestIdentity();
+    setDone(null);
+    // The window closes first; leaving the guest app under an open window can freeze iPhones.
+    setTimeout(() => openProgramFromGuest(phone), 450);
+  };
+  const guestProgram = (isGuest || !user) && Boolean(OPEN_PROGRAM[done?.reg?.programId]);
+
   const overlays = (
     <>
       <RazorpayCheckoutModal
@@ -110,7 +119,7 @@ export function useRegistrationPayment() {
         </View>
       </Modal>
       <Modal visible={Boolean(done)} animationType="slide" onRequestClose={finish}>
-        {done ? <RegistrationDoneView reg={done.reg} fresh={done.fresh} onClose={finish} /> : null}
+        {done ? <RegistrationDoneView reg={done.reg} fresh={done.fresh} onClose={finish} onOpenProgram={guestProgram ? openProgram : undefined} /> : null}
       </Modal>
     </>
   );

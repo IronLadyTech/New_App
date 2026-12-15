@@ -69,6 +69,24 @@ function BookedMasterclass({ reg, onReceipt, style }) {
   );
 }
 
+/**
+ * A program learner who also booked a Masterclass: its dates, Zoom links and WhatsApp group on
+ * her program home until the second evening is over. Nothing when she did not book one.
+ */
+export function LearnerMasterclassCard({ style }) {
+  const { user, isGuest } = useAuth();
+  const booked = useRegistration('mc', Boolean(user && !isGuest));
+  const pay = useRegistrationPayment();
+  const ev = booked ? masterclassEvenings(booked.mc) : null;
+  if (!ev || ev.over()) return null;
+  return (
+    <View style={style}>
+      <BookedMasterclass reg={booked} onReceipt={() => pay.show(booked)} />
+      {pay.overlays}
+    </View>
+  );
+}
+
 function Evening({ d, n }) {
   return (
     <View style={{ flex: 1 }}>

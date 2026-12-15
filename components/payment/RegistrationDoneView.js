@@ -19,6 +19,11 @@ export const REGISTRATION_TITLES = {
   '100bm': '100 Board Members',
 };
 
+/** Programs with their own screens in the app once she is registered. */
+export const OPEN_PROGRAM = { lep: 'Open my LEP program', mbw: 'Open my MBW program', '100bm': 'Open my 100 Board Members program' };
+
+const NEXT_OPEN = 'Your program is ready in the app. Open it with a one-time code sent to your mobile number.';
+
 const NEXT = {
   lep: 'The Iron Lady team will call you to pick your batch.',
   mbw: 'The Iron Lady team will call you about your cohort.',
@@ -176,9 +181,11 @@ export function RegistrationReceipt({ reg }) {
 /**
  * After a registration fee: she is registered, and everything she needs is here. It stays
  * until she closes it (no timer), and she can open it again from the program's ticket.
- * `fresh` marks the moment right after paying.
+ * `fresh` marks the moment right after paying. `onOpenProgram` is given for a guest who
+ * registered for a program: it takes her to sign-in, then to that program's own screens.
  */
-export default function RegistrationDoneView({ reg, fresh = false, onClose }) {
+export default function RegistrationDoneView({ reg, fresh = false, onClose, onOpenProgram }) {
+  const openLabel = onOpenProgram ? OPEN_PROGRAM[reg.programId] : null;
   const title = REGISTRATION_TITLES[reg.programId] || 'Iron Lady';
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
@@ -211,7 +218,7 @@ export default function RegistrationDoneView({ reg, fresh = false, onClose }) {
             <MasterclassJoining mc={reg.mc} />
           ) : (
             <ILText role="body" color={G.body} style={{ fontSize: 16, lineHeight: 22 }}>
-              {NEXT[reg.programId] || 'The Iron Lady team will be in touch.'}
+              {openLabel ? `${NEXT_OPEN}${reg.programId === 'lep' ? ' Then choose your batch and start your pre-work.' : ''}` : NEXT[reg.programId] || 'The Iron Lady team will be in touch.'}
             </ILText>
           )}
         </View>
@@ -221,9 +228,16 @@ export default function RegistrationDoneView({ reg, fresh = false, onClose }) {
         </View>
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingBottom: 12 }}>
-        <Pressable onPress={onClose} accessibilityRole="button" style={styles.done}>
-          <ILText role="button" color="#FFFFFF">
-            Done
+        {openLabel ? (
+          <Pressable onPress={onOpenProgram} accessibilityRole="button" style={[styles.done, { backgroundColor: G.cta }]}>
+            <ILText role="button" color="#FFFFFF">
+              {openLabel}
+            </ILText>
+          </Pressable>
+        ) : null}
+        <Pressable onPress={onClose} accessibilityRole="button" style={openLabel ? styles.later : styles.done}>
+          <ILText role="button" color={openLabel ? G.ink : '#FFFFFF'}>
+            {openLabel ? 'Later' : 'Done'}
           </ILText>
         </Pressable>
         <ILText role="bodySm" color={G.meta} align="center" style={{ marginTop: 8, fontSize: 13 }}>
@@ -244,5 +258,6 @@ const styles = StyleSheet.create({
   linkOutline: { borderWidth: 1.5, borderColor: G.dash, backgroundColor: '#FFFFFF' },
   row: { flexDirection: 'row', marginTop: 10 },
   share: { marginTop: 14, minHeight: 46, borderRadius: 23, borderWidth: 1.5, borderColor: G.dash, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  later: { marginTop: 6, minHeight: 46, alignItems: 'center', justifyContent: 'center' },
   done: { minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: G.ink },
 });

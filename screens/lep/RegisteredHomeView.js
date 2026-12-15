@@ -23,6 +23,7 @@ import WomenStage from '../../components/lep/WomenStage';
 import SpeakStack from '../../components/lep/SpeakStack';
 import { videoLength } from '../../constants/videoDurations';
 import { PREWORK_THUMBS } from '../../constants/preworkThumbs';
+import { LearnerMasterclassCard } from '../../components/guest/MasterclassTicket';
 import BrandBackdrop from '../../components/guest/BrandBackdrop';
 import { useBlockEntered } from '../../components/il/RevealScroll';
 import ILGuideWhisperLep from '../../components/il/ILGuideWhisperLep';
@@ -413,6 +414,8 @@ export default function RegisteredHomeView({
         subtitle="Your next step"
         style={{ borderRadius: 18 }}
       />
+
+      <LearnerMasterclassCard />
 
       <NextStepsCard
         countText={`${model.doneCount} of ${model.taskCount} done`}

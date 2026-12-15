@@ -12,7 +12,7 @@ import { getGuestIdentity } from './appGuest';
 const KEY = 'il_registrations';
 const listeners = new Set();
 let cache = null;
-let synced = null;
+let synced = {}; // one server read per session, for the guest and for the account
 
 async function readAll() {
   if (cache) return cache;
@@ -63,19 +63,31 @@ export function useRegistration(programId, signedIn = false) {
  * reinstall still shows her receipt and Masterclass links. `signedIn` = a learner account.
  */
 export function syncRegistrations(signedIn) {
-  if (synced) return synced;
-  synced = (async () => {
+  const who = signedIn ? 'account' : 'guest';
+  if (synced[who]) return synced[who];
+  const session = synced; // signing out replaces it: a late answer is then dropped
+  session[who] = (async () => {
     const phone = signedIn ? null : (await getGuestIdentity()).phone;
     if (!signedIn && !phone) return;
     const { data } = await httpsCallable(functions, 'getMyRegistrations')(phone ? { phone } : {});
     const server = data?.registrations || {};
-    if (!Object.keys(server).length) return;
-    const all = { ...(await readAll()), ...server };
+    if (session !== synced) return;
+    if (!signedIn && !Object.keys(server).length) return;
+    // An account shows only its own payments: another number may have been a guest here before.
+    const all = signedIn ? server : { ...(await readAll()), ...server };
     cache = all;
     listeners.forEach((fn) => fn(all));
     await AsyncStorage.setItem(KEY, JSON.stringify(all)).catch(() => {});
   })().catch(() => {
-    synced = null; // try again next time
+    session[who] = null; // try again next time
   });
-  return synced;
+  return session[who];
+}
+
+/** Signed out: the next person on this phone must not see her receipts or class links. */
+export function clearRegistrations() {
+  cache = {};
+  synced = {};
+  listeners.forEach((fn) => fn(cache));
+  return AsyncStorage.removeItem(KEY).catch(() => {});
 }

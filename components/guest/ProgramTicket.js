@@ -13,6 +13,7 @@ import { useRegistrationPayment } from '../../hooks/useRegistrationPayment';
 import { useRegistrationLive } from '../../hooks/useMasterclassOffer';
 import { useAuth } from '../../context/AuthContext';
 import { useRegistration } from '../../services/registrations';
+import { OPEN_PROGRAM } from '../payment/RegistrationDoneView';
 
 const TICKETS = {
   lep: { name: 'Leadership Essentials Program', title: 'Take your place in the next batch.', facts: [['One month', 'live and online'], ['Every Saturday', 'a new batch starts']] },
@@ -87,9 +88,9 @@ export default function ProgramTicket({ id, notch = G.page, style }) {
                 accessibilityRole="button"
                 style={{ marginTop: 10, minHeight: 48, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 24, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', flexDirection: 'row', alignItems: 'center' }}
               >
-                <MaterialIcons name="receipt-long" size={18} color="#FFFFFF" />
-                <ILText role="label" color="#FFFFFF" maxFontSizeMultiplier={1.15} style={{ marginLeft: 8, fontSize: 16, lineHeight: 21 }}>
-                  View receipt
+                <MaterialIcons name={isGuest ? 'arrow-forward' : 'receipt-long'} size={18} color="#FFFFFF" />
+                <ILText role="label" color="#FFFFFF" maxFontSizeMultiplier={1.15} style={{ marginLeft: 8, flexShrink: 1, fontSize: 16, lineHeight: 21 }}>
+                  {isGuest ? OPEN_PROGRAM[id] : 'View receipt'}
                 </ILText>
               </Pressable>
               </>
