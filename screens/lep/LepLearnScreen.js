@@ -125,7 +125,7 @@ const REG_HEAD = {
   'For you': {
     title: 'Learn',
     kicker: 'For you',
-    sub: 'Get ready for Day 1, solve a puzzle, hear from women who did it.',
+    sub: 'Get ready for Day 1, solve an office puzzle, hear from women who did it.',
   },
   Principles: {
     title: 'The 27 Principles',
@@ -347,7 +347,7 @@ const ENR_HEAD = {
   'For you': {
     kicker: 'For you',
     title: 'Learn',
-    sub: 'A puzzle, and sessions to practise with.',
+    sub: 'An office puzzle, and sessions to practise with.',
   },
   Principles: {
     kicker: 'Full access',

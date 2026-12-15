@@ -29,6 +29,8 @@ export const GUEST_KINDS = {
   CSUITE: 'csuite_talk',
   COMMUNITY: 'community_video',
   DRILL: 'practice_drill',
+  /** LEP Learn "One-minute office puzzle": one a day, in this order (utils/officePuzzles.js). */
+  OFFICE_PUZZLE: 'office_puzzle',
 };
 
 /** Where a guest home slide's button goes: a program page, or any link. */

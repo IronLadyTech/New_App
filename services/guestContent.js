@@ -21,6 +21,7 @@ import { MC_OFFER, automaticRows, masterclassRowTitle } from '../constants/maste
 import { MC_RECORDINGS } from '../constants/masterclassRecordings';
 import { HOME_SLIDES } from '../screens/guest/guestData';
 import { DAILY_QUESTIONS } from '../screens/guest/guestPractice';
+import { builtInPuzzleRows } from '../utils/officePuzzles';
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
 
@@ -102,6 +103,7 @@ export function guestDefaults(kind) {
       imageUrl: '',
     }));
   }
+  if (kind === GUEST_KINDS.OFFICE_PUZZLE) return builtInPuzzleRows().map((r, i) => ({ kind, order: i, ...r }));
   if (kind === GUEST_KINDS.DAILY_QUESTION) {
     return DAILY_QUESTIONS.map((q, i) => ({
       kind,

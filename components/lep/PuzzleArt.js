@@ -1,5 +1,5 @@
 import React from 'react';
-import Svg, { Circle, Ellipse, Line, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 const R = '#C8161D';
 const P = '#F8D6D4';
@@ -9,29 +9,78 @@ const M = '#3D8F9A';
 
 /** One small drawing per puzzle, in brand colours. */
 const ART = {
-  orange: (
+  bulb: (
     <>
-      <Circle cx={60} cy={66} r={42} fill="#F08A24" />
-      <Path d="M60 24 C62 12 74 8 86 12 C82 24 72 28 60 24z" fill={M} />
-      <Path d="M60 24 L60 108" stroke={C} strokeWidth={4} strokeDasharray="7 7" />
+      <Path d="M60 12 a34 34 0 0 1 20 61 c-5 4 -6 8 -6 13 H46 c0 -5 -1 -9 -6 -13 a34 34 0 0 1 20 -61z" fill="#F5B83D" />
+      <Path d="M52 82 V58 L60 64 L68 58 V82" stroke={C} strokeWidth={5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Rect x={46} y={90} width={28} height={8} rx={4} fill={P} />
+      <Rect x={50} y={101} width={20} height={8} rx={4} fill={R} />
     </>
   ),
-  pen: (
+  people: (
     <>
-      <Rect x={18} y={22} width={58} height={78} rx={7} fill={R} />
-      <Rect x={18} y={22} width={12} height={78} rx={5} fill="#8E0D13" />
-      <Rect x={40} y={38} width={26} height={14} rx={3} fill={C} />
-      <Path d="M92 18 L106 26 L72 92 L58 102 L60 85z" fill={P} />
-      <Path d="M60 85 L72 92 L58 102z" fill={C} />
+      <Circle cx={30} cy={48} r={13} fill={M} />
+      <Path d="M8 100 V84 a18 18 0 0 1 18 -18 h14 v34z" fill={M} />
+      <Circle cx={90} cy={48} r={13} fill={P} />
+      <Path d="M112 100 V84 a18 18 0 0 0 -18 -18 H80 v34z" fill={P} />
+      <Circle cx={60} cy={34} r={16} fill={R} />
+      <Path d="M34 106 V80 a22 22 0 0 1 22 -22 h8 a22 22 0 0 1 22 22 v26z" fill={R} />
     </>
   ),
-  march: (
+  table: (
     <>
-      <Path d="M8 102 L46 42 L66 70 L84 30 L114 102z" fill={M} />
-      <Path d="M46 42 L56 56 L46 62 L37 56z M84 30 L94 52 L84 48 L76 48z" fill={C} />
-      {[14, 32, 50, 68, 86, 104].map((x) => (
-        <Circle key={x} cx={x} cy={102} r={5} fill={R} />
+      {[[30, 24], [60, 18], [90, 24], [30, 100], [60, 106], [90, 100]].map(([x, y], i) => (
+        <Circle key={x + y} cx={x} cy={y} r={10} fill={i === 1 ? R : P} />
       ))}
+      <Rect x={10} y={40} width={100} height={44} rx={22} fill={C} />
+      <Rect x={50} y={50} width={20} height={25} rx={3} fill={M} />
+    </>
+  ),
+  bridge: (
+    <>
+      <Rect x={6} y={58} width={22} height={50} rx={3} fill={M} />
+      <Rect x={92} y={58} width={22} height={50} rx={3} fill={M} />
+      <Path d="M20 62 Q60 6 100 62" stroke={P} strokeWidth={6} fill="none" />
+      <Path d="M40 60 V41 M60 60 V35 M80 60 V41" stroke={P} strokeWidth={4} />
+      <Rect x={4} y={58} width={112} height={11} rx={4} fill={R} />
+    </>
+  ),
+  umbrella: (
+    <>
+      <Path d="M60 22 V92 a11 11 0 0 1 -22 0" stroke={P} strokeWidth={6} fill="none" strokeLinecap="round" />
+      <Path d="M10 66 a50 48 0 0 1 100 0 q-8 -9 -17 0 q-8 -9 -16 0 q-9 -9 -17 0 q-8 -9 -17 0 q-8 -9 -16 0 q-9 -9 -17 0z" fill={R} />
+      <Path d="M82 84 l-5 13 M100 80 l-5 13" stroke={M} strokeWidth={5} strokeLinecap="round" />
+    </>
+  ),
+  steps: (
+    <>
+      <Path d="M10 108 V88 H35 V68 H60 V48 H85 V28 H110 V108z" fill={M} />
+      <Path d="M14 66 L64 22" stroke={P} strokeWidth={6} strokeLinecap="round" />
+      <Path d="M46 18 H68 V40" stroke={P} strokeWidth={6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <Circle cx={97} cy={15} r={10} fill={R} />
+    </>
+  ),
+  star: (
+    <>
+      <Path d="M60 10 L75 43 L111 47 L84 71 L92 107 L60 89 L28 107 L36 71 L9 47 L45 43z" fill="#F5B83D" />
+      <Path d="M60 10 L54 38 L66 52 L54 68 L60 89" stroke={T} strokeWidth={5} fill="none" strokeLinejoin="round" />
+    </>
+  ),
+  bars: (
+    <>
+      <Path d="M22 104 V74 M46 104 V50 M70 104 V62 M94 104 V30" stroke={P} strokeWidth={15} />
+      <Circle cx={68} cy={58} r={24} fill="rgba(255,253,247,0.35)" stroke={R} strokeWidth={7} />
+      <Path d="M86 76 L106 98" stroke={R} strokeWidth={10} strokeLinecap="round" />
+    </>
+  ),
+  calendar: (
+    <>
+      <Rect x={14} y={22} width={92} height={86} rx={10} fill={C} />
+      <Path d="M14 46 V32 a10 10 0 0 1 10 -10 H96 a10 10 0 0 1 10 10 V46z" fill={R} />
+      <Path d="M38 12 V30 M82 12 V30" stroke={P} strokeWidth={7} strokeLinecap="round" />
+      <Rect x={26} y={56} width={42} height={40} rx={5} fill={R} />
+      <Rect x={74} y={56} width={21} height={18} rx={4} fill={M} />
+      <Rect x={74} y={78} width={21} height={18} rx={4} fill={P} />
     </>
   ),
   clock: (
@@ -61,15 +110,6 @@ const ART = {
       <Path d="M60 86 V106 M42 108 H78" stroke={P} strokeWidth={6} strokeLinecap="round" />
     </>
   ),
-  candle: (
-    <>
-      <Rect x={28} y={84} width={64} height={24} rx={4} fill={R} />
-      <Rect x={48} y={38} width={24} height={48} rx={4} fill={C} />
-      <Path d="M60 8 C74 24 70 36 60 36 C50 36 46 24 60 8z" fill="#F5B83D" />
-      <Circle cx={38} cy={96} r={3.5} fill={C} />
-      <Circle cx={82} cy={96} r={3.5} fill={C} />
-    </>
-  ),
   circle: (
     <>
       <Circle cx={60} cy={62} r={48} fill="none" stroke={P} strokeWidth={4} strokeDasharray="8 8" />
@@ -95,47 +135,30 @@ const ART = {
   ),
 };
 
+/** The drawings CX can pick from in the CMS. */
+export const PUZZLE_ART = [
+  { value: 'table', label: 'Meeting table' },
+  { value: 'people', label: 'Team' },
+  { value: 'talk', label: 'Conversation' },
+  { value: 'bulb', label: 'Idea' },
+  { value: 'ladder', label: 'Career ladder' },
+  { value: 'steps', label: 'Steps up' },
+  { value: 'bars', label: 'Numbers under a magnifier' },
+  { value: 'page', label: 'Slide with a mistake' },
+  { value: 'clock', label: 'Deadline clock' },
+  { value: 'calendar', label: 'Calendar' },
+  { value: 'bridge', label: 'Bridge between teams' },
+  { value: 'umbrella', label: 'Safe umbrella' },
+  { value: 'star', label: 'Cracked star' },
+  { value: 'circle', label: 'Focus circle' },
+  { value: 'rings', label: 'Target' },
+];
+
 export default function PuzzleArt({ name, size = 104 }) {
   if (!ART[name]) return null;
   return (
     <Svg width={size} height={size} viewBox="0 0 120 120">
       {ART[name]}
-    </Svg>
-  );
-}
-
-const PEBBLES_OVER = [[34, 72], [84, 66], [60, 104], [38, 50], [82, 50], [59, 82]];
-const PEBBLES_ALONE = [[36, 100], [52, 101], [68, 100], [84, 101], [44, 87], [76, 87]];
-
-/** The jar fills as she taps: rocks, then pebbles, then sand. */
-export function Jar({ layers, size = 104 }) {
-  const has = (n) => layers.includes(n);
-  const rocks = has('Rocks');
-  return (
-    <Svg width={size} height={size} viewBox="0 0 120 120">
-      {has('Sand') ? (
-        <Path
-          d={rocks ? 'M25 44 h70 v56 a9 9 0 0 1 -9 9 h-52 a9 9 0 0 1 -9 -9z' : 'M25 76 h70 v24 a9 9 0 0 1 -9 9 h-52 a9 9 0 0 1 -9 -9z'}
-          fill="#E9C583"
-        />
-      ) : null}
-      {rocks ? (
-        <>
-          <Ellipse cx={43} cy={92} rx={16} ry={14} fill={R} />
-          <Ellipse cx={76} cy={90} rx={17} ry={16} fill="#8E0D13" />
-          <Ellipse cx={58} cy={64} rx={18} ry={14} fill={R} />
-        </>
-      ) : null}
-      {has('Pebbles')
-        ? (rocks ? PEBBLES_OVER : PEBBLES_ALONE).map(([cx, cy]) => <Circle key={`${cx}-${cy}`} cx={cx} cy={cy} r={7} fill={M} />)
-        : null}
-      <Rect x={34} y={6} width={52} height={12} rx={5} fill={P} />
-      <Path
-        d="M36 18 h48 c4 8 14 10 14 24 v58 a12 12 0 0 1 -12 12 h-52 a12 12 0 0 1 -12 -12 v-58 c0 -14 10 -16 14 -24z"
-        fill="none"
-        stroke={P}
-        strokeWidth={3.5}
-      />
     </Svg>
   );
 }

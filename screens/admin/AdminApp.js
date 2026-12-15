@@ -24,7 +24,7 @@ const SECTIONS = [
   { key: 'hub', label: 'Batches', hint: 'Content · messages · Engage · live preview', Screen: BatchHubAdmin },
   { key: 'analytics', label: 'App analytics', hint: 'Who opens the app · activity · practice', Screen: AnalyticsAdmin },
   { key: 'guests', label: 'App guests', hint: 'Guests · Masterclass · follow-up', Screen: GuestsAdmin },
-  { key: 'guestContent', label: 'Guest app', hint: 'Recordings · home slides · events', Screen: GuestContentAdmin },
+  { key: 'guestContent', label: 'Guest app', hint: 'Recordings · home slides · puzzles · events', Screen: GuestContentAdmin },
   { key: 'payments', label: 'App payments', hint: 'Paid in the app · Zoho status · Razorpay check', Screen: PaymentsAdmin },
   { key: 'quizzes', label: 'Quizzes', hint: '5 Rituals · 27 Principles questions', Screen: QuizzesAdmin },
   // Program Lead tools — CX does not need these day to day.

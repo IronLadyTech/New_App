@@ -16,6 +16,8 @@ import { A, Btn, Card, Field, H, Input, Notice, Row, Select, T } from './adminUi
 import { AddBox, Pill, Segmented } from './batchHub/cmsBits';
 import AppPreview from './AppPreview';
 import { DrillForm, EMPTY_DRILL, EMPTY_VIDEO, VideoForm, builtInCount, drillError, isAddOn, videoError } from './GuestAddOnForms';
+import { OfficePuzzleForm, OfficePuzzlePreview } from './OfficePuzzleForm';
+import { EMPTY_PUZZLE, puzzleError } from '../../utils/officePuzzles';
 
 const TABS = [
   { value: GUEST_KINDS.MC_OFFER, label: 'Masterclass dates' },
@@ -26,6 +28,7 @@ const TABS = [
   { value: GUEST_KINDS.CSUITE, label: 'C-suite talks' },
   { value: GUEST_KINDS.COMMUNITY, label: 'Community videos' },
   { value: GUEST_KINDS.DRILL, label: 'Practice drills' },
+  { value: GUEST_KINDS.OFFICE_PUZZLE, label: 'Office puzzles (LEP)' },
   { value: 'events', label: 'Events' },
 ];
 
@@ -36,6 +39,7 @@ const EMPTY = {
   [GUEST_KINDS.CSUITE]: EMPTY_VIDEO,
   [GUEST_KINDS.COMMUNITY]: EMPTY_VIDEO,
   [GUEST_KINDS.DRILL]: EMPTY_DRILL,
+  [GUEST_KINDS.OFFICE_PUZZLE]: EMPTY_PUZZLE,
   [GUEST_KINDS.HOME_SLIDE]: { kicker: '', program: '', title: '', body: '', chips: '', cta: '', target: 'mc', url: '', imageUrl: '' },
   [GUEST_KINDS.DAILY_QUESTION]: { title: '', principle: '', optionA: '', optionB: '', optionC: '', optionD: '', answer: 'A', body: '' },
 };
@@ -48,6 +52,7 @@ const BUILT_IN = {
   [GUEST_KINDS.CSUITE]: 'C-suite talks',
   [GUEST_KINDS.COMMUNITY]: 'community videos',
   [GUEST_KINDS.DRILL]: 'practice drills',
+  [GUEST_KINDS.OFFICE_PUZZLE]: 'office puzzles',
 };
 
 const ADD_TITLE = {
@@ -59,6 +64,7 @@ const ADD_TITLE = {
   [GUEST_KINDS.CSUITE]: 'New C-suite talk',
   [GUEST_KINDS.COMMUNITY]: 'New community video',
   [GUEST_KINDS.DRILL]: 'New practice drill',
+  [GUEST_KINDS.OFFICE_PUZZLE]: 'New office puzzle',
 };
 
 /** The browser's own date and time pickers (the CMS is web only). */
@@ -111,13 +117,19 @@ export default function GuestContentAdmin({ canEdit }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const [savedAt, setSavedAt] = useState(0);
+  const [loadedKind, setLoadedKind] = useState(null); // whose rows are on the page
 
   const kind = tab === 'events' ? null : tab;
+  const isPuzzle = kind === GUEST_KINDS.OFFICE_PUZZLE;
   useEffect(() => {
     setMsg(null);
     if (!kind) return undefined;
     setDraft(EMPTY[kind]);
-    return subscribeToGuestItems(kind, setRows, (e) => setMsg({ tone: 'error', text: e?.message || 'Could not load.' }));
+    const show = (items) => {
+      setRows(items);
+      setLoadedKind(kind);
+    };
+    return subscribeToGuestItems(kind, show, (e) => setMsg({ tone: 'error', text: e?.message || 'Could not load.' }));
   }, [kind]);
 
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
@@ -149,6 +161,9 @@ export default function GuestContentAdmin({ canEdit }) {
       if (rows.some((r) => r.id !== draft.id && `${r.date1} ${r.start1}` === mine)) {
         return setMsg({ tone: 'error', text: 'This date is already in the list. Edit that one instead.' });
       }
+    } else if (isPuzzle) {
+      const wrong = loadedKind === kind ? puzzleError(draft) : 'The list is still loading. Try again in a moment.';
+      if (wrong) return setMsg({ tone: 'error', text: wrong });
     } else if (!draft.title.trim()) {
       return setMsg({ tone: 'error', text: kind === GUEST_KINDS.DAILY_QUESTION ? 'Write the question first.' : 'Give it a title first.' });
     }
@@ -177,16 +192,19 @@ export default function GuestContentAdmin({ canEdit }) {
     const newestFirst = isAddOn(kind) && kind !== GUEST_KINDS.DRILL;
     const order = draft.id ? draft.order : !places.length ? 0 : newestFirst ? Math.min(...places) - 1 : Math.max(...places) + 1;
     return run(async () => {
+      // Her first own puzzle joins the built-in ones instead of replacing them.
+      const firstPuzzle = isPuzzle && !draft.id && !rows.length;
+      if (firstPuzzle) await seedGuestItems(kind);
       await saveGuestItem({
         ...draft,
         kind,
-        order,
+        order: firstPuzzle ? builtIn.length : order,
         title: isDates ? masterclassRowTitle(draft) : draft.title.trim(),
         url: String(draft.url || '').trim(),
         ...(chips ? { chips } : {}),
       });
       setDraft(EMPTY[kind]);
-    }, draft.id ? 'Saved — the phone shows it now.' : 'Added — guests see it now.');
+    }, isPuzzle ? (draft.id ? 'Saved. LEP members see it within a few minutes.' : 'Added. LEP members see it when its day comes, or with “Give me another”.') : draft.id ? 'Saved — the phone shows it now.' : 'Added — guests see it now.');
   };
 
   const edit = (r) =>
@@ -208,7 +226,7 @@ export default function GuestContentAdmin({ canEdit }) {
     <ScrollView contentContainerStyle={{ padding: 24 }}>
       <H>Guest app</H>
       <T size={13} color={A.muted} style={{ marginTop: 4, marginBottom: 14, maxWidth: 640 }}>
-        What women see before they join a program. Changes show in the app straight away — no new app version needed.
+        {isPuzzle ? 'The one-minute office puzzle on the LEP Learn page, for registered and enrolled members.' : 'What women see before they join a program.'} Changes show in the app straight away — no new app version needed.
       </T>
       <Segmented options={TABS} value={tab} onChange={setTab} />
 
@@ -247,7 +265,7 @@ export default function GuestContentAdmin({ canEdit }) {
               ) : !rows.length ? (
                 <Notice tone="neutral">
                   {`The app is showing its ${builtIn.length} built-in ${BUILT_IN[kind]}.`}
-                  {canEdit ? ' Start from those to edit them, or add your own — once you add any, the app shows only yours.' : ''}
+                  {!canEdit ? '' : isPuzzle ? ' Add your own and it joins them, or copy them in to edit, hide or remove them.' : ' Start from those to edit them, or add your own — once you add any, the app shows only yours.'}
                 </Notice>
               ) : null}
               {canEdit && !rows.length && kind !== GUEST_KINDS.MC_OFFER && !isAddOn(kind) ? (
@@ -299,6 +317,8 @@ export default function GuestContentAdmin({ canEdit }) {
                         <Input value={draft.url} onChangeText={(v) => set({ url: v })} placeholder="https://…" autoCapitalize="none" />
                       </Field>
                     </>
+                  ) : isPuzzle ? (
+                    <OfficePuzzleForm draft={draft} set={set} />
                   ) : kind === GUEST_KINDS.DRILL ? (
                     <DrillForm draft={draft} set={set} />
                   ) : isAddOn(kind) ? (
@@ -424,6 +444,8 @@ export default function GuestContentAdmin({ canEdit }) {
                             ? `${r.price || MC_OFFER.price} · ${r.start1}–${r.end1}, then ${r.start2}–${r.end2} · ${r.url || MC_OFFER.url}`
                             : kind === GUEST_KINDS.DAILY_QUESTION
                               ? `${r.principle || 'Principle'} · answer ${r.answer || '?'}`
+                              : isPuzzle
+                                ? `${r.topic || ''} · ${r.type === 'order' ? 'put in order' : `best answer ${r.answer}`}`
                               : kind === GUEST_KINDS.DRILL
                                 ? `${r.minutes || 3} min · ${[1, 2, 3, 4].filter((n) => r[`step${n}`]).length} steps`
                                 : isAddOn(kind)
@@ -450,7 +472,7 @@ export default function GuestContentAdmin({ canEdit }) {
                           onPress={() =>
                             run(
                               () => saveGuestItem({ id: r.id, published: r.published === false }),
-                              r.published === false ? 'Showing it again.' : 'Hidden from guests.'
+                              r.published === false ? 'Showing it again.' : isPuzzle ? 'Hidden from LEP members.' : 'Hidden from guests.'
                             )
                           }
                         />
@@ -473,11 +495,11 @@ export default function GuestContentAdmin({ canEdit }) {
           )}
         </View>
 
-        <AppPreview
+        {isPuzzle ? <OfficePuzzlePreview draft={draft} /> : <AppPreview
           guestTier={tab === GUEST_KINDS.MC_RECORDING ? 'mc' : 'explore'}
           focus={tab === 'events' ? { to: 'engage' } : null}
           version={`${tab}|${savedAt}`}
-        />
+        />}
       </Row>
     </ScrollView>
   );

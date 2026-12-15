@@ -1,49 +1,62 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Reanimated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { MaterialIcons } from '@expo/vector-icons';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
-import PuzzleArt, { Jar } from './PuzzleArt';
+import PuzzleArt from './PuzzleArt';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
-import { PUZZLES, puzzleIndexFor } from '../../constants/leadershipPuzzles';
+import { puzzleIndexFor } from '../../constants/leadershipPuzzles';
+import { GUEST_KINDS } from '../../constants/cms';
+import { useGuestCms } from '../../hooks/useGuestCms';
+import { puzzlesFromRows } from '../../utils/officePuzzles';
 import { todayIsoIST } from '../../utils/lepDailyPractice';
 
 const KEY = 'il.puzzles.v1';
 
-/** "Rocks, then pebbles, then sand" */
+/** "Why it matters, then how you do it, then what you do" */
 const inWords = (steps) => steps.map((s, i) => (i ? s[0].toLowerCase() + s.slice(1) : s)).join(', then ');
 
 /**
- * One small puzzle a day, built on an idea from a leadership book. A wrong pick says what it
+ * One office situation a day, built on an idea from a leadership book. A wrong pick says what it
  * costs; the right one shows the trick and one thing to try today. She can go on to the next.
+ * The list comes from the CMS (Guest app > Office puzzles), or the built-in one.
  */
 export default function PuzzleOfDay({ style }) {
-  const [at, setAt] = useState(() => puzzleIndexFor(todayIsoIST()));
+  const rows = useGuestCms(GUEST_KINDS.OFFICE_PUZZLE, null);
+  const list = useMemo(() => puzzlesFromRows(rows), [rows]);
+  return <PuzzleCard list={list} style={style} />;
+}
+
+/** `preview` (CMS): shows the puzzle being written and saves nothing. */
+export function PuzzleCard({ list, preview = false, style }) {
+  // Hers from the first tap: the CMS list arriving late must not change the question under her.
+  const [current, setCurrent] = useState(null);
   const [solved, setSolved] = useState([]);
   const [tried, setTried] = useState([]); // wrong picks, or the taps of an `order` puzzle
   const [note, setNote] = useState('');
   const [open, setOpen] = useState(false);
   const reduced = useReducedMotion();
   const shake = useSharedValue(0);
-  const p = PUZZLES[at];
+  const p = current || list[puzzleIndexFor(todayIsoIST(), list.length)];
   const inOrder = p.kind === 'order';
 
   useEffect(() => {
+    if (preview) return;
     AsyncStorage.getItem(KEY)
       .then((v) => {
         const saved = JSON.parse(v || '[]');
         if (Array.isArray(saved)) setSolved((now) => [...new Set([...saved, ...now])]);
       })
       .catch(() => {});
-  }, []);
+  }, [preview]);
 
   const done = () => {
     setNote('');
     setOpen(true);
-    if (solved.includes(p.id)) return;
+    if (preview || solved.includes(p.id)) return;
     const next = [...solved, p.id];
     setSolved(next);
     AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
@@ -60,6 +73,7 @@ export default function PuzzleOfDay({ style }) {
     }
   };
   const pick = (o) => {
+    setCurrent(p);
     if (o.right) {
       done();
       return;
@@ -70,6 +84,7 @@ export default function PuzzleOfDay({ style }) {
   const stuck = inOrder && tried.some((t, i) => t !== p.order[i]);
   const put = (name) => {
     if (tried.includes(name) || stuck) return;
+    setCurrent(p);
     const next = [...tried, name];
     setTried(next);
     if (next.some((t, i) => t !== p.order[i])) wrong(p.oops);
@@ -81,30 +96,33 @@ export default function PuzzleOfDay({ style }) {
   };
   const another = () => {
     // The next one she has not solved; once all are, simply the next in line.
-    let n = (at + 1) % PUZZLES.length;
-    for (let i = 0; i < PUZZLES.length && solved.includes(PUZZLES[n].id); i += 1) n = (n + 1) % PUZZLES.length;
-    setAt(n);
+    let n = (list.findIndex((x) => x.id === p.id) + 1) % list.length;
+    for (let i = 0; i < list.length && solved.includes(list[n].id); i += 1) n = (n + 1) % list.length;
+    setCurrent(list[n]);
     clear();
     setOpen(false);
   };
   const move = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
-  const count = PUZZLES.filter((x) => solved.includes(x.id)).length;
+  const count = list.filter((x) => solved.includes(x.id)).length;
 
   return (
     <Reanimated.View style={[{ borderRadius: 28, backgroundColor: G.dark, padding: 20, overflow: 'hidden' }, style, move]}>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <View style={{ flex: 1, paddingRight: 8 }}>
           <ILText role="title" color={G.pink} accessibilityRole="header" style={{ fontFamily: IL_FONTS.displayBold, fontSize: 26, lineHeight: 33 }}>
-            One-minute puzzle
+            One-minute office puzzle
           </ILText>
           <ILText role="bodySm" color="#DCE6EA" style={{ marginTop: 4, fontSize: 14, lineHeight: 20 }}>
-            {count ? `${count} of ${PUZZLES.length} solved` : 'A trick from a leadership book'}
+            {count ? `${count} of ${list.length} solved` : 'What would you do? Ideas from leadership books'}
           </ILText>
         </View>
-        {p.art === 'jar' ? <Jar layers={open ? p.order : tried} size={96} /> : <PuzzleArt name={p.art} size={96} />}
+        <PuzzleArt name={p.art} size={96} />
       </View>
 
-      <ILText role="title" color="#FFFFFF" style={{ marginTop: 14, fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 29 }}>
+      <ILText role="label" color={G.pink} style={{ marginTop: 14, fontSize: 14, lineHeight: 19 }}>
+        {p.topic}
+      </ILText>
+      <ILText role="title" color="#FFFFFF" style={{ marginTop: 4, fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 29 }}>
         {p.ask}
       </ILText>
 
@@ -187,9 +205,11 @@ function Answer({ p, reduced, onNext }) {
             {p.today}
           </ILText>
         </View>
-        <ILText role="bodySm" color={G.body} style={{ marginTop: 12, fontSize: 13, lineHeight: 19 }}>
-          Idea from {p.book}
-        </ILText>
+        {p.book ? (
+          <ILText role="bodySm" color={G.body} style={{ marginTop: 12, fontSize: 13, lineHeight: 19 }}>
+            Idea from {p.book}
+          </ILText>
+        ) : null}
       </View>
       <Pressable
         onPress={onNext}
