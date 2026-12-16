@@ -58,6 +58,18 @@ import BrandVideoTeleprompter, {
   TELEPROMPTER_TASK_IDS,
 } from '../../components/program/BrandVideoTeleprompter';
 import BrandVideoRecordPanel, { BrandVideoAboutBox, BrandVideoSessionBox } from '../../components/program/BrandVideoRecordPanel';
+import { RESUME_BRIDGE_COPY } from '../../constants/bmPracticeBridgeCopy';
+import { BM_RESUME_SAMPLE_TASK_ID, bmSessionCopy, bmTaskGuide } from '../../constants/bmTaskFlow';
+import {
+  bmAnswers,
+  bmFormSteps,
+  bmMissing,
+  composeBmText,
+  earlierBmWork,
+  parseBmText,
+  savedBmForm,
+} from '../../utils/bmTaskForms';
+import { BmEarlierWork, BmLinkField, BmStepForm, BmVideoTask } from '../../components/program/BmTaskParts';
 import EditableTemplateForm, {
   isGenericTemplateComplete,
 } from '../../components/program/EditableTemplateForm';
@@ -73,7 +85,7 @@ import { updateUserProfile } from '../../services/firestore';
 import { saveWelcomeProfileFields } from '../../services/functions';
 import PracticeVideo from '../../components/program/PracticeVideo';
 import { getVideoPoster } from '../../constants/preworkThumbs';
-import { resolveTaskVideoUrl } from '../../utils/resolveVideoUrl';
+import { batchRecordingUrl, resolveTaskVideoUrl } from '../../utils/resolveVideoUrl';
 import { fetchPublishedCmsForTask } from '../../services/cms';
 import {
   discardUploadedFile,
@@ -134,7 +146,7 @@ import {
 const LEP_AFTER_COPY = Object.fromEntries(LEP_TASK_SCHEDULE.tasks.map((t) => [t.id, t.after]));
 
 /** Map journey UI state → LMS submitProgramTask fields. */
-function lmsFieldsForJourneyTask(task, { text, link, form, checked, uploaded }) {
+function lmsFieldsForJourneyTask(task, { text, link, form, checked, uploaded, programId }) {
   const type = task?.type;
   if (type === TASK_TYPES.WATCH_ONLY) {
     return { watchCompleted: true, watchProgress: 1 };
@@ -143,7 +155,14 @@ function lmsFieldsForJourneyTask(task, { text, link, form, checked, uploaded }) 
     return { checkedItems: checked };
   }
   if (type === TASK_TYPES.EDITABLE_TEMPLATE) {
-    return { form };
+    // The web LMS reads `templateData`, so every 100BM form is saved there as well. (ERRC here is
+    // the old handbook form: the web has no such table.)
+    if (programId !== PROGRAMS.BM100 || !task.templateId || task.templateId === TEMPLATE_IDS.ERRC) return { form };
+    const templateId = task.templateId === TEMPLATE_IDS.ERRC_GRID ? TEMPLATE_IDS.ERRC : task.templateId;
+    return {
+      form,
+      templateData: Array.isArray(form?.rows) ? { templateId, rows: form.rows } : { templateId, fields: form || {} },
+    };
   }
   if (type === TASK_TYPES.LINK || type === TASK_TYPES.RECURRING_POST) {
     return { linkValue: String(link || '').trim() };
@@ -165,6 +184,12 @@ function isMultiFileUploadTask(task) {
   );
 }
 
+const BM_RESUME_TASK_ID = 'bm100-onb-resume';
+const BM_RESUME_STEPS = [
+  'Watch the resume session above.',
+  'Open the resume sample below and use it as your format.',
+  'Draft your own resume, under 2 pages. Then tap Choose file, upload it and submit.',
+];
 const PHOTO_UPLOAD_TASK_IDS = new Set(['lep-photo-day1']);
 
 function isPhotoUploadTask(task) {
@@ -699,7 +724,17 @@ export default function CourseTaskScreen({ route, navigation }) {
   const scrollY = useRef(0);
   const topInsetRef = useRef(0);
   const [keyboardPad, setKeyboardPad] = useState(0);
-  const task = courseTask(programId, taskId);
+  const catalogTask = courseTask(programId, taskId);
+  // 100BM's ERRC table is the web LMS grid, not LEP's Week 1 handbook. A handbook she already
+  // sent from an older version of the app keeps that form, so her answers stay visible.
+  const sentHandbook = (getTaskSubmission(programId, taskId)?.form?.rows || []).some((r) => r?.task);
+  const task = useMemo(
+    () =>
+      programId === PROGRAMS.BM100 && catalogTask?.templateId === TEMPLATE_IDS.ERRC && !sentHandbook
+        ? { ...catalogTask, templateId: TEMPLATE_IDS.ERRC_GRID }
+        : catalogTask,
+    [programId, catalogTask, sentHandbook]
+  );
   const ritualsTaskLocked =
     programId === PROGRAMS.LEP &&
     taskId &&
@@ -786,6 +821,13 @@ export default function CourseTaskScreen({ route, navigation }) {
     [task, cmsLinks, taskId]
   );
 
+  // Wk3 works from the same resume sample as Resume Preparation.
+  const bmFilesTask = useMemo(() => {
+    if (programId !== PROGRAMS.BM100 || taskId !== 'bm100-wk3' || taskForFiles?.readingDocument) return taskForFiles;
+    const sample = courseTask(programId, BM_RESUME_SAMPLE_TASK_ID)?.readingDocument;
+    return sample && taskForFiles ? { ...taskForFiles, readingDocument: sample } : taskForFiles;
+  }, [programId, taskId, taskForFiles]);
+
   useEffect(() => {
     const doc = taskForFiles?.readingDocument?.url;
     if (doc && isInAppDocument(doc)) warmPdfUrl(doc);
@@ -855,11 +897,34 @@ export default function CourseTaskScreen({ route, navigation }) {
   const isCoreStoryTask = task?.templateId === 'core-brand-story';
   const isMilestoneTableTask = task?.templateId === 'delta';
   const isBrandVideoScriptTask = task?.templateId === 'brand-video-script';
-  const isBmStitchPracticeTask = isCoreStoryTask || isMilestoneTableTask || isBrandVideoScriptTask;
+  const isErrcGridTask = task?.templateId === TEMPLATE_IDS.ERRC_GRID;
+  const isBmStitchPracticeTask =
+    isCoreStoryTask || isMilestoneTableTask || isBrandVideoScriptTask || isErrcGridTask;
   // Bottom of the back bar: a field scrolled above this is hidden behind it.
   topInsetRef.current = isBmStitchPracticeTask ? insets.top : Math.max(insets.top, 8) + 56;
   /** Brand Creation Video: the Stitch record screen (title sits in the dark recording card). */
   const isBrandVideoRecordTask = TELEPROMPTER_TASK_IDS.has(taskId) && task?.type === TASK_TYPES.VIDEO_RECORD;
+  /** 100BM Resume Preparation: session box, steps, the template to look at, then her upload. */
+  const isBmResumeTask = taskId === BM_RESUME_TASK_ID && task?.type === TASK_TYPES.FILE_UPLOAD;
+  /** 100BM, Wk2 to Graduation: session box, "About this task", her earlier work, then the task. */
+  const bmGuide =
+    programId === PROGRAMS.BM100 && !isBmStitchPracticeTask && !isBmResumeTask ? bmTaskGuide(taskId) : null;
+  const bmBoxed = Boolean(bmGuide) && !isBrandVideoRecordTask;
+  const bmCopy = useMemo(() => (bmGuide && task ? bmSessionCopy(task, bmGuide) : null), [bmGuide, task]);
+  const allBmSteps = useMemo(() => (programId === PROGRAMS.BM100 ? bmFormSteps(task) : null), [programId, task]);
+  // A "Write" answer sent from an older app or the web LMS is free text: it keeps the plain box.
+  const bmFreeText =
+    task?.type === TASK_TYPES.TEXT &&
+    Boolean(allBmSteps && submission?.textValue && !parseBmText(allBmSteps, submission.textValue));
+  const bmSteps = bmFreeText ? null : allBmSteps;
+  const bmFrom = (id) => (id ? getTaskSubmission(programId, id) : null);
+  const bmEarlier = bmGuide?.earlier
+    ? earlierBmWork(courseTask(programId, bmGuide.earlier.taskId), bmFrom(bmGuide.earlier.taskId))
+    : [];
+  const bmPrefill =
+    bmSteps && bmGuide?.prefill && !submission ? bmAnswers(bmSteps, savedBmForm(bmFrom(bmGuide.prefill))) : null;
+  const bmNotesSeed = bmGuide?.notesFrom ? savedBmForm(bmFrom(bmGuide.notesFrom)) : null;
+  const bmDraftId = `bm:${taskId}:${user?.uid || 'guest'}`;
   const videoPoster = getVideoPoster({ taskId, uri: videoUri });
   // Promises and Agreements: no "What you'll have / How to complete" card — the form's own steps say it.
   const lepInside =
@@ -919,6 +984,9 @@ export default function CourseTaskScreen({ route, navigation }) {
       if (!task) return;
       const uri = await resolveTaskVideoUrl(task);
       if (mounted) setVideoUri(uri);
+      // Core Story, Milestone, Script and ERRC show this one: her batch's own recording comes first.
+      const own = await batchRecordingUrl(task);
+      if (mounted && own && own !== uri) setVideoUri(own);
     })();
     return () => {
       mounted = false;
@@ -1007,12 +1075,19 @@ export default function CourseTaskScreen({ route, navigation }) {
   useEffect(() => {
     if (!submission || !hasSubmission) return;
     if (submission.textValue) setText(submission.textValue);
+    if (bmSteps && task?.type === TASK_TYPES.TEXT && submission.textValue) {
+      setForm(parseBmText(bmSteps, submission.textValue) || {});
+      return;
+    }
     if (submission.linkValue) setLink(submission.linkValue);
     if (Array.isArray(submission.checkedItems)) setChecked(submission.checkedItems);
     // The app saves `form`; the web LMS saves `templateData.fields`. Laid over the blank form,
     // so a field an older submission lacks still shows (a bare web copy drew no rows at all).
     const td = submission.templateData;
     const savedForm =
+      // Written by both the app and the web LMS, so it is always the latest.
+      (programId === PROGRAMS.BM100 && !isErrcTask && td?.rows?.length ? { rows: td.rows } : null) ||
+      (programId === PROGRAMS.BM100 && !isErrcTask && td?.fields && typeof td.fields === 'object' ? td.fields : null) ||
       submission.form ||
       (td && typeof td.fields === 'object' ? td.fields : null) ||
       (td && typeof td === 'object' && !td.fields ? td : null);
@@ -1209,7 +1284,14 @@ export default function CourseTaskScreen({ route, navigation }) {
       const saving = submitTask(
         programId,
         task,
-        lmsFieldsForJourneyTask(task, { text, link, form: formPayload, checked, uploaded })
+        lmsFieldsForJourneyTask(task, {
+          text: bmSteps ? composeBmText(bmSteps, form) : text,
+          link,
+          form: formPayload,
+          checked,
+          uploaded,
+          programId,
+        })
       );
       // Firestore shows the write on this phone at once and keeps it until the server has it:
       // don't hold her on "Saving…" for the server's ack — on weak phones and networks that was
@@ -1295,11 +1377,13 @@ export default function CourseTaskScreen({ route, navigation }) {
   const canMarkWatched = !!videoUri && ((watchMax || 0) >= 0.9 || watchUntracked);
   const ready =
     type === TASK_TYPES.TEXT
-      ? !!text.trim()
+      ? bmSteps
+        ? bmMissing(bmSteps, form).length === 0
+        : !!text.trim()
       : type === TASK_TYPES.LINK || type === TASK_TYPES.RECURRING_POST
         ? task?.formUrl
           ? formSent
-          : !!link.trim()
+          : !!link.trim() && (!bmGuide?.links || bmGuide.links.pattern.test(link))
         : type === TASK_TYPES.CHECKLIST
           ? items.length > 0 && checked.length >= items.length
           : type === TASK_TYPES.WATCH_ONLY
@@ -1394,6 +1478,21 @@ export default function CourseTaskScreen({ route, navigation }) {
         if (missing.length) {
           Alert.alert('Almost done', `Please complete:\n\n• ${missing.join('\n• ')}`);
         }
+      } else if (bmSteps) {
+        const missing = bmMissing(bmSteps, form);
+        const shown = missing.slice(0, 6).map((m) => `• ${m}`);
+        if (missing.length > 6) shown.push(`• and ${missing.length - 6} more`);
+        showAlert('Almost done', `Still to write:\n\n${shown.join('\n')}`);
+      } else if (bmGuide?.links) {
+        showAlert('Almost done', 'Paste your LinkedIn link first. It has linkedin.com in it.');
+      } else if (bmGuide?.notes) {
+        showAlert('Almost done', 'Record your video, or upload one, before you submit.');
+      } else if (bmGuide && type === TASK_TYPES.CHECKLIST) {
+        showAlert('Almost done', 'Tick the box once you have presented.');
+      } else if (bmGuide && type === TASK_TYPES.FILE_UPLOAD) {
+        showAlert('Almost done', 'Tap Choose file and pick your resume before you submit.');
+      } else if (isErrcGridTask) {
+        showAlert('Almost done', 'Type at least one task and fill one of its boxes. Every row you have written in needs its task name.');
       } else if (type === TASK_TYPES.EDITABLE_TEMPLATE) {
         Alert.alert('Almost done', 'Please fill in every required field (marked *) before you submit.');
       }
@@ -1468,7 +1567,7 @@ export default function CourseTaskScreen({ route, navigation }) {
             paddingBottom: taskScrollBottomPad(insets, keyboardPad, LIQUID_TAB_PAD),
           }}
         >
-        {!isBmStitchPracticeTask && !isBrandVideoRecordTask ? (
+        {!isBmStitchPracticeTask && !isBrandVideoRecordTask && !isBmResumeTask && !bmBoxed ? (
           <>
             <ILText role="eyebrow" color={G.cta} style={[af, { marginTop: 8, fontSize: 10 }]}>
               {alumniPractice ? 'Alumni monthly practice' : task.kind}
@@ -1484,7 +1583,7 @@ export default function CourseTaskScreen({ route, navigation }) {
         ) : null}
         {alumniPractice ? <AlumniPracticeNote key={task.id} /> : null}
 
-        {(!(lepInside?.steps?.length) || task.formUrl) && task.description && !isBmStitchPracticeTask && !isBrandVideoRecordTask ? (
+        {(!(lepInside?.steps?.length) || task.formUrl) && task.description && !isBmStitchPracticeTask && !isBrandVideoRecordTask && !isBmResumeTask && !bmBoxed ? (
           <ILText role="body" color={G.body} style={{ marginTop: 10, fontSize: 15, lineHeight: 22 }}>
             {alumniPractice
               ? 'Use the same steps you did in LEP — update your answers for where you are now.'
@@ -1590,11 +1689,50 @@ export default function CourseTaskScreen({ route, navigation }) {
           </View>
         ) : null}
 
+        {isBmResumeTask ? (
+          <View style={{ marginTop: 8 }}>
+            <BrandVideoSessionBox
+              task={task}
+              copy={RESUME_BRIDGE_COPY}
+              hint={RESUME_BRIDGE_COPY.sessionHint}
+              trackKeyPrefix="resume-bridge"
+            />
+            <BrandVideoAboutBox
+              kicker="About this task · Resume"
+              title="Draft your resume"
+              description={RESUME_BRIDGE_COPY.about}
+              steps={BM_RESUME_STEPS}
+            />
+          </View>
+        ) : null}
+
+        {bmBoxed ? (
+          <View style={{ marginTop: 8 }}>
+            <BrandVideoSessionBox
+              key={taskId}
+              task={task}
+              copy={bmCopy}
+              hint="Watch it first, or skip it and start the task."
+              trackKeyPrefix="bm-session"
+              placeholder
+            />
+            <BrandVideoAboutBox
+              kicker={`About this task · ${bmGuide.meta}`}
+              title={bmGuide.title}
+              description={task.description}
+              steps={bmGuide.steps}
+            />
+            {bmGuide.earlier ? <BmEarlierWork key={`earlier-${taskId}`} title={bmGuide.earlier.title} groups={bmEarlier} /> : null}
+          </View>
+        ) : null}
+
         <TaskFiles
-          task={taskForFiles}
+          task={bmFilesTask}
           taskId={taskId}
           skipReadingDocument={isPromisesTask}
-          sectionTitle={taskId === 'lep-prep-nsdc' ? 'NSDC registration portal' : undefined}
+          sectionTitle={
+            taskId === 'lep-prep-nsdc' ? 'NSDC registration portal' : isBmResumeTask || bmBoxed ? 'For your reference' : undefined
+          }
           sectionHint={
             taskId === 'lep-prep-nsdc'
               ? 'One-time learner registration on the government Skill India Digital hub.'
@@ -1612,6 +1750,8 @@ export default function CourseTaskScreen({ route, navigation }) {
         type !== TASK_TYPES.WATCH_ONLY &&
         !isBmStitchPracticeTask &&
         !isBrandVideoRecordTask &&
+        !isBmResumeTask &&
+        !bmBoxed &&
         taskId !== 'lep-resume-linkedin' &&
         taskId !== 'lep-resume-template-study' ? (
           <View style={{ marginTop: 18 }}>
@@ -1646,7 +1786,20 @@ export default function CourseTaskScreen({ route, navigation }) {
           />
         ) : null}
 
-        {type === TASK_TYPES.TEXT && !showChallengeForm && !quizId && taskId !== 'lep-challenge-4' ? (
+        {bmSteps ? (
+          <BmStepForm
+            key={taskId}
+            draftId={bmDraftId}
+            steps={bmSteps}
+            form={form}
+            setForm={setForm}
+            seed={bmPrefill}
+            seedNote="We brought in what you wrote in your earlier strategy task. Change anything you like."
+            onInputFocus={scrollOnFocus}
+          />
+        ) : null}
+
+        {type === TASK_TYPES.TEXT && !bmSteps && !showChallengeForm && !quizId && taskId !== 'lep-challenge-4' ? (
           <WhiteCard style={{ marginTop: 18, borderRadius: 18, padding: 14 }}>
             <TextInput
               value={text}
@@ -1674,6 +1827,14 @@ export default function CourseTaskScreen({ route, navigation }) {
               setLink(task.formUrl);
               setFormSent(true);
             }}
+          />
+        ) : bmGuide?.links && type === TASK_TYPES.LINK ? (
+          <BmLinkField
+            label={task.linkLabel}
+            value={link}
+            onChangeText={setLink}
+            links={bmGuide.links}
+            onFocus={scrollOnFocus}
           />
         ) : type === TASK_TYPES.LINK || type === TASK_TYPES.RECURRING_POST ? (
           <WhiteCard style={{ marginTop: 18, borderRadius: 18, padding: 14 }}>
@@ -1760,7 +1921,7 @@ export default function CourseTaskScreen({ route, navigation }) {
                 <BrandVideoSessionBox
                   task={task}
                   fallbackTask={courseTask(programId, BRAND_SCRIPT_TASK_ID)}
-                  programId={programId}
+                  {...(bmCopy ? { copy: bmCopy } : null)}
                 />
                 <BrandVideoAboutBox description={task.description} />
                 <BrandVideoRecordPanel
@@ -1780,7 +1941,20 @@ export default function CourseTaskScreen({ route, navigation }) {
                 />
               </>
             ) : null}
-            {Platform.OS !== 'web' && !isBrandVideoRecordTask ? (
+            {bmBoxed ? (
+              <BmVideoTask
+                key={taskId}
+                draftId={bmDraftId}
+                task={task}
+                guide={bmGuide}
+                seed={bmNotesSeed}
+                onInputFocus={scrollOnFocus}
+                onRecord={Platform.OS !== 'web' ? () => pickFile('camera') : null}
+                onUpload={() => pickFile('library')}
+                onRecorded={Platform.OS !== 'web' ? (clip) => pickFile('camera', clip) : null}
+              />
+            ) : null}
+            {Platform.OS !== 'web' && !isBrandVideoRecordTask && !bmBoxed ? (
               <PickCard
                 icon="videocam"
                 title="Record video"
@@ -1788,7 +1962,7 @@ export default function CourseTaskScreen({ route, navigation }) {
                 onPress={() => pickFile('camera')}
               />
             ) : null}
-            {!isBrandVideoRecordTask ? (
+            {!isBrandVideoRecordTask && !bmBoxed ? (
               <PickCard
                 icon="video-library"
                 title="Choose from library"
@@ -1888,7 +2062,7 @@ export default function CourseTaskScreen({ route, navigation }) {
           </View>
         ) : null}
 
-        {type === TASK_TYPES.EDITABLE_TEMPLATE ? (
+        {type === TASK_TYPES.EDITABLE_TEMPLATE && !bmSteps ? (
           <EditableTemplateForm
             templateId={task.templateId}
             form={form}
@@ -2038,10 +2212,11 @@ export default function CourseTaskScreen({ route, navigation }) {
                   </View>
                 )
               ) : null}
-              {isBrandVideoRecordTask ? (
+              {/* Every 100BM task: move on or back without submitting first. */}
+              {programId === PROGRAMS.BM100 && !isBmStitchPracticeTask ? (
                 <TaskNavButtons prev={prev} next={next} onPrev={goPrev} onNext={goNext} marginTop={12} />
               ) : null}
-              {done && isErrcTask ? (
+              {done && isErrcTask && programId !== PROGRAMS.BM100 ? (
                 <TaskNavButtons
                   prev={prev}
                   next={next}

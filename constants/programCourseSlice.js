@@ -2,6 +2,7 @@ import { PROGRAMS, TASK_TYPES } from './programs';
 import { currentLepPhaseIdForDate } from '../utils/lepFlowGates';
 import { phaseGate } from '../utils/phaseUnlock';
 import { withLepResources } from './lepResources';
+import { lepDoc } from './lmsHost';
 import {
   mergedProgramTask,
   mergedProgramTasksForPhase,
@@ -571,6 +572,7 @@ export const COURSE_TASKS = {
       kind: "Form",
       description: "Write your three core stories below. For each one: Heading, Timeline, Villain, Entry of Heroine, Methodology / What I brought in, Outcome / Climax and Credibility.",
       week: "Prep 1",
+      youtubeUrl: "https://youtu.be/qtSBQTXtS4A",
     },
     {
       id: "bm100-wk1-1",
@@ -603,7 +605,7 @@ export const COURSE_TASKS = {
       title: "Brand Creation Video",
       type: TASK_TYPES.VIDEO_RECORD,
       kind: "Video",
-      description: "Record your Core Story on camera — 2 to 3 minutes. Imperfect is fine; you will rework it in Phase 1.",
+      description: "Record your Core Story on camera — 2 to 3 minutes. Imperfect is fine; you will rework it later.",
       week: "Prep 3",
     },
     {
@@ -613,7 +615,12 @@ export const COURSE_TASKS = {
       title: "Resume Preparation",
       type: TASK_TYPES.FILE_UPLOAD,
       kind: "Upload",
-      description: "Upload a current draft of your resume. You will rework it with your mentor in Phase 1.",
+      description: "Watch the resume session, use the resume sample, then draft your resume and upload it.",
+      readingDocument: {
+        label: "Resume Sample",
+        url: lepDoc("resume-template.pdf"),
+        allowDownload: true,
+      },
       week: "Prep 3",
     },
     {
@@ -625,6 +632,7 @@ export const COURSE_TASKS = {
       kind: "Video",
       description: "Record or upload your Imperfect Brand Video.",
       week: "Wk2",
+      youtubeUrl: "https://youtu.be/zcwTb9TyyJ8",
     },
     {
       id: "bm100-wk3",
@@ -635,6 +643,7 @@ export const COURSE_TASKS = {
       kind: "Assignment",
       description: "Upload your updated CV and ensure your LinkedIn profile is refreshed.",
       week: "Wk3",
+      youtubeUrl: "https://youtu.be/rPoZsWUOvu4",
     },
     {
       id: "bm100-wk4",
@@ -642,9 +651,11 @@ export const COURSE_TASKS = {
       order: 5,
       title: "Session 2 – Mid Level Performance excellence",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
+      templateId: "errc",
       kind: "Form",
-      description: "Complete your ERRC Table after the session — fill every block before submitting.",
+      description: "Complete your ERRC Table after the session.",
       week: "Wk4",
+      youtubeUrl: "https://youtu.be/wDzQ6kNYxyU",
     },
     {
       id: "bm100-wk5",
@@ -656,6 +667,7 @@ export const COURSE_TASKS = {
       kind: "Form",
       description: "Complete your Theme Table below — fill every block before submitting.",
       week: "Wk5",
+      youtubeUrl: "https://youtu.be/tPHG6LPC4EI",
     },
     {
       id: "bm100-wk6",
@@ -667,6 +679,7 @@ export const COURSE_TASKS = {
       description: "List your top 3 super powers (check with people around you) and top 3 capabilities you need to develop.",
       week: "Wk6",
       placeholder: "Super powers and capabilities to develop…",
+      youtubeUrl: "https://youtu.be/dzXZr1-GEG4",
     },
     {
       id: "bm100-wk7",
@@ -677,6 +690,7 @@ export const COURSE_TASKS = {
       kind: "Video",
       description: "Record your Capability Demonstration Video — read a book and speak like the author of the book.",
       week: "Wk7",
+      youtubeUrl: "https://youtu.be/B9KlncBNxy8",
     },
     {
       id: "bm100-wk8",
@@ -687,6 +701,8 @@ export const COURSE_TASKS = {
       kind: "Video",
       description: "Submit a video or voice recording about 1 learning through the Capability Development Framework.",
       week: "Wk8",
+      youtubeUrl: "https://youtu.be/zziuOCDP9_g",
+      resourceLinks: [{ label: "Super Power Visualization", url: "https://youtu.be/YY3aKdZIzc4" }],
     },
     {
       id: "bm100-wk9",
@@ -698,6 +714,8 @@ export const COURSE_TASKS = {
       kind: "Form",
       description: "Complete your pitch document below (Scenario → Threat/Opportunity → Solution → Credibility) before the session.",
       week: "Wk9",
+      youtubeUrl: "https://youtu.be/YTg3MNJwWuE",
+      resourceLinks: [{ label: "Prep meeting", url: "https://youtu.be/8Agp3HSAc7A" }],
     },
     {
       id: "bm100-wk10",
@@ -708,6 +726,7 @@ export const COURSE_TASKS = {
       kind: "Video",
       description: "Submit your pitch video from the session.",
       week: "Wk10",
+      youtubeUrl: "https://youtu.be/g_QP7lHv7Eo",
     },
     {
       id: "bm100-wk11",
@@ -718,48 +737,54 @@ export const COURSE_TASKS = {
       kind: "Video",
       description: "Record your pitch video using the framework — Scenario → Threat/Opportunity → Solution → Credibility.",
       week: "Wk11",
+      youtubeUrl: "https://youtu.be/PqF1FyR0dyU",
+    },
+    {
+      id: "bm100-politics-pre",
+      phase: "phase-2-pitch-strategy",
+      order: 13,
+      title: "Pre-Session on Less to Medium Level politics management",
+      type: TASK_TYPES.TEXT,
+      kind: "Write",
+      description: "Before the session, list the top 3 workplace-politics challenges you face.",
+      week: "Wk12",
+      placeholder: "My top 3 challenges…",
+    },
+    {
+      id: "bm100-politics-session",
+      phase: "phase-2-pitch-strategy",
+      order: 14,
+      title: "Session 5 - Less to Medium Level politics management",
+      type: TASK_TYPES.TEXT,
+      kind: "Write",
+      description: "Practise the 5 steps from the session and write how you applied them.",
+      week: "Wk13",
+      placeholder: "How I practised the 5 steps…",
     },
     {
       id: "bm100-wk12",
       phase: "phase-2-pitch-strategy",
-      order: 13,
-      title: "Pre-Session on Less to Medium Level politics management",
+      order: 15,
+      title: "Pre-session on Strategic Outlook",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       templateId: "strategy-problem",
       kind: "Form",
       description: "Complete the strategy problem statement (first 5 points) below — fill every block before submitting.",
-      week: "Wk12",
+      week: "Wk14",
+      youtubeUrl: "https://youtu.be/hOYKAg9MRp0",
+      resourceLinks: [{ label: "Prep meeting", url: "https://youtu.be/bz7-5QuFG_k" }],
     },
     {
       id: "bm100-wk13",
-      phase: "phase-2-pitch-strategy",
-      order: 14,
-      title: "Session 5 - Less to Medium Level politics management",
+      phase: "phase-3-board-ready",
+      order: 16,
+      title: "Session 6 - Strategic outlook",
       type: TASK_TYPES.EDITABLE_TEMPLATE,
       templateId: "strategy",
       kind: "Form",
       description: "Complete your full strategy document below — fill every required block before submitting.",
-      week: "Wk13",
-    },
-    {
-      id: "bm100-wk14",
-      phase: "phase-2-pitch-strategy",
-      order: 15,
-      title: "Pre-session on Strategic Outlook",
-      type: TASK_TYPES.EDITABLE_TEMPLATE,
-      kind: "Form",
-      description: "Update your strategy document below after feedback — fill every required block before submitting.",
-      week: "Wk14",
-    },
-    {
-      id: "bm100-wk16",
-      phase: "phase-3-board-ready",
-      order: 16,
-      title: "Session 6 - Strategic outlook",
-      type: TASK_TYPES.VIDEO_RECORD,
-      kind: "Video",
-      description: "Submit a video of you speaking as a CEO in a townhall.",
       week: "Wk15",
+      youtubeUrl: "https://youtu.be/4BHf8iKyxr4",
     },
     {
       id: "bm100-strategy-review",
@@ -835,6 +860,7 @@ export const COURSE_TASKS = {
       kind: "Form",
       description: "Complete your Super Power Table below — fill every block before submitting.",
       week: "Wk22",
+      youtubeUrl: "https://youtu.be/56seutToo78",
     },
     {
       id: "bm100-wk23",
@@ -1858,5 +1884,12 @@ export function prevCourseTask(programId, taskId) {
   if (!task) return null;
   const list = courseTasks(programId, task.phase);
   const i = list.findIndex((t) => t.id === taskId);
-  return i > 0 ? list[i - 1] : null;
+  if (i > 0) return list[i - 1];
+  // First task of a phase: go back to the last task of the phase before it.
+  const phases = coursePhases(programId);
+  for (let p = phases.findIndex((x) => x.id === task.phase) - 1; p >= 0; p -= 1) {
+    const earlier = courseTasks(programId, phases[p].id);
+    if (earlier.length) return earlier[earlier.length - 1];
+  }
+  return null;
 }

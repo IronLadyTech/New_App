@@ -31,6 +31,8 @@ export const GUEST_KINDS = {
   DRILL: 'practice_drill',
   /** LEP Learn "One-minute office puzzle": one a day, in this order (utils/officePuzzles.js). */
   OFFICE_PUZZLE: 'office_puzzle',
+  /** What slides on Home and what is out of the app, for C-suite talks and podcast (utils/mediaLayout.js). */
+  MEDIA_LAYOUT: 'media_layout',
 };
 
 /** Where a guest home slide's button goes: a program page, or any link. */

@@ -18,6 +18,7 @@ import { getVideoPoster } from '../../constants/preworkThumbs';
 import { getWatchMeta } from '../../constants/watchMeta';
 import { getAssetVideoUrl } from '../../utils/resolveVideoUrl';
 import { navigateWatch } from '../../utils/watchNav';
+import { useRemovedMedia } from '../../hooks/useGuestCms';
 import { CSUITE_HOME } from '../guest/guestData';
 import { PODCASTS } from '../lep/lepData';
 import { openInTab } from '../../utils/tabReturn';
@@ -49,6 +50,9 @@ export default function WatchScreen() {
     title: params.title,
     sub: params.sub,
   });
+
+  const removed = useRemovedMedia();
+  const upNext = meta.relatedKeys.filter((key) => lookupCard(key) && !removed.has(key));
 
   // "Up next": back to the top and the new video starts by itself (it changed the player at
   // the top while she was scrolled down, and waited for a tap there).
@@ -195,13 +199,13 @@ export default function WatchScreen() {
           </Pressable>
         ) : null}
 
-        {meta.relatedKeys.length ? (
+        {upNext.length ? (
           <View style={{ marginTop: 26 }}>
             <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.display, fontSize: 20 }}>
               Up next
             </ILText>
             <OneByOneRail
-              items={meta.relatedKeys.filter((key) => lookupCard(key))}
+              items={upNext}
               keyOf={(key) => key}
               inset={20}
               style={{ marginTop: 12 }}

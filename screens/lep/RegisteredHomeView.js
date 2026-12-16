@@ -31,7 +31,7 @@ import { IL_GUIDE_SURFACES } from '../../constants/ilGuide';
 import { GuideFace } from './LepBits';
 import { PODCASTS } from './lepData';
 import { GUEST_KINDS } from '../../constants/cms';
-import { useGuestMedia } from '../../hooks/useGuestCms';
+import { useHomeMedia } from '../../hooks/useGuestCms';
 import { ROLE_OPTIONS } from '../../utils/registeredHomeData';
 import { recordSessionJoin } from '../../services/activityTracking';
 import { isLoudNudge } from '../../utils/lepNudgePlan';
@@ -380,7 +380,7 @@ export default function RegisteredHomeView({
   onAllEpisodes,
   onMe,
 }) {
-  const episodes = useGuestMedia(GUEST_KINDS.PODCAST, PODCASTS);
+  const { items: episodes } = useHomeMedia(GUEST_KINDS.PODCAST, PODCASTS);
   const speaks = useMemo(() => speakCards(episodes), [episodes]);
   return (
     <View style={{ gap: 16 }}>

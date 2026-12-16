@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, Platform, View, useWindowDimensions } from 'react-native';
 import Svg, { Ellipse } from 'react-native-svg';
 import Reanimated, {
@@ -33,6 +33,26 @@ export const SEATS = {
 
 /** Her cut-out and its shape, or nothing when she has only a cover. */
 export const seatOf = (item) => SEATS[item.assetKey] || item.seat || null;
+
+/**
+ * Her cut-out and its real shape. One uploaded in the CMS can have any shape; guessing it would
+ * leave her floating above the table or the card's bottom edge.
+ */
+export function useSeat(item) {
+  const cut = item ? seatOf(item) : null;
+  const uri = cut?.[0]?.uri;
+  const [real, setReal] = useState(0);
+  useEffect(() => {
+    setReal(0);
+    if (!uri) return undefined;
+    let on = true;
+    Image.getSize(uri, (iw, ih) => on && iw && ih && setReal(iw / ih), () => {});
+    return () => {
+      on = false;
+    };
+  }, [uri]);
+  return cut && [cut[0], real || cut[1]];
+}
 
 /**
  * C-suite Speaks as one round table. She turns the table with her finger: each leader comes to
@@ -84,7 +104,7 @@ export default function TopTable({ items, onOpen, onSeat, showSeat = true, title
             {title}
           </ILText>
           <ILText role="bodySm" color="#FFFFFF" style={{ marginTop: 2, fontSize: 14, lineHeight: 20 }}>
-            {items.length} leaders at one table. Turn it.
+            {items.length > 1 ? `${items.length} leaders at one table. Turn it.` : 'A leader at the table.'}
           </ILText>
         </View>
 
@@ -112,11 +132,19 @@ export default function TopTable({ items, onOpen, onSeat, showSeat = true, title
   );
 }
 
+// The speaker's part of a C-Suite League cover: full height, from 5% to 38% of its width.
+const PORTRAIT_H = 238;
+const COVER_W = ((PORTRAIT_H + 4) * 16) / 9;
+const PORTRAIT_W = Math.round(COVER_W * 0.33);
+
 function Seat({ i, x, W, top, h, item }) {
-  const cut = item ? seatOf(item) : EMPTY_CHAIR;
-  // No cut-out of her yet (added in the CMS): her cover stands at the table as a framed picture.
+  const seat = useSeat(item);
+  const cut = item ? seat : EMPTY_CHAIR;
+  // No cut-out of her yet (added in the CMS): a framed picture stands at the table, cropped to the
+  // speaker when we know where she is on the cover, otherwise the whole cover.
   const framed = !cut;
-  const w = framed ? Math.min(W * 0.72, 250) : h * cut[1];
+  const portrait = framed && item.speakerLeft;
+  const w = portrait ? PORTRAIT_W + 12 : framed ? Math.min(W * 0.72, 250) : Math.min(h * cut[1], W * 0.86);
   const move = useAnimatedStyle(() => {
     const d = i - x.value / W;
     const a = Math.abs(d);
@@ -140,7 +168,18 @@ function Seat({ i, x, W, top, h, item }) {
       style={[{ position: 'absolute', top, left: (W - w) / 2, width: w, height: h, transformOrigin: 'center bottom' }, move]}
     >
       <Reanimated.View style={[{ flex: 1 }, shade]}>
-        {framed ? (
+        {portrait ? (
+          <View style={{ position: 'absolute', left: 0, bottom: 26, width: w, height: PORTRAIT_H + 12, borderRadius: 20, padding: 6, backgroundColor: '#FFFDF7' }}>
+            <View style={{ flex: 1, borderRadius: 14, overflow: 'hidden' }}>
+              {/* YouTube's 4:3 picture has a black band above and below the 16:9 cover */}
+              <Image
+                source={item.img}
+                style={{ position: 'absolute', width: COVER_W, height: COVER_W * 0.75, left: -COVER_W * 0.05, top: -(COVER_W * 0.75 - PORTRAIT_H) / 2 }}
+                resizeMode="cover"
+              />
+            </View>
+          </View>
+        ) : framed ? (
           <View style={{ position: 'absolute', left: 0, bottom: 44, width: w, height: (w * 9) / 16 + 12, borderRadius: 16, padding: 6, backgroundColor: '#FFFDF7' }}>
             <Image source={item.img} style={{ flex: 1, width: '100%', borderRadius: 11 }} resizeMode="cover" />
           </View>

@@ -242,10 +242,10 @@ export const STORY_TOPICS = [
   { id: 'presence', title: 'Executive presence', thought: 'I know the answer. I still stay quiet.', tone: 'teal', faces: ['425', '434', '432'] },
   { id: 'back', title: 'Career comeback', thought: 'I took a break. Is it too late?', tone: 'pink', faces: ['429', '155', '452'] },
   { id: 'politics', title: 'Office politics', thought: 'Someone else gets the credit.', tone: 'deep', faces: ['428', '2674', '450'] },
-  { id: 'both', title: 'Maximise, not balance', thought: 'Home or career. Why must I choose?', tone: 'deep', faces: ['441', '427', 'karishma'] },
+  { id: 'both', title: 'Maximise, not balance', thought: 'Home or career. Why must I choose?', tone: 'red', faces: ['441', '427', 'karishma'] },
   { id: 'brand', title: 'Personal brand & LinkedIn', thought: 'Nobody outside my team knows me.', tone: 'pink', faces: ['449', '447', '460'] },
   { id: 'start', title: 'Starting up', thought: 'I want something of my own.', tone: 'teal', faces: ['140', '126', '443'] },
-  { id: 'board', title: 'Board readiness', thought: 'I’m ready for the top table.', tone: 'red', faces: ['nidhi', 'rekha', 'paramjit'] },
+  { id: 'board', title: 'Board readiness', thought: 'I’m ready for the top table.', tone: 'deep', faces: ['nidhi', 'rekha', 'paramjit'] },
 ];
 
 // A clear result and a face first; otherwise the order they are written in above.

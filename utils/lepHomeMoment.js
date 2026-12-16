@@ -65,11 +65,12 @@ function pickSoonArmyEvent({ nextOffline, featured, todayIso }) {
   return null;
 }
 
-function pickEngageListen(todayIso) {
-  if (!PODCASTS.length) return null;
+function pickEngageListen(todayIso, removed) {
+  const list = PODCASTS.filter((p) => !removed?.has(p.assetKey));
+  if (!list.length) return null;
   const t = parseLocalIso(todayIso);
   const dayIndex = t ? Math.floor(t.getTime() / 86400000) : 0;
-  const ep = PODCASTS[dayIndex % PODCASTS.length];
+  const ep = list[dayIndex % list.length];
   return ep
     ? {
         title: ep.title,
@@ -87,11 +88,12 @@ function pickEngageListen(todayIso) {
 }
 
 /** A C-suite story, a different one each time it comes round (every third day). */
-function pickCsuiteStory(todayIso) {
-  if (!CASES_ENR.length) return null;
+function pickCsuiteStory(todayIso, removed) {
+  const list = CASES_ENR.filter((c) => !removed?.has(c.assetKey));
+  if (!list.length) return null;
   const t = parseLocalIso(todayIso);
   const dayIndex = t ? Math.floor(t.getTime() / 86400000) : 0;
-  const c = CASES_ENR[Math.floor(dayIndex / 3) % CASES_ENR.length];
+  const c = list[Math.floor(dayIndex / 3) % list.length];
   return c || null;
 }
 
@@ -119,7 +121,7 @@ function pickPrincipleMoment(todayIso, day1Iso) {
  * Priority: fresh CMS post → Army event in the next 3 days → otherwise a new card each day,
  * alternating a podcast episode and a leadership principle.
  */
-export function resolveLepHomeMoment({ todayIso, day1Iso, cmsPosts = [], nextOffline, featured, force = null, skipPrinciple = false }) {
+export function resolveLepHomeMoment({ todayIso, day1Iso, cmsPosts = [], nextOffline, featured, force = null, skipPrinciple = false, removed = null }) {
   // force: the tester preview shows one kind on demand ('cms' | 'army' | 'listen' | 'principle'),
   // using the newest post / next event even when it is outside the usual window.
   const cms =
@@ -188,7 +190,7 @@ export function resolveLepHomeMoment({ todayIso, day1Iso, cmsPosts = [], nextOff
   // Home already offers today's principle as her practice: a podcast takes its turn.
   const turn = force === 'listen' ? 0 : force === 'principle' ? 1 : force === 'csuite' ? 2 : skipPrinciple && day === 1 ? 0 : day;
   if (turn === 2) {
-    const c = pickCsuiteStory(todayIso);
+    const c = pickCsuiteStory(todayIso, removed);
     if (c) {
       return {
         kind: 'csuite',
@@ -208,7 +210,7 @@ export function resolveLepHomeMoment({ todayIso, day1Iso, cmsPosts = [], nextOff
       };
     }
   }
-  const listen = turn === 0 ? pickEngageListen(todayIso) : null;
+  const listen = turn === 0 ? pickEngageListen(todayIso, removed) : null;
   if (listen) {
     return {
       kind: 'listen',

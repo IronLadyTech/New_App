@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import { GUEST_KINDS } from '../constants/cms';
 import { fetchGuestItems } from '../services/guestContent';
 import { withBuiltIn } from '../utils/guestMedia';
+import { homeItems, layoutFor } from '../utils/mediaLayout';
 
 const cache = {};
 const asking = {};
@@ -50,5 +52,19 @@ export function useGuestCms(kind, fallback) {
 /** Built-in episodes, talks, videos or drills, plus the ones CX added. `base`: another built-in list. */
 export function useGuestMedia(kind, base) {
   const rows = useGuestCms(kind, null);
-  return useMemo(() => withBuiltIn(kind, rows, base), [kind, rows, base]);
+  const layouts = useGuestCms(GUEST_KINDS.MEDIA_LAYOUT, null);
+  return useMemo(() => withBuiltIn(kind, rows, base, layoutFor(layouts, kind)), [kind, rows, base, layouts]);
+}
+
+/** The ones staff chose for the sliders (Home, Engage), and how many "See all" has. */
+export function useHomeMedia(kind, base) {
+  const all = useGuestMedia(kind, base);
+  const layouts = useGuestCms(GUEST_KINDS.MEDIA_LAYOUT, null);
+  return useMemo(() => ({ items: homeItems(all, layoutFor(layouts, kind)), total: all.length }), [all, layouts, kind]);
+}
+
+/** Ids of the talks and episodes staff took out of the app, for cards that pick one by themselves. */
+export function useRemovedMedia() {
+  const layouts = useGuestCms(GUEST_KINDS.MEDIA_LAYOUT, null);
+  return useMemo(() => new Set((layouts || []).flatMap((r) => r.hidden || [])), [layouts]);
 }

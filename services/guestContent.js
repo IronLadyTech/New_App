@@ -61,6 +61,33 @@ export async function saveGuestItem(item) {
   return created.id;
 }
 
+export const newGuestItemId = () => doc(collection(db, CMS.GUEST)).id;
+
+/**
+ * What slides on Home and what is out of the app, for one list. A talk that is added, hidden or
+ * shown again at the same time (`row`, with its id) is saved together with it, or neither is.
+ */
+export async function saveMediaLayout(forKind, { home, hidden }, row) {
+  const batch = writeBatch(db);
+  if (row) {
+    const { id, isNew, ...data } = row;
+    batch.set(
+      doc(db, CMS.GUEST, id),
+      { ...data, ...stamp(), ...(isNew ? { published: true, createdAt: serverTimestamp() } : {}) },
+      { merge: true }
+    );
+  }
+  batch.set(doc(db, CMS.GUEST, `${GUEST_KINDS.MEDIA_LAYOUT}_${forKind}`), {
+    kind: GUEST_KINDS.MEDIA_LAYOUT,
+    for: forKind,
+    home,
+    hidden,
+    published: true,
+    ...stamp(),
+  });
+  await batch.commit();
+}
+
 export function removeGuestItem(id) {
   return deleteDoc(doc(db, CMS.GUEST, id));
 }

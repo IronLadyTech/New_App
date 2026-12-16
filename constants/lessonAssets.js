@@ -120,6 +120,8 @@ export const TASK_VIDEOS = {
   'mbw-csuite': YT('-40JR-TkMBU'),
   'mbw-errc': ERRC_M3U8,
   'mbw-resume': `${S3}/Resume+Video/output/Using+Resume+template+and+Resume+samples+_+Iron+Lady+Jobseekers.m3u8`,
+  // Using Resume template and Resume samples: the LEP session, for the same template.
+  'bm100-onb-resume': LEP_RESUME_RAJESH_YT,
   'mbw-live-session': YT('t_9Ni7M_VaM'),
   'mbw-drama-huddle': YT('1QDGDBUiLZ0'),
   'mbw-lep': RITUALS_M3U8,

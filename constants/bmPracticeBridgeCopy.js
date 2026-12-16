@@ -46,6 +46,37 @@ export const BRAND_VIDEO_BRIDGE_COPY = {
   connectedMeta: '4 parts · ~15 min',
 };
 
+/** Session 2: the ERRC table (bm100-wk4). */
+export const ERRC_BRIDGE_COPY = {
+  sessionKicker: '100 Board Members · Session 2',
+  practiceKicker: '100 Board Members · Session 2 · Wk4',
+  practiceTitle: 'Mid Level Performance Excellence',
+  sessionRecordingTitle: 'Session 2 Recording',
+  sessionHint: 'Watch the session recording first, or skip the video and fill your ERRC table right away.',
+  step1Title: 'Watch Session 2 (Optional)',
+  step1Body: 'See how to use Eliminate, Reduce, Raise and Create on your daily tasks.',
+  step2Title: 'Complete Your ERRC Table',
+  step2Body: 'Type your own daily tasks, write what you will eliminate, reduce, raise and create for each, then submit.',
+  connectedKicker: 'Connected Task · Form · Wk4',
+  connectedName: 'ERRC Table',
+  connectedMeta: 'Your own daily tasks · 4 boxes each',
+};
+
+/** Resume Preparation: the session screen opened from its recording box. */
+export const RESUME_BRIDGE_COPY = {
+  sessionKicker: '100 Board Members · Resume Preparation',
+  sessionRecordingTitle: 'Resume Session',
+  about: 'Watch the resume session, use the resume sample, then draft your resume.',
+  sessionHint: 'Watch how to use the resume sample, then draft your own resume.',
+  step1Title: 'Watch the Resume Session (Optional)',
+  step1Body: 'See how to use the resume sample to write about your work.',
+  step2Title: 'Draft and Upload Your Resume',
+  step2Body: 'Draft your resume with the sample beside you, then upload it as PDF or Word.',
+  connectedKicker: 'Connected Task · Upload · Prep 3',
+  connectedName: 'Resume Preparation',
+  connectedMeta: 'PDF or Word · up to 15 MB',
+};
+
 /** Brand Creation Video: the session screen opened from its recording box. */
 export const BRAND_VIDEO_RECORD_BRIDGE_COPY = {
   sessionKicker: '100 Board Members · Brand Creation Video',

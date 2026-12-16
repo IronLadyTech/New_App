@@ -66,14 +66,23 @@ export function teleprompterParts(scriptFields = {}, coreStoryFields = {}) {
  * Record / Choose from library buttons. Recording opens the phone's camera, so she reads it
  * through here first (the in-app camera with the script over it needs a new app build).
  */
-export default function BrandVideoTeleprompter({ programId, getTaskSubmission, onOpenScriptTask }) {
+export default function BrandVideoTeleprompter({
+  programId,
+  getTaskSubmission,
+  onOpenScriptTask,
+  // Other 100BM videos scroll her speaking notes instead of the brand video script.
+  parts: givenParts = null,
+  title = 'Teleprompter script',
+  help = 'Read it aloud once or twice here. Then record with the camera, or upload a video you have already made. Download keeps a copy in WhatsApp, Notes or Drive to read from while you record.',
+}) {
   const parts = useMemo(
     () =>
+      givenParts ||
       teleprompterParts(
         savedFields(getTaskSubmission?.(programId, BRAND_SCRIPT_TASK_ID)),
         savedFields(getTaskSubmission?.(programId, CORE_STORY_TASK_ID))
       ),
-    [getTaskSubmission, programId]
+    [givenParts, getTaskSubmission, programId]
   );
 
   const ref = useAnimatedRef();
@@ -153,8 +162,9 @@ export default function BrandVideoTeleprompter({ programId, getTaskSubmission, o
     <View style={{ marginTop: 8, marginBottom: 14, borderRadius: 18, borderWidth: 1, borderColor: G.line, backgroundColor: G.white, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14 }}>
         <ILText role="title" color={G.ink} style={{ flex: 1, fontFamily: IL_FONTS.display, fontSize: 19 }}>
-          Teleprompter script
+          {title}
         </ILText>
+        {givenParts ? null : (
         <Pressable
           onPress={() => shareBrandScript(parts)}
           accessibilityRole="button"
@@ -167,6 +177,7 @@ export default function BrandVideoTeleprompter({ programId, getTaskSubmission, o
             Download
           </ILText>
         </Pressable>
+        )}
         <Pressable onPress={restart} accessibilityRole="button" accessibilityLabel="Back to the start" hitSlop={8} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <MaterialIcons name="replay" size={20} color={G.meta} />
         </Pressable>
@@ -229,7 +240,7 @@ export default function BrandVideoTeleprompter({ programId, getTaskSubmission, o
       </View>
 
       <ILText role="bodySm" color={G.meta} style={{ fontSize: 13, lineHeight: 18, paddingHorizontal: 16, paddingBottom: 14, backgroundColor: '#FAF9F2' }}>
-        Read it aloud once or twice here. Then record with the camera, or upload a video you have already made. Download keeps a copy in WhatsApp, Notes or Drive to read from while you record.
+        {help}
       </ILText>
     </View>
   );

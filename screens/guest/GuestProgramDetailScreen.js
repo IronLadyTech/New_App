@@ -28,6 +28,7 @@ import { Band, RevealBlocks, RevealProvider } from '../../components/il/RevealSc
 import { DayPath } from '../../components/guest/HomeMotion';
 import { BoardTable, ClimbSteps, EveningSky, MonthPage } from '../../components/guest/ProgramHeroes';
 import ProgramTicket from '../../components/guest/ProgramTicket';
+import RegisterBar, { TicketSpot } from '../../components/guest/RegisterBar';
 import ChessBoard, { ChessSet, KnightPath } from '../../components/guest/ChessBoard';
 import SuvarnaQuote from '../../components/guest/SuvarnaQuote';
 import PrincipleWall from '../../components/guest/PrincipleWall';
@@ -42,7 +43,9 @@ import { useLepNav } from '../lep/useLepNav';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import MasterclassTicket from '../../components/guest/MasterclassTicket';
 import { ForYou, HowItRuns, HowYouGetIn, InTheirWords, Inside, TwoEvenings, YouLeaveWith } from '../../components/guest/ProgramFacts';
-import { CSUITE_HOME, EPISODES } from './guestData';
+import { EPISODES } from './guestData';
+import { GUEST_KINDS } from '../../constants/cms';
+import { useGuestMedia, useHomeMedia } from '../../hooks/useGuestCms';
 
 const META = {
   mc: { title: 'Masterclass (MC)', sub: 'Start here · two live evenings' },
@@ -60,7 +63,9 @@ export default function GuestProgramDetailScreen({ navigation, route }) {
   // Each program opens its own payment (the 100BM page used to open the LEP one).
   const onFind = member ? () => lepNav.goEnrollIn(id === 'mc' ? 'lep' : id) : findRegistration;
   // Enrolled learners open this page too: the guest-only screens are not in their app.
-  const guest = member ? null : { goStories, goWomen, goDrill, goProgram };
+  // `ticketUp`: she has scrolled to the ticket that ends the page, so the register bar can leave.
+  const ticketUp = useSharedValue(false);
+  const guest = member ? null : { goStories, goWomen, goDrill, goProgram, ticketUp };
   const meta = META[id] || META.mc;
 
   const pad = useBackBarPad();
@@ -99,6 +104,7 @@ export default function GuestProgramDetailScreen({ navigation, route }) {
       <FloatingBar past={past}>
         <GuestBackBar title={meta.title} sub={meta.sub} onBack={() => navigation.goBack()} />
       </FloatingBar>
+      {guest ? <RegisterBar id={META[id] ? id : 'mc'} up={ticketUp} /> : null}
     </Page>
   );
 }
@@ -198,7 +204,9 @@ function McBody({ onFind, member, onWatch, guest }) {
         {member ? (
           <RedCta label="See Masterclass dates" onPress={onFind} />
         ) : (
-          <MasterclassTicket from="masterclass" />
+          <TicketSpot up={guest?.ticketUp}>
+            <MasterclassTicket from="masterclass" />
+          </TicketSpot>
         )}
 
         <StatRow
@@ -231,8 +239,14 @@ const LEP_PATH = [
   { n: 5, t: 'Certified', d: 'Your LEP certificate, and the Iron Lady alumni' },
 ];
 
+/** The page's own episode, or the newest one when staff took it out of the app. */
+function useEpisode(i) {
+  const all = useGuestMedia(GUEST_KINDS.PODCAST);
+  return all.find((e) => e.assetKey === EPISODES[i].assetKey) || all[0];
+}
+
 function LepBody({ onFind, onWatch, guest }) {
-  const mohini = EPISODES[3];
+  const mohini = useEpisode(3);
   return (
     <View>
       <HeroTop color={G.tealMid}>
@@ -311,7 +325,9 @@ function LepBody({ onFind, onWatch, guest }) {
 
         {guest ? (
           <Band>
-            <ProgramTicket id="lep" />
+            <TicketSpot up={guest.ticketUp}>
+              <ProgramTicket id="lep" />
+            </TicketSpot>
           </Band>
         ) : null}
 
@@ -330,7 +346,7 @@ function LepBody({ onFind, onWatch, guest }) {
 }
 
 function BmBody({ onFind, member, onWatch, guest, onWoman }) {
-  const lakshmi = EPISODES[4];
+  const lakshmi = useEpisode(4);
   return (
     <View>
       <HeroTop color={G.dark}>
@@ -495,7 +511,9 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
 
         {guest ? (
           <Band>
-            <ProgramTicket id="100bm" />
+            <TicketSpot up={guest.ticketUp}>
+              <ProgramTicket id="100bm" />
+            </TicketSpot>
           </Band>
         ) : null}
 
@@ -663,6 +681,8 @@ function ChampionCard({ name, role, about, photo, onWatch, time }) {
 }
 
 function MbwBody({ onFind, onWatch, guest }) {
+  const { items: talks } = useHomeMedia(GUEST_KINDS.CSUITE); // the leaders staff chose for the table
+  const simon = useEpisode(0);
   const [quarter, setQuarter] = useState(0);
   return (
     <View>
@@ -711,7 +731,7 @@ function MbwBody({ onFind, onWatch, guest }) {
         </Band>
 
         <Band>
-          <TopTable items={CSUITE_HOME} onOpen={(c) => onWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })} showSeat={false} />
+          <TopTable items={talks} onOpen={(c) => onWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })} showSeat={false} />
         </Band>
 
         <Band>
@@ -744,12 +764,14 @@ function MbwBody({ onFind, onWatch, guest }) {
         </Band>
 
         <Band>
-          <PodcastRow episode={EPISODES[0]} onPlay={onWatch} />
+          <PodcastRow episode={simon} onPlay={onWatch} />
         </Band>
 
         {guest ? (
           <Band>
-            <ProgramTicket id="mbw" />
+            <TicketSpot up={guest.ticketUp}>
+              <ProgramTicket id="mbw" />
+            </TicketSpot>
           </Band>
         ) : null}
 

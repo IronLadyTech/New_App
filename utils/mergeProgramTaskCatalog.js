@@ -1,7 +1,8 @@
 /** Tasks removed from the product but may still exist in Firestore catalogs. */
 // lep-resume-prepare: merged into lep-resume-template-study (one resume upload; see
 // MERGED_TASK_IDS in services/programs.js for her earlier upload).
-const RETIRED_TASK_IDS = new Set(['lep-photo-nsdc', 'lep-resume-prepare']);
+// bm100-wk14, bm100-wk16: dropped from the 100BM weekly sheet (the web LMS retired them too).
+const RETIRED_TASK_IDS = new Set(['lep-photo-nsdc', 'lep-resume-prepare', 'bm100-wk14', 'bm100-wk16']);
 
 /**
  * A built-in form task (it has a templateId, e.g. Promises and Agreements) keeps its form

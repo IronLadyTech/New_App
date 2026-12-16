@@ -2,7 +2,6 @@ import { COVER } from '../lep/lepData';
 import { videoLength } from '../../constants/videoDurations';
 import { COMMUNITY_ASSET_KEYS, CSUITE_ASSET_KEYS, PODCAST_ASSET_KEYS } from '../../constants/lessonAssets';
 
-export const HERO = require('../../assets/il/suvarna-hero.jpg');
 export const FACE = require('../../assets/il/suvarna-face.jpg');
 export const MC_COVER = require('../../assets/il/mc-evenings.jpg');
 

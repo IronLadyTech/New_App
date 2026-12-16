@@ -18,7 +18,7 @@ import { LepHeader, Page, SoftChip } from './LepBits';
 import { SeeAll } from '../guest/GuestBits';
 import { useLepNav } from './useLepNav';
 import { GUEST_KINDS } from '../../constants/cms';
-import { useGuestMedia } from '../../hooks/useGuestCms';
+import { useHomeMedia } from '../../hooks/useGuestCms';
 import { CIRCLES_LOCKED } from './lepData';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import ILGuideWhisperLep from '../../components/il/ILGuideWhisperLep';
@@ -76,27 +76,27 @@ function Heading({ title, sub }) {
 }
 
 function CsuiteVideos({ nav }) {
-  const talks = useGuestMedia(GUEST_KINDS.CSUITE);
+  const talks = useHomeMedia(GUEST_KINDS.CSUITE);
   return (
     <View style={{ marginTop: 36 }}>
       <TopTable
         title="Executive stories"
-        items={talks}
+        items={talks.items}
         showSeat={false}
         onOpen={(c) => nav.goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
       />
-      <SeeAll label={`See all ${talks.length} C-suite talks`} onPress={() => nav.goEngageMediaList('csuite')} />
+      <SeeAll label={`See all ${talks.total} C-suite talks`} onPress={() => nav.goEngageMediaList('csuite')} />
     </View>
   );
 }
 
 function PodcastLibrary({ nav }) {
-  const episodes = useGuestMedia(GUEST_KINDS.PODCAST);
+  const episodes = useHomeMedia(GUEST_KINDS.PODCAST);
   return (
     <View style={{ marginTop: 36 }}>
       <Heading title="Iron Lady Speaks" sub="Our podcast, on a shelf. Tap a name to open it." />
-      <EpisodeShelf items={episodes} onOpen={(e) => nav.goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })} style={{ marginTop: 14 }} />
-      <SeeAll label={`See all ${episodes.length} episodes`} onPress={() => nav.goEngageMediaList('podcast')} />
+      <EpisodeShelf items={episodes.items} onOpen={(e) => nav.goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })} style={{ marginTop: 14 }} />
+      <SeeAll label={`See all ${episodes.total} episodes`} onPress={() => nav.goEngageMediaList('podcast')} />
     </View>
   );
 }

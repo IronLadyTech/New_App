@@ -19,7 +19,7 @@ import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import { DailyQuestionCard, KnowYourWorthCard } from './GuestPracticeCards';
 import { useGuestActions } from './useGuestActions';
 import TopicThoughts from '../../components/guest/TopicThoughts';
-import ChallengePicture from '../../components/guest/ChallengePicture';
+import ChallengeCard from '../../components/guest/ChallengeCard';
 import MustTry from '../../components/guest/MustTry';
 import MasterclassTicket from '../../components/guest/MasterclassTicket';
 import StoryDeck from '../../components/guest/StoryDeck';
@@ -41,7 +41,7 @@ import {
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import * as Linking from 'expo-linking';
 import { GUEST_KINDS } from '../../constants/cms';
-import { useGuestCms, useGuestMedia } from '../../hooks/useGuestCms';
+import { useGuestCms, useGuestMedia, useHomeMedia } from '../../hooks/useGuestCms';
 
 /** A CMS home slide (CMS → Guest app → Home slides) in the shape the pager draws. */
 function slideFromCms(row) {
@@ -71,8 +71,8 @@ export default function GuestHomeScreen() {
   useTour({ id: 'guest', steps: guestTour() });
   const { findRegistration, goProgram, goDrill, goChallenge, goWatch, goStories, goWomen, goEngageEvents, goMediaList } = useGuestActions();
   const cmsSlides = useGuestCms(GUEST_KINDS.HOME_SLIDE, null);
-  const episodes = useGuestMedia(GUEST_KINDS.PODCAST);
-  const talks = useGuestMedia(GUEST_KINDS.CSUITE);
+  const episodes = useHomeMedia(GUEST_KINDS.PODCAST);
+  const talks = useHomeMedia(GUEST_KINDS.CSUITE);
   const films = useGuestMedia(GUEST_KINDS.COMMUNITY);
   const drills = useGuestMedia(GUEST_KINDS.DRILL);
   const slides = cmsSlides ? cmsSlides.map(slideFromCms) : HOME_SLIDES;
@@ -157,7 +157,7 @@ export default function GuestHomeScreen() {
         </Band>
 
         <Band>
-          <SectionHead title="Explore by topic" sub="Which one have you said to yourself? Tap it and meet women who felt the same." />
+          <SectionHead title="Explore by topic" sub="Have you said this to yourself?" />
           <TopicThoughts onOpen={(t) => goStories(t)} onAll={() => goWomen('all')} style={{ marginTop: 14 }} />
         </Band>
 
@@ -171,7 +171,7 @@ export default function GuestHomeScreen() {
         </Band>
 
         <Band>
-          <ChallengePicture onOpen={goChallenge} />
+          <ChallengeCard onOpen={goChallenge} />
         </Band>
 
         <Band look="dark">
@@ -182,20 +182,21 @@ export default function GuestHomeScreen() {
 
         <Band>
           <TopTable
-            items={talks}
+            items={talks.items}
             onOpen={(c) => goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
             onSeat={() => goProgram('mc')}
           />
+          <SeeAll label={`See all ${talks.total} talks`} onPress={() => goMediaList('csuite')} />
         </Band>
 
         <Band>
           <SectionHead title="Iron Lady Speaks" sub="Our podcast. Turn the dial and stop at the one you need." />
           <TuneIn
-            items={episodes}
+            items={episodes.items}
             onOpen={(e) => goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })}
             style={{ marginTop: 16 }}
           />
-          <SeeAll label={`See all ${episodes.length} episodes`} onPress={() => goMediaList('podcast')} />
+          <SeeAll label={`See all ${episodes.total} episodes`} onPress={() => goMediaList('podcast')} />
         </Band>
 
         <Band>

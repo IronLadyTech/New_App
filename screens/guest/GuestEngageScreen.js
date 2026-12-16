@@ -19,7 +19,7 @@ import { FindCta, Page, SeeAll } from './GuestBits';
 import { useGuestActions } from './useGuestActions';
 import { COMMUNITY_VIDEOS } from './guestData';
 import { GUEST_KINDS } from '../../constants/cms';
-import { useGuestMedia } from '../../hooks/useGuestCms';
+import { useHomeMedia } from '../../hooks/useGuestCms';
 import { firstName, womanById } from './womenStories';
 
 const TABS = [
@@ -35,8 +35,8 @@ export default function GuestEngageScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const headerPad = useGlassHeaderPad();
   const { findRegistration, goWatch, goStories, goWomen, goMediaList } = useGuestActions();
-  const episodes = useGuestMedia(GUEST_KINDS.PODCAST);
-  const talks = useGuestMedia(GUEST_KINDS.CSUITE);
+  const episodes = useHomeMedia(GUEST_KINDS.PODCAST);
+  const talks = useHomeMedia(GUEST_KINDS.CSUITE);
   // `tab` colours the button at once; `shown` is the room, which may take a moment the first time.
   const [tab, setTabNow] = useState('Podcast');
   const [shown, setShown] = useState('Podcast');
@@ -70,11 +70,11 @@ export default function GuestEngageScreen({ navigation, route }) {
       Podcast: (
         <>
           <EpisodeShelf
-            items={episodes}
+            items={episodes.items}
             onOpen={(e) => goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })}
             style={{ marginTop: 16 }}
           />
-          <SeeAll label={`See all ${episodes.length} episodes`} onPress={() => goMediaList('podcast')} />
+          <SeeAll label={`See all ${episodes.total} episodes`} onPress={() => goMediaList('podcast')} />
           <ILText role="bodySm" color={G.body} style={{ marginTop: 14, fontSize: 14, lineHeight: 20 }}>
             Also on Apple Podcasts, Amazon Music and iHeart.
           </ILText>
@@ -104,11 +104,11 @@ export default function GuestEngageScreen({ navigation, route }) {
       'C-suite': (
         <>
           <SpeakerPosters
-            items={talks}
+            items={talks.items}
             onOpen={(c) => goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
             style={{ marginTop: 18 }}
           />
-          <SeeAll label={`See all ${talks.length} talks`} onPress={() => goMediaList('csuite')} />
+          <SeeAll label={`See all ${talks.total} talks`} onPress={() => goMediaList('csuite')} />
         </>
       ),
     };

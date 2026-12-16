@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { GUEST_KINDS, GUEST_SLIDE_TARGETS } from '../../constants/cms';
 import { MC_OFFER, masterclassRowError, masterclassRowTitle } from '../../constants/masterclassOffer';
@@ -6,16 +6,21 @@ import { ARMY_EVENTS_SHEET_EDIT_URL } from '../../constants/armyEventCalendar';
 import { uploadCmsFile } from '../../services/cms';
 import {
   guestDefaults,
+  newGuestItemId,
   removeGuestItem,
   saveGuestItem,
+  saveMediaLayout,
   seedGuestItems,
   subscribeToGuestItems,
   swapGuestOrder,
 } from '../../services/guestContent';
+import { normalLetters } from '../../utils/guestMedia';
+import { isPlaced, layoutFor, placeItems } from '../../utils/mediaLayout';
 import { A, Btn, Card, Field, H, Input, Notice, Row, Select, T } from './adminUi';
 import { AddBox, Pill, Segmented } from './batchHub/cmsBits';
 import AppPreview from './AppPreview';
 import { DrillForm, EMPTY_DRILL, EMPTY_VIDEO, VideoForm, builtInCount, drillError, isAddOn, videoError } from './GuestAddOnForms';
+import MediaPlacement, { placedItems } from './MediaPlacement';
 import { OfficePuzzleForm, OfficePuzzlePreview } from './OfficePuzzleForm';
 import { EMPTY_PUZZLE, puzzleError } from '../../utils/officePuzzles';
 
@@ -94,6 +99,15 @@ const dayAfter = (iso) => {
   return Number.isFinite(t) ? new Date(t + 86400000).toISOString().slice(0, 10) : '';
 };
 
+/** Every text in normal letters, so what is pasted from YouTube takes the app's own font. */
+const inNormalLetters = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? normalLetters(v) : v]));
+
+const NOUN = { [GUEST_KINDS.CSUITE]: 'talk', [GUEST_KINDS.PODCAST]: 'episode' };
+const WHERE_OPTIONS = [
+  { value: false, label: 'Only in “See all”' },
+  { value: true, label: 'On Home too' },
+];
+
 const ANSWER_OPTIONS = ['A', 'B', 'C', 'D'].map((k) => ({ value: k, label: `Option ${k}` }));
 
 function pickFile(accept, onFile) {
@@ -118,11 +132,15 @@ export default function GuestContentAdmin({ canEdit }) {
   const [msg, setMsg] = useState(null);
   const [savedAt, setSavedAt] = useState(0);
   const [loadedKind, setLoadedKind] = useState(null); // whose rows are on the page
+  const [adding, setAdding] = useState(false); // talks and episodes: the lists first, the form on request
+  const page = useRef(null);
+  const [layouts, setLayouts] = useState(null); // null until read: nothing is moved before that
 
   const kind = tab === 'events' ? null : tab;
   const isPuzzle = kind === GUEST_KINDS.OFFICE_PUZZLE;
   useEffect(() => {
     setMsg(null);
+    setAdding(false);
     if (!kind) return undefined;
     setDraft(EMPTY[kind]);
     const show = (items) => {
@@ -132,7 +150,16 @@ export default function GuestContentAdmin({ canEdit }) {
     return subscribeToGuestItems(kind, show, (e) => setMsg({ tone: 'error', text: e?.message || 'Could not load.' }));
   }, [kind]);
 
-  const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
+  useEffect(
+    () => subscribeToGuestItems(GUEST_KINDS.MEDIA_LAYOUT, setLayouts, (e) => setMsg({ tone: 'error', text: e?.message || 'Could not load.' })),
+    []
+  );
+
+  const placed = isPlaced(kind);
+  const placeReady = placed && layouts && loadedKind === kind;
+  const layout = layoutFor(layouts, kind);
+
+  const set = (patch) => setDraft((d) => ({ ...d, ...inNormalLetters(patch) }));
   const saved = (text) => {
     setMsg({ tone: 'ok', text });
     setSavedAt(Date.now());
@@ -170,6 +197,8 @@ export default function GuestContentAdmin({ canEdit }) {
     if (isAddOn(kind)) {
       const wrong = kind === GUEST_KINDS.DRILL ? drillError(draft) : videoError(kind, draft);
       if (wrong) return setMsg({ tone: 'error', text: wrong });
+      if (placed && !placeReady) return setMsg({ tone: 'error', text: 'The list is still loading. Try again in a moment.' });
+      if (draft.cutBusy) return setMsg({ tone: 'error', text: 'The background is still being removed. Save when she appears in the picture.' });
     }
     if (kind === GUEST_KINDS.DAILY_QUESTION) {
       const filled = ['A', 'B', 'C', 'D'].filter((k) => String(draft[`option${k}`] || '').trim());
@@ -195,20 +224,36 @@ export default function GuestContentAdmin({ canEdit }) {
       // Her first own puzzle joins the built-in ones instead of replacing them.
       const firstPuzzle = isPuzzle && !draft.id && !rows.length;
       if (firstPuzzle) await seedGuestItems(kind);
-      await saveGuestItem({
-        ...draft,
+      // Her new cut-out is uploaded only now, so pictures she was not saved with are never stored.
+      const { cut, cutBusy, onHome, ...fields } = draft;
+      if (cut) {
+        fields.cutUrl = (await uploadCmsFile(cut.file, 'GUEST')).url;
+        fields.cutRatio = Math.round(cut.ratio * 1000) / 1000;
+      }
+      const item = {
+        ...fields,
         kind,
         order: firstPuzzle ? builtIn.length : order,
         title: isDates ? masterclassRowTitle(draft) : draft.title.trim(),
         url: String(draft.url || '').trim(),
         ...(chips ? { chips } : {}),
-      });
+      };
+      if (placed && !draft.id) {
+        // Saved with her place, so a new one is never on Home unless staff chose that.
+        const id = newGuestItemId();
+        const home = placeItems(placedItems(kind, rows), layout).home.map((x) => x.assetKey);
+        await saveMediaLayout(kind, { home: onHome ? [`cms:${id}`, ...home] : home, hidden: layout.hidden }, { ...item, id, isNew: true });
+      } else {
+        await saveGuestItem(item);
+      }
       setDraft(EMPTY[kind]);
-    }, isPuzzle ? (draft.id ? 'Saved. LEP members see it within a few minutes.' : 'Added. LEP members see it when its day comes, or with “Give me another”.') : draft.id ? 'Saved — the phone shows it now.' : 'Added — guests see it now.');
+      setAdding(false);
+      if (placed) page.current?.scrollTo?.({ y: 0, animated: true });
+    }, placed && !draft.id ? (draft.onHome ? 'Added. It is first on Home.' : 'Added. It is in “See all”. Press “Put on Home” below if you want it on Home too.') : isPuzzle ? (draft.id ? 'Saved. LEP members see it within a few minutes.' : 'Added. LEP members see it when its day comes, or with “Give me another”.') : draft.id ? 'Saved — the phone shows it now.' : 'Added — guests see it now.');
   };
 
   const edit = (r) =>
-    setDraft({ ...EMPTY[kind], ...r, chips: Array.isArray(r.chips) ? r.chips.join(', ') : r.chips || '' });
+    setDraft({ ...EMPTY[kind], ...inNormalLetters(r), chips: Array.isArray(r.chips) ? r.chips.join(', ') : r.chips || '' });
 
   const move = (i, dir) => {
     const other = rows[i + dir];
@@ -223,7 +268,7 @@ export default function GuestContentAdmin({ canEdit }) {
   const builtIn = kind ? guestDefaults(kind) : [];
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 24 }}>
+    <ScrollView ref={page} contentContainerStyle={{ padding: 24 }}>
       <H>Guest app</H>
       <T size={13} color={A.muted} style={{ marginTop: 4, marginBottom: 14, maxWidth: 640 }}>
         {isPuzzle ? 'The one-minute office puzzle on the LEP Learn page, for registered and enrolled members.' : 'What women see before they join a program.'} Changes show in the app straight away — no new app version needed.
@@ -260,7 +305,7 @@ export default function GuestContentAdmin({ canEdit }) {
                 </Notice>
               ) : isAddOn(kind) ? (
                 <Notice tone="neutral">
-                  {`The app has ${builtInCount(kind)} built-in ${BUILT_IN[kind]}. What you add here joins them, in the same design. ${kind === GUEST_KINDS.DRILL ? 'Guests see new drills after the built-in five.' : kind === GUEST_KINDS.COMMUNITY ? 'Guests see the newest one first.' : 'Guests and members see the newest one first.'}`}
+                  {placed ? `Choose which ${NOUN[kind]}s slide on Home and which are only in “See all”. You can also remove the ones built into the app, and bring them back later.` : `The app has ${builtInCount(kind)} built-in ${BUILT_IN[kind]}. What you add here joins them, in the same design. ${kind === GUEST_KINDS.DRILL ? 'Guests see new drills after the built-in five.' : kind === GUEST_KINDS.COMMUNITY ? 'Guests see the newest one first.' : 'Guests and members see the newest one first.'}`}
                 </Notice>
               ) : !rows.length ? (
                 <Notice tone="neutral">
@@ -279,7 +324,9 @@ export default function GuestContentAdmin({ canEdit }) {
                 />
               ) : null}
 
-              {canEdit ? (
+              {canEdit && placed && !adding && !draft.id ? (
+                <Btn label={`Add a new ${NOUN[kind]}`} style={{ alignSelf: 'flex-start' }} onPress={() => setAdding(true)} />
+              ) : canEdit ? (
                 <AddBox
                   title={
                     draft.id
@@ -327,6 +374,7 @@ export default function GuestContentAdmin({ canEdit }) {
                       draft={draft}
                       set={set}
                       busy={busy}
+                      pickFile={pickFile}
                       onUpload={(field) =>
                         pickFile('image/*', (file) =>
                           run(async () => {
@@ -424,19 +472,51 @@ export default function GuestContentAdmin({ canEdit }) {
                       </Row>
                     </>
                   )}
+                  {placed && !draft.id ? (
+                    <Field label="Where to show it">
+                      <Segmented options={WHERE_OPTIONS} value={Boolean(draft.onHome)} onChange={(v) => set({ onHome: v })} />
+                    </Field>
+                  ) : null}
                   <Row gap={8}>
                     <Btn label={draft.id ? 'Save changes' : 'Add'} onPress={save} loading={busy} />
-                    {draft.id ? <Btn label="Cancel edit" kind="ghost" onPress={() => setDraft(EMPTY[kind])} /> : null}
+                    {draft.id ? (
+                      <Btn label="Cancel edit" kind="ghost" onPress={() => setDraft(EMPTY[kind])} />
+                    ) : placed ? (
+                      <Btn label="Cancel" kind="ghost" onPress={() => { setDraft(EMPTY[kind]); setAdding(false); }} />
+                    ) : null}
                   </Row>
                 </AddBox>
               ) : null}
 
-              {list.map((r, i) => (
+              {placeReady ? (
+                <MediaPlacement
+                  noun={NOUN[kind]}
+                  items={placedItems(kind, rows)}
+                  layout={layout}
+                  canEdit={canEdit}
+                  busy={busy}
+                  onSave={(next, row, text) => run(() => saveMediaLayout(kind, next, row), text)}
+                  onEdit={(r) => {
+                    edit(r);
+                    page.current?.scrollTo?.({ y: 0, animated: true });
+                  }}
+                  onWarn={(text) => {
+                    setMsg({ tone: 'error', text });
+                    page.current?.scrollTo?.({ y: 0, animated: true });
+                  }}
+                  onDelete={(r) => {
+                    if (typeof window === 'undefined' || window.confirm(`Delete “${normalLetters(r.title)}” for good? This cannot be undone.`)) {
+                      run(() => removeGuestItem(r.id), 'Deleted.');
+                    }
+                  }}
+                />
+              ) : null}
+              {(placed ? [] : list).map((r, i) => (
                 <Card key={r.id} style={{ marginBottom: 8, padding: 12, opacity: r.published === false ? 0.55 : 1 }}>
                   <Row gap={8} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
                     <T size={12} color={A.muted}>{i + 1}.</T>
                     <View style={{ flex: 1, minWidth: 200 }}>
-                      <T size={14} weight="semibold">{r.title}</T>
+                      <T size={14} weight="semibold">{normalLetters(r.title)}</T>
                       <T size={12} color={A.muted} numberOfLines={1}>
                         {kind === GUEST_KINDS.HOME_SLIDE
                           ? `${r.program || ''} · button: ${r.cta || '—'} → ${GUEST_SLIDE_TARGETS.find((t) => t.value === r.target)?.label || r.target}`
@@ -449,7 +529,7 @@ export default function GuestContentAdmin({ canEdit }) {
                               : kind === GUEST_KINDS.DRILL
                                 ? `${r.minutes || 3} min · ${[1, 2, 3, 4].filter((n) => r[`step${n}`]).length} steps`
                                 : isAddOn(kind)
-                                  ? `${[r.who, r.role].filter(Boolean).join(', ')} · ${r.minutes || '?'} min · ${r.url}`
+                                  ? `${[r.who, r.role].filter(Boolean).map(normalLetters).join(', ')} · ${r.minutes || '?'} min · ${r.url}`
                                   : r.url}
                       </T>
                     </View>

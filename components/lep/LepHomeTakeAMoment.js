@@ -9,6 +9,7 @@ import { G } from '../../constants/guestTheme';
 import { LinkRow, WhiteCard } from '../../screens/lep/LepBits';
 import { useCmsEngagePosts } from '../../hooks/useCmsLearnerItems';
 import { useArmyEventCalendar } from '../../hooks/useArmyEventCalendar';
+import { useRemovedMedia } from '../../hooks/useGuestCms';
 import { resolveLepHomeMoment } from '../../utils/lepHomeMoment';
 import { openLink } from '../../utils/openLink';
 import { armyEventCalendarUrl } from '../../utils/armyEventCalendar';
@@ -337,6 +338,7 @@ export default function LepHomeTakeAMoment({ todayIso, day1Iso, cmsBatch, skipPr
   const KINDS = [null, 'cms', 'army', 'listen', 'principle', 'csuite'];
   const [forceIdx, setForceIdx] = useState(0);
   const force = KINDS[forceIdx];
+  const removed = useRemovedMedia();
   const moment = useMemo(
     () =>
       resolveLepHomeMoment({
@@ -347,8 +349,9 @@ export default function LepHomeTakeAMoment({ todayIso, day1Iso, cmsBatch, skipPr
         featured,
         force,
         skipPrinciple,
+        removed,
       }),
-    [todayIso, day1Iso, cmsPosts, nextOffline, featured, force, skipPrinciple]
+    [todayIso, day1Iso, cmsPosts, nextOffline, featured, force, skipPrinciple, removed]
   );
 
   const onPrimary = () => {

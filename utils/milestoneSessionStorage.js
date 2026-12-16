@@ -52,6 +52,14 @@ export async function clearMilestoneSkipped(taskId) {
   }
 }
 
+export async function readMilestoneDraft(taskId) {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(draftKey(taskId))) || 'null');
+  } catch {
+    return null;
+  }
+}
+
 export async function writeMilestoneDraft(taskId, form) {
   try {
     const savedAt = Date.now();

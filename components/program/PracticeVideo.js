@@ -10,11 +10,13 @@ import { useVideoLandscape } from '../../hooks/useVideoOrientation';
 import { useVideoProgressTracking } from '../../hooks/useVideoProgressTracking';
 import {
   allowYoutubeEmbedRequest,
+  recordingOpensOutside,
   toPlayerSource,
   youtubeEmbedHtml,
   youtubeIdFromUri,
   YOUTUBE_EMBED_ORIGIN,
 } from '../../utils/videoSource';
+import { openLink } from '../../utils/openLink';
 
 /** Largest 16:9 rectangle that fits the available stage. */
 function fit16x9(maxW, maxH) {
@@ -297,7 +299,14 @@ export default function PracticeVideo({ uri, poster, trackKey = uri, onStart, on
   if (!uri) return null;
 
   const closeLandscape = () => setLandscape(false);
+  const outside = recordingOpensOutside(uri);
   const beginPlayback = () => {
+    // A Zoom or Drive recording: our player cannot show it, so it opens there.
+    if (outside) {
+      onStart?.();
+      openLink(uri);
+      return;
+    }
     setStarted(true);
     onStart?.();
   };
@@ -338,7 +347,7 @@ export default function PracticeVideo({ uri, poster, trackKey = uri, onStart, on
             <FullscreenButton
               onPress={() => {
                 beginPlayback();
-                setLandscape(true);
+                if (!outside) setLandscape(true);
               }}
               style={{ position: 'absolute', top: 10, right: 10, zIndex: 4 }}
             />

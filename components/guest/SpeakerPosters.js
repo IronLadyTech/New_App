@@ -6,7 +6,7 @@ import ILText from '../il/ILText';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
 import { videoLength } from '../../constants/videoDurations';
-import { seatOf } from './TopTable';
+import { useSeat } from './TopTable';
 
 // [paper, words]
 const PAPERS = [
@@ -39,7 +39,7 @@ export default function SpeakerPosters({ items, onOpen, style }) {
 
 function Poster({ item, look, w, h, onPress }) {
   const [bg, ink] = look;
-  const seat = seatOf(item);
+  const seat = useSeat(item);
   const [name, field] = item.who.split(' · ');
   const min = videoLength(item.assetKey, '');
   // Long titles get smaller type, so the idea always fits above her head.

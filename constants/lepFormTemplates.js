@@ -311,6 +311,12 @@ export const LEP_FORM_DEFINITIONS = {
     ],
   },
 
+  /** 100BM Session 2: the web LMS grid (activity x Eliminate / Reduce / Raise / Create). */
+  'errc-grid': {
+    type: 'grid',
+    submitLabel: 'Submit ERRC table',
+  },
+
   errc: {
     type: 'grid',
     submitLabel: 'Submit ERRC table',
@@ -374,6 +380,29 @@ export function createErrcRows(tasks = ERRC_DEFAULT_TASKS) {
 
 const cellFilled = (value) => String(value ?? '').trim().length > 0;
 
+const errcGridBoxWritten = (row) => ERRC_COLUMNS.some((col) => cellFilled(row?.[col]));
+
+/** She has typed anything in this row: the task name or a box. */
+export function errcGridRowStarted(row) {
+  return cellFilled(row?.activity) || errcGridBoxWritten(row);
+}
+
+/** A task she named, with at least one of its four boxes written. */
+export function errcGridRowFilled(row) {
+  return cellFilled(row?.activity) && errcGridBoxWritten(row);
+}
+
+/** At least one filled row, and no boxes left without a task name. */
+export function isErrcGridComplete(form) {
+  const rows = form?.rows || [];
+  return rows.some(errcGridRowFilled) && !rows.some((row) => errcGridBoxWritten(row) && !cellFilled(row?.activity));
+}
+
+/** Blank rows: she types her own daily tasks. */
+export function createErrcGridRows() {
+  return createErrcRows(ERRC_DEFAULT_TASKS.map(() => ''));
+}
+
 export function isErrcHandbookRow(row) {
   return ERRC_HANDBOOK_COLUMNS.some((col) => cellFilled(row?.[col.key]));
 }
@@ -429,6 +458,7 @@ export function initialLepForm(templateId) {
   if (templateId === 'errc') {
     return { week: 1, rows: createErrcHandbookRows(), activities: createErrcRows() };
   }
+  if (templateId === 'errc-grid') return { rows: createErrcGridRows() };
   if (def.type === 'grid') return { rows: createErrcRows() };
   if (!def.fields) return {};
   return Object.fromEntries(
@@ -442,6 +472,7 @@ export function isLepFormComplete(templateId, form) {
   const def = getFormDefinition(templateId);
   if (!def || !form) return false;
   if (templateId === 'errc') return isErrcFormComplete(form);
+  if (templateId === 'errc-grid') return isErrcGridComplete(form);
   if (def.type === 'grid') {
     const rows = form.rows || [];
     if (!rows.length) return false;

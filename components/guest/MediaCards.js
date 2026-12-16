@@ -7,7 +7,7 @@ import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
 import { videoLength } from '../../constants/videoDurations';
 import { getWatchMeta } from '../../constants/watchMeta';
-import { seatOf } from './TopTable';
+import { useSeat } from './TopTable';
 
 const CARD = { borderRadius: 24, backgroundColor: '#FFFFFF', overflow: 'hidden' };
 const WALLS = [G.pink, '#C8161D', G.tealMid];
@@ -54,7 +54,7 @@ export function EpisodeCard({ item, onPress }) {
 export function TalkCard({ item, index, onPress }) {
   const [name, field] = item.who.split(' · ');
   const min = videoLength(item.assetKey, '');
-  const seat = seatOf(item);
+  const seat = useSeat(item);
   const { width: screen } = useWindowDimensions();
   const wall = Math.round((screen - 40) * 0.37);
   const tall = seat ? Math.min(190, (wall - 2) / seat[1]) : 0;

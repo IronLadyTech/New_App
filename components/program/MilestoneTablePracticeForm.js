@@ -36,7 +36,7 @@ const CONTENT_PAD = 16;
 const SESSION_REC_TITLE = MILESTONE_TABLE_BRIDGE_COPY.sessionRecordingTitle;
 
 /** Shared with the Core Brand Video Script screen. */
-export function SessionRecordingCard({ videoPoster, hint, onWatch, onSkipVideo, title = SESSION_REC_TITLE }) {
+export function SessionRecordingCard({ videoPoster, hint, onWatch, onSkipVideo, title = SESSION_REC_TITLE, pending = false }) {
   return (
     <View style={{ backgroundColor: G.dark, borderRadius: 12, padding: CONTENT_PAD, marginBottom: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -44,7 +44,7 @@ export function SessionRecordingCard({ videoPoster, hint, onWatch, onSkipVideo, 
           <View style={{ width: 48, height: 48, borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'rgba(0,0,0,0.35)' }}>
             {videoPoster ? <Image source={videoPoster} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
             <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: videoPoster ? 'rgba(17,55,68,0.4)' : 'transparent' }}>
-              <MaterialIcons name="play-circle-filled" size={28} color="#FFFFFF" />
+              <MaterialIcons name={pending ? 'schedule' : 'play-circle-filled'} size={28} color="#FFFFFF" />
             </View>
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -60,6 +60,7 @@ export function SessionRecordingCard({ videoPoster, hint, onWatch, onSkipVideo, 
       <ILText role="bodySm" color={IL_BRAND_ACCENT} style={{ fontSize: 12, lineHeight: 17, marginTop: 8 }}>
         {hint}
       </ILText>
+      {pending ? null : (
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
         <RedCta label="Watch Session" icon="play-arrow" onPress={onWatch} style={{ flex: 1, paddingVertical: 10 }} />
         <Pressable
@@ -72,6 +73,7 @@ export function SessionRecordingCard({ videoPoster, hint, onWatch, onSkipVideo, 
           </ILText>
         </Pressable>
       </View>
+      )}
     </View>
   );
 }

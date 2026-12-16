@@ -40,7 +40,7 @@ function clock(sec) {
  * The finished clip is handed to `onRecorded(picked)` in the same shape as a video picked from
  * the phone, so it uploads and submits the usual way.
  */
-export default function BrandVideoCameraRecorder({ programId, getTaskSubmission, onRecorded, onClose, boxWidth }) {
+export default function BrandVideoCameraRecorder({ programId, getTaskSubmission, onRecorded, onClose, boxWidth, scriptParts = null }) {
   const focused = useIsFocused();
   const { width: screenW } = useWindowDimensions();
   const width = boxWidth || screenW - 64;
@@ -49,11 +49,12 @@ export default function BrandVideoCameraRecorder({ programId, getTaskSubmission,
 
   const parts = useMemo(
     () =>
+      scriptParts ||
       teleprompterParts(
         savedFields(getTaskSubmission?.(programId, BRAND_SCRIPT_TASK_ID)),
         savedFields(getTaskSubmission?.(programId, CORE_STORY_TASK_ID))
       ),
-    [getTaskSubmission, programId]
+    [scriptParts, getTaskSubmission, programId]
   );
 
   const [camPerm, askCam] = useCameraPermissions();
@@ -216,7 +217,9 @@ export default function BrandVideoCameraRecorder({ programId, getTaskSubmission,
             )
           ) : (
             <ILText role="body" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 23 }}>
-              Your script shows here once you write it in “Session 1 Core Brand Video Script”. You can still record now.
+              {scriptParts
+                ? 'Your speaking notes show here once you write them. You can still record now.'
+                : 'Your script shows here once you write it in “Session 1 Core Brand Video Script”. You can still record now.'}
             </ILText>
           )}
         </Reanimated.ScrollView>
@@ -244,7 +247,7 @@ export default function BrandVideoCameraRecorder({ programId, getTaskSubmission,
             </ILText>
           </View>
           <ILText role="bodySm" color={WHITE_MUTED} style={{ fontSize: 11, marginTop: 2 }}>
-            2 to 3 min
+            {scriptParts ? 'Up to 5 min' : '2 to 3 min'}
           </ILText>
         </View>
 

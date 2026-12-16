@@ -12,6 +12,7 @@ export const TEMPLATE_IDS = {
   CODESEF: 'codesef',
   AGAME_BELIEFS: 'agame-beliefs',
   ERRC: 'errc',
+  ERRC_GRID: 'errc-grid',
   CRUCIBLE: 'crucible',
   AGAME_TABLE: 'agame-table',
   RESPONDING: 'responding',

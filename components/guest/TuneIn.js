@@ -40,7 +40,7 @@ export default function TuneIn({ items, onOpen, inset = 20, style }) {
       if (was !== null && now !== was) runOnJS(setAt)(now);
     }
   );
-  const ep = items[at];
+  const ep = items[Math.min(at, last)];
   const picH = Math.round((W * 9) / 16);
 
   return (

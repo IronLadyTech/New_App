@@ -9,6 +9,7 @@ import { WhiteCard } from '../../screens/lep/LepBits';
 import AgameBeliefsForm from './AgameBeliefsForm';
 import CodesefForm from './CodesefForm';
 import ErrcForm from './ErrcForm';
+import ErrcPracticeForm from './ErrcPracticeForm';
 import GenericLepForm from './GenericLepForm';
 import CoreStoryPracticeForm from './CoreStoryPracticeForm';
 import MilestoneTablePracticeForm from './MilestoneTablePracticeForm';
@@ -113,6 +114,26 @@ export default function EditableTemplateForm({
   }
   if (templateId === TEMPLATE_IDS.AGAME_BELIEFS) {
     return <AgameBeliefsForm form={form} setForm={setForm} onInputFocus={onInputFocus} />;
+  }
+  if (templateId === TEMPLATE_IDS.ERRC_GRID) {
+    return (
+      <ErrcPracticeForm
+        taskId={taskId}
+        form={form}
+        setForm={setForm}
+        videoUri={videoUri}
+        videoPoster={videoPoster}
+        watchMax={watchMax}
+        watchUntracked={watchUntracked}
+        onWatchStart={onWatchStart}
+        onWatchProgress={onWatchProgress}
+        onMarkWatched={onMarkWatched}
+        onSubmit={onFormSubmit}
+        onInputFocus={onInputFocus}
+        syncing={syncing}
+        onBack={onBack}
+      />
+    );
   }
   if (templateId === TEMPLATE_IDS.ERRC) {
     return <ErrcForm form={form} setForm={setForm} onInputFocus={onInputFocus} />;

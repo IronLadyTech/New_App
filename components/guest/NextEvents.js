@@ -1,18 +1,15 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
-import { DriftImage } from './HomeMotion';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
-import { HERO } from '../../screens/guest/guestData';
 import { useArmyEventCalendar } from '../../hooks/useArmyEventCalendar';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
- * The movement, then its next three dates as calendar leaves pinned to the picture. Dates come
+ * The movement, then its next three dates as calendar leaves. Dates come
  * from the Army event sheet (the same one Engage shows), so nothing here goes out of date.
  */
 export default function NextEvents({ onAll, bare, style }) {
@@ -28,12 +25,7 @@ export default function NextEvents({ onAll, bare, style }) {
   return (
     <View style={style}>
       <View style={{ borderRadius: bare ? 0 : 26, overflow: 'hidden', backgroundColor: G.ink }}>
-        <DriftImage source={HERO} height={360} />
-        <LinearGradient
-          colors={['rgba(17,55,68,0.05)', 'rgba(10,32,40,0.92)']}
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 360 }}
-        />
-        <View style={{ height: 290, padding: 20, justifyContent: 'flex-end' }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20 }}>
           <ILText
             role="title"
             color="#FFFFFF"
@@ -42,11 +34,11 @@ export default function NextEvents({ onAll, bare, style }) {
           >
             You don’t do this alone.
           </ILText>
-          <ILText role="bodySm" color="#FFFFFF" style={{ marginTop: 6, fontSize: 14, lineHeight: 20 }}>
+          <ILText role="bodySm" color="#FFFFFF" style={{ marginTop: 6, fontSize: 16, lineHeight: 22 }}>
             Iron Lady women meet online and in cities across India. Come and see.
           </ILText>
         </View>
-        <View style={{ backgroundColor: '#0A2028', paddingHorizontal: 14, paddingBottom: bare ? 0 : 18 }}>
+        <View style={{ paddingHorizontal: 14, paddingBottom: bare ? 0 : 18 }}>
           {next.length ? (
             <View style={{ flexDirection: 'row', marginBottom: 16 }}>
               {next.map((ev, i) => (

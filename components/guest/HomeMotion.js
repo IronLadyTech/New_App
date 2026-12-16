@@ -202,62 +202,6 @@ export function RollingFaces({ faces, size = 50 }) {
   );
 }
 
-/** Cards dealt onto the page as the section scrolls up. `base`: where the grid starts in its block. */
-export function Dealt({ i = 0, base = 60, style, children }) {
-  const entered = useBlockEntered();
-  const reduced = useReducedMotion();
-  const y = useSharedValue(0);
-  const side = i % 2 ? 1 : -1;
-  const late = (i % 2) * 40;
-  const move = useAnimatedStyle(() => {
-    if (reduced || !entered) return {};
-    const p = interpolate(entered.value - base - y.value, [10 + late, 210 + late], [0, 1], Extrapolation.CLAMP);
-    const left = (1 - p) * (1 - p);
-    return {
-      opacity: Math.min(1, p * 2.5),
-      transform: [
-        { translateX: left * side * 90 },
-        { translateY: left * 70 },
-        { rotateZ: `${left * side * 16}deg` },
-      ],
-    };
-  });
-  return (
-    <Reanimated.View
-      onLayout={(e) => {
-        y.value = e.nativeEvent.layout.y;
-      }}
-      style={[style, move]}
-    >
-      {children}
-    </Reanimated.View>
-  );
-}
-
-/** A photo that drifts inside its frame while the page scrolls past it. */
-export function DriftImage({ source, height }) {
-  const entered = useBlockEntered();
-  const reduced = useReducedMotion();
-  const extra = Math.round(height * 0.3);
-  const move = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateY:
-          reduced || !entered
-            ? -extra / 2
-            : interpolate(entered.value, [0, 1000], [-extra, 0], Extrapolation.CLAMP),
-      },
-    ],
-  }));
-  return (
-    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height, overflow: 'hidden' }}>
-      <Reanimated.View style={[{ height: height + extra }, move]}>
-        <Image source={source} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-      </Reanimated.View>
-    </View>
-  );
-}
-
 function PathStep({ step, i, last, base, rowH }) {
   const entered = useBlockEntered();
   const reduced = useReducedMotion();

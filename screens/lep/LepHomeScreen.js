@@ -60,6 +60,7 @@ import ChooseBatchDateScreen from '../auth/ChooseBatchDateScreen';
 import { buildLepDueWeek } from '../../utils/lepBatchDueWeek';
 import { nextCmsBatchSession } from '../../utils/cmsBatchSessions';
 import { useLearnerCmsBatch } from '../../hooks/useLearnerCmsBatch';
+import { useRemovedMedia } from '../../hooks/useGuestCms';
 import { useLepBatchGroup } from '../../hooks/useLepBatchGroup';
 import {
   LepHeader,
@@ -615,12 +616,14 @@ function EnrolledHome({ cmsBatch }) {
   // Back after 2+ days away: the guide opens with one Iron Lady Speaks episode (a gentle way
   // back in), different each day. Tapping the guide card plays it.
   const daysAway = useDaysAway();
+  const removedMedia = useRemovedMedia();
   const welcomeBack = useMemo(() => {
-    if (daysAway < 2 || !PODCASTS.length) return null;
+    const list = PODCASTS.filter((p) => !removedMedia.has(p.assetKey));
+    if (daysAway < 2 || !list.length) return null;
     const dayIndex = Math.floor(Date.now() / 86400000);
-    const ep = PODCASTS[dayIndex % PODCASTS.length];
+    const ep = list[dayIndex % list.length];
     return ep ? { watch: { assetKey: ep.assetKey, title: ep.title, sub: ep.who }, title: ep.title, who: ep.who } : null;
-  }, [daysAway]);
+  }, [daysAway, removedMedia]);
   const guideContext = useMemo(() => {
     const practiceDoneToday = practice.filter((p) => p.done).length;
     return {

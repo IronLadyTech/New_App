@@ -153,7 +153,7 @@ const BM_PREP = [
     taskId: 'bm100-onb-resume',
     icon: 'description',
     title: 'Resume preparation',
-    detail: 'Bring a current draft — you will rework it in Phase 1',
+    detail: 'Watch the session, use the sample, then draft your resume',
     action: 'Upload',
   },
 ];
@@ -404,10 +404,10 @@ function BmEnrolled() {
           {
             title: 'Pre-Session on Less to Medium Level politics management',
             tag: '100BM',
-            kind: 'Form · strategy problem statement',
+            kind: 'Write · your top 3 challenges',
             due: 'Due Sat',
             icon: 'edit-note',
-            onPress: () => nav.goCourseTask(PROGRAMS.BM100, 'bm100-wk12'),
+            onPress: () => nav.goCourseTask(PROGRAMS.BM100, 'bm100-politics-pre'),
           },
           {
             title: 'Session 4 — Pitching and Influencing',

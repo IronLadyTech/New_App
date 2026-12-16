@@ -10,7 +10,7 @@ import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import MasterclassTicket, { useHasMasterclass } from '../../components/guest/MasterclassTicket';
 import PrincipleWall from '../../components/guest/PrincipleWall';
-import ChallengePicture from '../../components/guest/ChallengePicture';
+import ChallengeCard from '../../components/guest/ChallengeCard';
 import ProgramPoster, { PROGRAM_LIST, registrationFee } from '../../components/guest/ProgramPosters';
 import WhichProgram from '../../components/guest/WhichProgram';
 import { useMasterclassOffer } from '../../hooks/useMasterclassOffer';
@@ -82,7 +82,7 @@ export default function GuestProgramsScreen() {
         </Band>
 
         <Band>
-          <ChallengePicture onOpen={goChallenge} />
+          <ChallengeCard onOpen={goChallenge} />
         </Band>
 
         <Band look="dark">

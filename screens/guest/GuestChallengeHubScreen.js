@@ -18,7 +18,7 @@ import {
   startChallenge,
   useGuestChallenge,
 } from '../../services/guestChallenge';
-import { FourPanes } from '../../components/guest/ChallengePicture';
+import { FourDays } from '../../components/guest/ChallengeCard';
 import { CHALLENGE_DAYS_CONTENT, CHALLENGE_LENGTH } from './challengeContent';
 
 export default function GuestChallengeHubScreen({ navigation }) {
@@ -26,7 +26,6 @@ export default function GuestChallengeHubScreen({ navigation }) {
   const { progress, ready, now } = useGuestChallenge();
   const [name, setName] = useState('');
   const { width: screen } = useWindowDimensions();
-  const [looking, setLooking] = useState(null);
 
   useEffect(() => {
     guestGreetingFirstName().then(setName).catch(() => {});
@@ -75,15 +74,10 @@ export default function GuestChallengeHubScreen({ navigation }) {
           every day stays open once it does.
         </ILText>
 
-        {/* One picture in four parts: a finished day opens its part, so a skipped day shows as a gap. */}
+        {/* What each day is about. The list further down opens the days. */}
         <View style={{ marginTop: 18, alignItems: 'center' }}>
-          <FourPanes
+          <FourDays
             width={Math.min(screen - 40, 420)}
-            looking={looking}
-            onLook={(i) => {
-              setLooking(i);
-              if (progress.startedAt && dayState(progress, i + 1, now) !== 'locked') openDay(i + 1);
-            }}
             states={CHALLENGE_DAYS_CONTENT.map((d) => dayState(progress, d.n, now))}
           />
         </View>

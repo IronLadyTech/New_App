@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import Pressable from '../il/Press';
@@ -6,7 +6,9 @@ import ILText from '../il/ILText';
 import { G, af } from '../../constants/guestTheme';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { getVideoPoster } from '../../constants/preworkThumbs';
-import { resolveTaskVideoUrl } from '../../utils/resolveVideoUrl';
+import { batchRecordingUrl, resolveTaskVideoUrl } from '../../utils/resolveVideoUrl';
+import { recordingOpensOutside } from '../../utils/videoSource';
+import { openLink } from '../../utils/openLink';
 import CoreStorySessionBridge from './CoreStorySessionBridge';
 import { BRAND_VIDEO_RECORD_BRIDGE_COPY } from '../../constants/bmPracticeBridgeCopy';
 import { SessionRecordingCard } from './MilestoneTablePracticeForm';
@@ -46,6 +48,9 @@ export default function BrandVideoRecordPanel({
   programId,
   getTaskSubmission,
   onRecorded,
+  // Her speaking notes over the camera instead of the brand video script.
+  scriptParts = null,
+  stageNote = 'Front camera · 2 to 3 min',
 }) {
   const [cameraOpen, setCameraOpen] = useState(false);
   const [boxWidth, setBoxWidth] = useState(0);
@@ -69,6 +74,7 @@ export default function BrandVideoRecordPanel({
             programId={programId}
             getTaskSubmission={getTaskSubmission}
             boxWidth={boxWidth || undefined}
+            scriptParts={scriptParts}
             onClose={() => setCameraOpen(false)}
             onRecorded={(picked) => {
               setCameraOpen(false);
@@ -92,7 +98,7 @@ export default function BrandVideoRecordPanel({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
             <MaterialIcons name="videocam" size={14} color={WHITE_MUTED} />
             <ILText role="label" color={WHITE_MUTED} style={{ fontSize: 12 }}>
-              Front camera · 2 to 3 min
+              {stageNote}
             </ILText>
           </View>
 
@@ -184,12 +190,23 @@ export default function BrandVideoRecordPanel({
 
 /**
  * The session recording box, as on Core Story / Milestone / the script task. The video task has
- * no recording of its own, so it shows the Session 1 recording from the script task.
+ * no recording of its own, so it shows the Session 1 recording from the script task. Resume
+ * Preparation uses the same box with its own `copy`, `hint` and `trackKeyPrefix`.
  */
-export function BrandVideoSessionBox({ task, fallbackTask, programId }) {
+export function BrandVideoSessionBox({
+  task,
+  fallbackTask,
+  copy = BRAND_VIDEO_RECORD_BRIDGE_COPY,
+  hint = 'Watch how the script becomes a video, or skip it and record now.',
+  trackKeyPrefix = 'brand-video-bridge',
+  placeholder = false,
+}) {
   const [uri, setUri] = useState('');
   const [sourceId, setSourceId] = useState('');
   const [mode, setMode] = useState('card'); // card | watching | skipped | done
+  const [looked, setLooked] = useState(false);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
 
   useEffect(() => {
     let alive = true;
@@ -203,6 +220,13 @@ export function BrandVideoSessionBox({ task, fallbackTask, programId }) {
       if (alive) {
         setUri(found || '');
         setSourceId(id || '');
+        setLooked(true);
+      }
+      // Her batch's own recording, when CX has added one, takes the place of the standard one.
+      const own = await batchRecordingUrl(task);
+      if (alive && own && own !== found && modeRef.current !== 'watching') {
+        setUri(own);
+        setSourceId(task.id);
       }
     })();
     return () => {
@@ -210,7 +234,19 @@ export function BrandVideoSessionBox({ task, fallbackTask, programId }) {
     };
   }, [task, fallbackTask]);
 
-  if (!uri) return null;
+  if (!uri) {
+    // No link yet: keep the box, so every task reads the same and she knows it is coming.
+    return placeholder && looked ? (
+      <View style={{ marginTop: 8 }}>
+        <SessionRecordingCard
+          title={copy.sessionRecordingTitle}
+          hint="The recording will appear here once it is added. You can start the task now."
+          pending
+        />
+      </View>
+    ) : null;
+  }
+  const outside = recordingOpensOutside(uri);
   const poster = getVideoPoster({ taskId: sourceId, uri });
 
   // Watch Session opens the session screen, as on Core Story: glass header, the video,
@@ -227,8 +263,8 @@ export function BrandVideoSessionBox({ task, fallbackTask, programId }) {
           taskId={sourceId}
           videoUri={uri}
           videoPoster={poster}
-          copy={BRAND_VIDEO_RECORD_BRIDGE_COPY}
-          trackKeyPrefix="brand-video-bridge"
+          copy={copy}
+          trackKeyPrefix={trackKeyPrefix}
           onBack={() => setMode('card')}
           onContinueWatched={() => setMode('done')}
           onContinueSkipped={() => setMode('skipped')}
@@ -243,7 +279,7 @@ export function BrandVideoSessionBox({ task, fallbackTask, programId }) {
       <View>
         {sessionScreen}
         <Pressable
-          onPress={() => setMode('watching')}
+          onPress={() => (outside ? openLink(uri) : setMode('watching'))}
           accessibilityRole="button"
           style={{ marginTop: 8, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}
         >
@@ -260,26 +296,32 @@ export function BrandVideoSessionBox({ task, fallbackTask, programId }) {
     <View style={{ marginTop: 8 }}>
       {sessionScreen}
       <SessionRecordingCard
-        title="Core Brand Video Session"
+        title={copy.sessionRecordingTitle}
         videoPoster={poster}
-        hint="Watch how the script becomes a video, or skip it and record now."
-        onWatch={() => setMode('watching')}
+        hint={hint}
+        onWatch={() => (outside ? openLink(uri) : setMode('watching'))}
         onSkipVideo={() => setMode('skipped')}
       />
     </View>
   );
 }
 
+const BRAND_VIDEO_STEPS = [
+  'Read your script on the teleprompter below, once or twice, out loud.',
+  'Tap Record video, or upload a video you have already made.',
+  'Tap Submit video at the bottom.',
+];
+
 /**
  * "About this task": what the video is and the three steps, in the same cream box as the
  * Core Brand Video Script task.
  */
-export function BrandVideoAboutBox({ description }) {
-  const steps = [
-    'Read your script on the teleprompter below, once or twice, out loud.',
-    'Tap Record video, or upload a video you have already made.',
-    'Tap Submit video at the bottom.',
-  ];
+export function BrandVideoAboutBox({
+  description,
+  kicker = 'About this task · 2 to 3 min video',
+  title = 'Record your brand video',
+  steps = BRAND_VIDEO_STEPS,
+}) {
   return (
     <View
       style={{
@@ -292,10 +334,10 @@ export function BrandVideoAboutBox({ description }) {
       }}
     >
       <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10 }]}>
-        About this task · 2 to 3 min video
+        {kicker}
       </ILText>
       <ILText role="title" color={G.dark} style={{ marginTop: 6, fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26 }}>
-        Record your brand video
+        {title}
       </ILText>
       {description ? (
         <ILText role="bodySm" color={G.dark} style={{ fontSize: 14, lineHeight: 20, marginTop: 6 }}>

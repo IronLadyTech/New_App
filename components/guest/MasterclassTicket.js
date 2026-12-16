@@ -221,9 +221,6 @@ export default function MasterclassTicket({ from = 'home', title = 'Your turn. T
               <MaterialIcons name="arrow-forward" size={18} color={G.ink} style={{ marginLeft: 8 }} />
             </Pressable>
           </View>
-          <ILText role="bodySm" color="#FFFFFF" style={{ marginTop: 14, fontSize: 14, lineHeight: 19 }}>
-            Attend both evenings. If it didn’t help, email within 24 hours for a full refund.
-          </ILText>
           <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 18, right: 18, borderTopWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.7)' }} />
           <View pointerEvents="none" style={[dot, { left: -11 }]} />
           <View pointerEvents="none" style={[dot, { right: -11 }]} />

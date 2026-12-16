@@ -5,7 +5,7 @@ export const YOUTUBE_EMBED_ORIGIN = 'https://com.ironlady.app';
 export function youtubeIdFromUri(uri) {
   if (!uri) return null;
   const m = String(uri).match(
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/,
+    /(?:youtube\.com\/watch\?(?:[^#\s]*&)?v=|youtu\.be\/|youtube\.com\/(?:embed|live)\/)([A-Za-z0-9_-]{11})/,
   );
   return m ? m[1] : null;
 }
@@ -14,6 +14,13 @@ export function youtubeIdFromUri(uri) {
 export function isDirectVideoUri(uri) {
   if (!uri) return false;
   return /\.(mp4|m3u8|mov|webm|m4v)(\?|#|$)/i.test(String(uri));
+}
+
+/** Zoom, Drive and similar links: our player cannot play them, so they open outside. */
+export function recordingOpensOutside(uri) {
+  return /^https?:\/\/([\w-]+\.)*(zoom\.us|zoom\.com|drive\.google\.com|docs\.google\.com|loom\.com|vimeo\.com|sharepoint\.com|teams\.microsoft\.com)([/?#]|$)/i.test(
+    String(uri || '').trim()
+  );
 }
 
 /** Any link the app must play itself rather than hand to YouTube or a browser. */

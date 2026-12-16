@@ -4,6 +4,7 @@ import { GUEST_KINDS } from '../../constants/cms';
 import { COMMUNITY_VIDEOS, CSUITE_HOME, DRILLS, EPISODES } from '../guest/guestData';
 import { cleanYoutubeUrl, DRILL_STEP_NUMBERS } from '../../utils/guestMedia';
 import { A, Btn, Field, Input, Row, Select, T } from './adminUi';
+import SpeakerCutout from './SpeakerCutout';
 
 /**
  * CMS → Guest app: the forms for what joins the app's built-in lists (podcast episodes, C-suite
@@ -16,6 +17,7 @@ const BUILT_IN = {
   [GUEST_KINDS.DRILL]: DRILLS,
 };
 export const isAddOn = (kind) => Boolean(BUILT_IN[kind]);
+export const builtInItems = (kind) => BUILT_IN[kind];
 export const builtInCount = (kind) => BUILT_IN[kind].length;
 
 export const EMPTY_VIDEO = { title: '', who: '', role: '', url: '', minutes: '', body: '', imageUrl: '', cutUrl: '' };
@@ -55,7 +57,7 @@ const HINTS = {
   [GUEST_KINDS.COMMUNITY]: ['The day Indra Nooyi came', '100BM and LEP'],
 };
 
-export function VideoForm({ kind, draft, set, busy, onUpload }) {
+export function VideoForm({ kind, draft, set, busy, onUpload, pickFile }) {
   const [titleHint, roleHint] = HINTS[kind];
   const picture = (field, label, hint, ratio) => (
     <Field label={label} hint={hint}>
@@ -94,7 +96,7 @@ export function VideoForm({ kind, draft, set, busy, onUpload }) {
       </Field>
       {picture('imageUrl', 'Cover picture (optional)', 'Wide, 16:9. Without one, the app uses the picture from YouTube.', 16 / 9)}
       {kind === GUEST_KINDS.CSUITE
-        ? picture('cutUrl', 'Speaker cut out, no background (optional)', 'PNG, half body. She then sits at the table like the others; without it, the cover is shown.', 0.7)
+        ? <SpeakerCutout draft={draft} set={set} pickFile={pickFile} />
         : null}
     </>
   );
