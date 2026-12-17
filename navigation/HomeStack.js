@@ -66,6 +66,10 @@ export default function HomeStack() {
       <Stack.Screen name="Alumni" component={LepAlumniHomeScreen} />
       <Stack.Screen name="AlumniGraduationFilm" component={LepAlumniGraduationFilmScreen} />
       <Stack.Screen name="AlumniCommunity" component={LepAlumniCommunityScreen} />
+      <Stack.Screen
+        name="AboutIronLady"
+        getComponent={() => require('../screens/guest/AboutIronLadyScreen').default}
+      />
       <Stack.Screen name="ProgramDetail" component={GuestProgramDetailScreen} />
       <Stack.Screen
         name="Practice"

@@ -266,7 +266,7 @@ function Poster({ s, i, n, pos, width, top, onOpen }) {
         ) : (
           <View style={{ height: 150 }} />
         )}
-        {/* What kind of card this is: the Masterclass is the first step, not one of the programs. */}
+        {/* What kind of card this is: the Masterclass is not one of the programs. */}
         {s.id !== 'link' ? (
           <View
             style={{
@@ -281,7 +281,7 @@ function Poster({ s, i, n, pos, width, top, onOpen }) {
             }}
           >
             <ILText role="label" color={ink} maxFontSizeMultiplier={1.1} style={{ fontSize: 13, lineHeight: 17 }}>
-              {s.id === 'mc' ? 'Masterclass · first step' : 'Program'}
+              {s.id === 'mc' ? 'Masterclass' : 'Program'}
             </ILText>
           </View>
         ) : null}

@@ -5,6 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
 import Reanimated, {
   Easing,
+  Extrapolation,
+  interpolate,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -24,8 +26,8 @@ const SMOOTH = Easing.inOut(Easing.cubic);
 const REST = 0.14; // how much of "now" shows before she drags
 
 /**
- * Women of one program, then and now. She drags the line across: the grey "then" gives way to
- * the colour "now" (a tap does it too). The faces underneath change the woman. UI thread only.
+ * Women of one program, then and now. She drags the line from right to left: the grey "then" gives
+ * way to the colour "now" (a tap does it too). The faces underneath change the woman. UI thread only.
  */
 export default function ThenNow({ women, tone = '#C8161D', onWatch, onAll, allLabel, style }) {
   const { width: screen } = useWindowDimensions();
@@ -34,21 +36,23 @@ export default function ThenNow({ women, tone = '#C8161D', onWatch, onAll, allLa
   const [at, setAt] = useState(0);
   const who = women[at];
   const reduced = useReducedMotion();
-  const x = useSharedValue(W * REST);
+  const still = W * (1 - REST); // where the line waits: near the right side
+  const x = useSharedValue(still);
   const from = useSharedValue(0);
+  const dropped = useSharedValue(0); // when she last let go of the line
 
   // A new woman: show her "then", and move the line once so it looks like something to drag.
   useEffect(() => {
     if (reduced) {
-      x.value = W * REST;
+      x.value = still;
       return;
     }
     x.value = withSequence(
-      withTiming(W * REST, { duration: 160 }),
-      withDelay(300, withTiming(W * 0.4, { duration: 620, easing: SMOOTH })),
-      withTiming(W * REST, { duration: 520, easing: SMOOTH })
+      withTiming(still, { duration: 160 }),
+      withDelay(300, withTiming(W * 0.6, { duration: 620, easing: SMOOTH })),
+      withTiming(still, { duration: 520, easing: SMOOTH })
     );
-  }, [at, W, reduced, x]);
+  }, [at, still, W, reduced, x]);
 
   const pan = Gesture.Pan()
     .activeOffsetX([-8, 8])
@@ -60,14 +64,18 @@ export default function ThenNow({ women, tone = '#C8161D', onWatch, onAll, allLa
       x.value = Math.max(0, Math.min(W, from.value + e.translationX));
     })
     .onEnd((e) => {
-      x.value = withSpring(x.value + e.velocityX * 0.12 > W * 0.5 ? W : W * REST, SPRING);
+      dropped.value = Date.now();
+      x.value = withSpring(x.value + e.velocityX * 0.12 < W * 0.5 ? 0 : still, SPRING);
     });
   const flip = () => {
-    const to = x.value > W * 0.5 ? W * REST : W;
+    if (Date.now() - dropped.value < 400) return; // a mouse also clicks when it lets go of a drag
+    const to = x.value < W * 0.5 ? still : 0;
     x.value = reduced ? to : withTiming(to, { duration: 560, easing: SMOOTH });
   };
 
-  const now = useAnimatedStyle(() => ({ width: Math.max(0, Math.min(W, x.value)) }));
+  const now = useAnimatedStyle(() => ({ width: W - Math.max(0, Math.min(W, x.value)) }));
+  // Her result is read only once there is room for it: no cut-off words in the narrow strip.
+  const told = useAnimatedStyle(() => ({ opacity: interpolate(x.value, [W * 0.18, W * 0.5], [1, 0], Extrapolation.CLAMP) }));
   // At the far end the handle stays inside the card, so it can be pulled back.
   const line = useAnimatedStyle(() => ({ transform: [{ translateX: Math.max(-12, Math.min(W - 36, x.value - 24)) }] }));
 
@@ -82,9 +90,11 @@ export default function ThenNow({ women, tone = '#C8161D', onWatch, onAll, allLa
             accessibilityLabel={`${who.name}, ${who.role}. Then: ${who.before}. Now: ${who.after}`}
             style={{ width: W, height: H, borderRadius: 28, overflow: 'hidden', backgroundColor: '#17262B' }}
           >
-            <Side who={who} W={W} H={H} label="Then" text={who.before} wall="#8D9A9C" veil="rgba(23,38,43,0.45)" foot="#17262B" right />
-            <Reanimated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, overflow: 'hidden' }, now]}>
-              <Side who={who} W={W} H={H} label="Now" text={who.after} wall={G.pink} foot={tone} big={who.big} />
+            <Side who={who} W={W} H={H} label="Then" text={who.before} wall="#8D9A9C" veil="rgba(23,38,43,0.45)" foot="#17262B" strip />
+            <Reanimated.View style={[{ position: 'absolute', top: 0, bottom: 0, right: 0, overflow: 'hidden' }, now]}>
+              <View style={{ position: 'absolute', top: 0, right: 0, width: W, height: H }}>
+                <Side who={who} W={W} H={H} label="Now" text={who.after} wall={G.pink} foot={tone} big={who.big} told={told} />
+              </View>
             </Reanimated.View>
             <Reanimated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: 48, alignItems: 'center' }, line]}>
               <View style={{ width: 3, flex: 1, backgroundColor: '#FFFFFF' }} />
@@ -185,7 +195,7 @@ function Face({ w, on, onPress }) {
   );
 }
 
-function Side({ who, W, H, label, text, wall, veil, foot, big, right }) {
+function Side({ who, W, H, label, text, wall, veil, foot, big, strip, told }) {
   const artH = Math.round(H * 0.72);
   const cutH = who.cut ? Math.min(artH * 0.92, (W * 0.96) / who.cut.ratio) : 0;
   return (
@@ -200,8 +210,8 @@ function Side({ who, W, H, label, text, wall, veil, foot, big, right }) {
         <LinearGradient colors={[`${foot}00`, foot]} style={{ position: 'absolute', left: 0, right: 0, bottom: 2, height: artH * 0.4 }} />
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 4, backgroundColor: foot }} />
       </View>
-      {/* "Then" keeps clear of the strip of "now" that already shows on the left */}
-      <View style={{ position: 'absolute', left: right ? W * REST + 22 : 20, right: 20, bottom: 20 }}>
+      {/* "Then" keeps clear of the strip of "now" that already shows on the right */}
+      <Reanimated.View style={[{ position: 'absolute', left: 20, right: strip ? W * REST + 22 : 20, bottom: 20 }, told]}>
         <ILText role="label" color="#FFFFFF" style={{ fontSize: 14, lineHeight: 19 }}>
           {label}
         </ILText>
@@ -225,7 +235,7 @@ function Side({ who, W, H, label, text, wall, veil, foot, big, right }) {
         >
           {text}
         </ILText>
-      </View>
+      </Reanimated.View>
     </View>
   );
 }

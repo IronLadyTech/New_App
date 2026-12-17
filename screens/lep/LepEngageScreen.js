@@ -80,12 +80,12 @@ function CsuiteVideos({ nav }) {
   return (
     <View style={{ marginTop: 36 }}>
       <TopTable
-        title="Executive stories"
+        title="C-suite Stories"
         items={talks.items}
         showSeat={false}
         onOpen={(c) => nav.goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
       />
-      <SeeAll label={`See all ${talks.total} C-suite talks`} onPress={() => nav.goEngageMediaList('csuite')} />
+      <SeeAll label="See all C-suite talks" onPress={() => nav.goEngageMediaList('csuite')} />
     </View>
   );
 }
@@ -96,7 +96,7 @@ function PodcastLibrary({ nav }) {
     <View style={{ marginTop: 36 }}>
       <Heading title="Iron Lady Speaks" sub="Our podcast, on a shelf. Tap a name to open it." />
       <EpisodeShelf items={episodes.items} onOpen={(e) => nav.goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })} style={{ marginTop: 14 }} />
-      <SeeAll label={`See all ${episodes.total} episodes`} onPress={() => nav.goEngageMediaList('podcast')} />
+      <SeeAll label="See all episodes" onPress={() => nav.goEngageMediaList('podcast')} />
     </View>
   );
 }
@@ -200,9 +200,9 @@ function EnrolledEngage({ nav, topPad }) {
 
       <View style={{ paddingHorizontal: 20 }}>
       <CmsEngageFeed programId="lep" cmsBatch={cmsBatch} navigation={navigation} />
-      {/* Order (program team): Executive stories & innovations, Iron Lady Speaks, then events. */}
-      <CsuiteVideos nav={nav} />
+      {/* Order: the podcast, then the C-suite stories, then events. */}
       <PodcastLibrary nav={nav} />
+      <CsuiteVideos nav={nav} />
       <LepEvents nav={nav} />
 
       <ILGuideWhisperLep
@@ -231,9 +231,9 @@ function RegisteredEngage({ nav, topPad }) {
 
       <View style={{ paddingHorizontal: 20 }}>
       <CmsEngageFeed programId="lep" cmsBatch={cmsBatch} navigation={navigation} />
-      {/* Order (program team): Executive stories & innovations, Iron Lady Speaks, then events. */}
-      <CsuiteVideos nav={nav} />
+      {/* Order: the podcast, then the C-suite stories, then events. */}
       <PodcastLibrary nav={nav} />
+      <CsuiteVideos nav={nav} />
 
       <LepEvents nav={nav} />
 

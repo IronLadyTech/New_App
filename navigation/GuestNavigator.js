@@ -69,6 +69,11 @@ export default function GuestNavigator() {
       <Stack.Screen name="GuestTabs" component={GuestTabs} />
       <Stack.Screen name="ProgramDetail" component={GuestProgramDetailScreen} />
       <Stack.Screen name="GuestDrill" component={GuestDrillScreen} />
+      <Stack.Screen
+        name="AboutIronLady"
+        getComponent={() => require('../screens/guest/AboutIronLadyScreen').default}
+      />
+      <Stack.Screen name="GuestMe" getComponent={() => require('../screens/guest/GuestMeScreen').default} />
       <Stack.Screen name="GuestWomen" component={GuestWomenScreen} />
       <Stack.Screen name="GuestStories" component={GuestStoriesScreen} options={{ animation: 'fade' }} />
       <Stack.Screen

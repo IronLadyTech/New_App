@@ -199,7 +199,7 @@ function NextUp({ item, now }) {
           accessibilityRole="button"
           style={{ marginTop: 16, minHeight: 52, borderRadius: 26, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}
         >
-          <MaterialIcons name="videocam" size={22} color={live ? '#14603A' : RED} />
+          <MaterialIcons name="videocam" size={22} color={ZOOM_GREEN} />
           <ILText role="label" color={G.ink} style={{ marginLeft: 8, fontSize: 16, lineHeight: 21 }}>
             Join on Zoom
           </ILText>
@@ -212,6 +212,8 @@ function NextUp({ item, now }) {
     </View>
   );
 }
+
+const ZOOM_GREEN = '#1B7A4A';
 
 function Leaf({ n, word, style }) {
   const reduced = useReducedMotion();
@@ -278,7 +280,7 @@ function Ticket({ item, first, over, recording, onRecording, onTask }) {
         {join || url || due || recording?.url ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 12 }}>
             {due ? <Pill label="Open task" icon="arrow-forward" onPress={onTask} /> : null}
-            {join ? <Pill label="Join" icon="videocam" onPress={() => openJoin(item)} /> : null}
+            {join ? <Pill label="Join" icon="videocam" color={ZOOM_GREEN} onPress={() => openJoin(item)} /> : null}
             {over && recording?.url ? <Pill label="Watch recording" icon="play-arrow" onPress={() => onRecording(recording)} /> : null}
             {url ? <AddToCalendarButton url={url} variant="outline" align="left" style={{ minHeight: 44 }} /> : null}
           </View>
@@ -288,12 +290,12 @@ function Ticket({ item, first, over, recording, onRecording, onTask }) {
   );
 }
 
-function Pill({ label, icon, onPress }) {
+function Pill({ label, icon, onPress, color = '#D3151C' }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={{ minHeight: 44, borderRadius: 22, backgroundColor: '#D3151C', paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center' }}
+      style={{ minHeight: 44, borderRadius: 22, backgroundColor: color, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center' }}
     >
       <MaterialIcons name={icon} size={18} color="#FFFFFF" />
       <ILText role="label" color="#FFFFFF" style={{ marginLeft: 6, fontSize: 14, lineHeight: 19 }}>

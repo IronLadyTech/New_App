@@ -705,15 +705,18 @@ function RegisteredNextSessionCard({ upcoming, onAddCalendar, onOpenSchedule }) 
           marginTop: 10,
           minHeight: 48,
           borderRadius: 999,
-          backgroundColor: T.teal,
+          backgroundColor: canJoin ? '#1B7A4A' : T.teal,
           alignItems: 'center',
           justifyContent: 'center',
           paddingHorizontal: 12,
         }}
       >
-        <ILText role="label" color="#FFFFFF" style={{ fontSize: 15 }}>
-          {canJoin ? 'Join Zoom session' : 'View full schedule'}
-        </ILText>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {canJoin ? <MaterialIcons name="videocam" size={21} color="#FFFFFF" style={{ marginRight: 8 }} /> : null}
+          <ILText role="label" color="#FFFFFF" style={{ fontSize: 15 }}>
+            {canJoin ? 'Join Zoom session' : 'View full schedule'}
+          </ILText>
+        </View>
         {!canJoin ? (
           <ILText role="bodySm" color="rgba(255,255,255,0.65)" style={{ marginTop: 2, fontSize: 11 }}>
             Your host adds the Zoom link in the batch calendar

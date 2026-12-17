@@ -15,13 +15,15 @@ import Pressable from '../il/Press';
 import ILText from '../il/ILText';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
+import useAutoTurn from '../../hooks/useAutoTurn';
 
 const STATION = 132;
 const TICKS = 11;
 
 /**
  * The podcast as a radio: she drags the dial and each guest fades in like a station. One native
- * scroll turns the dial; the pictures follow it on the UI thread.
+ * scroll turns the dial; the pictures follow it on the UI thread. It moves to the next guest by itself
+ * every few seconds, until she touches it.
  */
 export default function TuneIn({ items, onOpen, inset = 20, style }) {
   const { width: screen } = useWindowDimensions();
@@ -41,6 +43,8 @@ export default function TuneIn({ items, onOpen, inset = 20, style }) {
     }
   );
   const ep = items[Math.min(at, last)];
+  const tune = (i) => ref.current?.scrollTo?.({ x: i * STATION, animated: true });
+  const touch = useAutoTurn({ step: at, wait: 5000, on: last > 0, turn: () => tune(at >= last ? 0 : at + 1) });
   const picH = Math.round((W * 9) / 16);
 
   return (
@@ -67,6 +71,8 @@ export default function TuneIn({ items, onOpen, inset = 20, style }) {
           snapToInterval={STATION}
           decelerationRate="fast"
           onScroll={onScroll}
+          onTouchStart={touch}
+          onScrollBeginDrag={touch}
           scrollEventThrottle={16}
           style={Platform.OS === 'web' ? { scrollSnapType: 'x mandatory' } : null}
           contentContainerStyle={{ paddingHorizontal: (W - STATION) / 2 }}
@@ -77,7 +83,10 @@ export default function TuneIn({ items, onOpen, inset = 20, style }) {
               i={i}
               x={x}
               name={e.person.split(' · ')[0]}
-              onPress={() => ref.current?.scrollTo?.({ x: i * STATION, animated: true })}
+              onPress={() => {
+                touch();
+                tune(i);
+              }}
             />
           ))}
         </Reanimated.ScrollView>

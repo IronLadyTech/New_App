@@ -104,7 +104,7 @@ export default function TopTable({ items, onOpen, onSeat, showSeat = true, title
             {title}
           </ILText>
           <ILText role="bodySm" color="#FFFFFF" style={{ marginTop: 2, fontSize: 14, lineHeight: 20 }}>
-            {items.length > 1 ? `${items.length} leaders at one table. Turn it.` : 'A leader at the table.'}
+            {items.length > 1 ? 'Leaders at one table. Turn it.' : 'A leader at the table.'}
           </ILText>
         </View>
 

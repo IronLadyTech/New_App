@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { Animated, Platform, View, useWindowDimensions } from 'react-native';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
 import { G, af } from '../../constants/guestTheme';
 import { RollingNumber, useScreenSeen } from '../../components/guest/HomeMotion';
-import { cachedGuestPassNo, fetchGuestPassNo, guestGreetingFirstName } from '../../services/appGuest';
+import { cachedGuestPassNo, fetchGuestPassNo } from '../../services/appGuest';
+import { useGuestProfile } from '../../services/guestProfile';
 
 /** 78001 → "78,001"; 100001 → "1,00,001" (Indian grouping). */
 function formatPassNo(n) {
@@ -22,9 +23,9 @@ const NAME = Platform.OS === 'web' ? 31 : 40;
 const NOTCH = 22;
 
 const STATS = [
-  ['78,000+', 'trained', G.ink],
-  ['191', 'at ₹1Cr+', G.cta],
-  ['4.9★', 'rating', G.ink],
+  ['1,00,000+', 'Trained', G.ink],
+  ['203+', 'At ₹1Cr+', G.cta],
+  ['4.9★', 'Rating', G.ink],
 ];
 
 function greeting(date = new Date()) {
@@ -57,14 +58,15 @@ function Notch({ edge }) {
  * Her name comes from the "number not recognised" screen.
  */
 export default function ArmyPass() {
-  const [name, setName] = useState('');
+  const name = useGuestProfile().first;
   const [passNo, setPassNo] = useState(null);
   const drop = useRef(new Animated.Value(0)).current;
   const seen = useScreenSeen();
+  const small = useWindowDimensions().width < 350; // the narrowest phones: tighter, so nothing breaks
+  const nameSize = small && Platform.OS === 'web' ? 25 : NAME;
 
   useEffect(() => {
     let alive = true;
-    guestGreetingFirstName().then((first) => setName(first)).catch(() => {});
     // Her own number: the saved one at once, then the server's (first visit, or a new phone).
     cachedGuestPassNo().then((n) => {
       if (alive && n) setPassNo(n);
@@ -110,7 +112,7 @@ export default function ArmyPass() {
         }}
       >
         {/* Main part of the pass. */}
-        <View style={{ flex: 1, paddingLeft: 20, paddingRight: 18, paddingTop: 18, paddingBottom: 16 }}>
+        <View style={{ flex: 1, paddingLeft: small ? 16 : 20, paddingRight: small ? 12 : 18, paddingTop: 18, paddingBottom: 16 }}>
           <ILText role="eyebrow" color={G.cta} style={[af, { fontSize: 10, letterSpacing: 0.6 }]}>
             WELCOME TO THE IRON LADY ARMY
           </ILText>
@@ -126,10 +128,10 @@ export default function ArmyPass() {
             color={G.ink}
             numberOfLines={1}
             adjustsFontSizeToFit
-            style={{ fontFamily: IL_FONTS.displayBold, fontSize: NAME, lineHeight: 48, letterSpacing: -0.8 }}
+            style={{ fontFamily: IL_FONTS.displayBold, fontSize: nameSize, lineHeight: 48, letterSpacing: -0.8 }}
           >
             {name || 'future leader'}
-            <ILText role="display" color={G.cta} style={{ fontFamily: IL_FONTS.displayBold, fontSize: NAME, lineHeight: 48 }}>
+            <ILText role="display" color={G.cta} style={{ fontFamily: IL_FONTS.displayBold, fontSize: nameSize, lineHeight: 48 }}>
               .
             </ILText>
           </ILText>
@@ -137,9 +139,9 @@ export default function ArmyPass() {
           <View style={{ height: 1, backgroundColor: G.line, marginTop: 14, marginBottom: 12 }} />
           <View style={{ flexDirection: 'row' }}>
             {STATS.map(([n, l, c], i) => (
-              <View key={l} style={{ flex: i ? 1 : 1.25, paddingLeft: i ? 8 : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: G.line }}>
-                <RollingNumber value={n} size={16} color={c} font={IL_FONTS.displayBold} />
-                <ILText role="bodySm" color={G.meta} numberOfLines={1} style={{ marginTop: 2, fontSize: 12 }}>
+              <View key={l} style={{ flex: i ? 1 : 1.6, paddingLeft: i ? (small ? 5 : 7) : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: G.line }}>
+                <RollingNumber value={n} size={small ? 13 : 15} color={c} font={IL_FONTS.displayBold} />
+                <ILText role="bodySm" color={G.meta} numberOfLines={1} style={{ marginTop: 2, fontSize: small ? 11 : 12 }}>
                   {l}
                 </ILText>
               </View>

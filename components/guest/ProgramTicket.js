@@ -16,9 +16,9 @@ import { useRegistration } from '../../services/registrations';
 import { OPEN_PROGRAM } from '../payment/RegistrationDoneView';
 
 const TICKETS = {
-  lep: { name: 'Leadership Essentials Program', title: 'Take your place in the next batch.', facts: [['One month', 'live and online'], ['Every Saturday', 'a new batch starts']] },
-  '100bm': { name: '100 Board Members', title: 'Pull up your chair.', facts: [['Six months', 'fully online'], ['Saturdays', '9:00 AM to 12:30 PM']] },
-  mbw: { name: 'Master of Business Warfare', title: 'Make your opening move.', facts: [['One year', 'four quarters'], ['A small circle', 'of senior women']] },
+  lep: { name: 'Leadership Essentials Program', title: 'Take Your Place in the Next Batch.', facts: [['One month', 'live and online'], ['Every Saturday', 'a new batch starts']] },
+  '100bm': { name: '100 Board Members', title: 'Pull Up Your Chair.', facts: [['Six months', 'fully online'], ['Saturdays', '9:00 AM to 12:30 PM']] },
+  mbw: { name: 'Master of Business Warfare', title: 'Make Your Opening Move.', facts: [['One year', 'four quarters'], ['A small circle', 'of senior women']] },
 };
 
 /**
@@ -69,7 +69,7 @@ export default function ProgramTicket({ id, notch = G.page, style }) {
           <View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <ILText role="label" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 22 }}>
-                Registration
+                Book Your Seat
               </ILText>
               <ILText role="title" color="#FFFFFF" maxFontSizeMultiplier={1} style={[af, { fontFamily: IL_FONTS.displayBold, fontSize: 40, lineHeight: 50, letterSpacing: -1.2 }]}>
                 {fee}
@@ -80,7 +80,7 @@ export default function ProgramTicket({ id, notch = G.page, style }) {
               <View style={{ marginTop: 12, minHeight: 54, paddingHorizontal: 20, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.16)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
                 <MaterialIcons name="verified" size={20} color="#FFFFFF" />
                 <ILText role="label" color="#FFFFFF" maxFontSizeMultiplier={1.15} style={{ marginLeft: 8, fontSize: 16, lineHeight: 21 }}>
-                  You’re registered
+                  Your Seat Is Booked
                 </ILText>
               </View>
               <Pressable
@@ -101,23 +101,23 @@ export default function ProgramTicket({ id, notch = G.page, style }) {
                 disabled={pay.paying}
                 accessibilityRole="button"
                 accessibilityState={{ busy: pay.paying }}
-                accessibilityLabel={`Pay ${fee} and register for the ${t.name}`}
+                accessibilityLabel={`Pay ${fee} and book your seat in the ${t.name}`}
                 style={{ marginTop: 12, minHeight: 54, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 27, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center' }}
               >
                 <ILText role="label" color={G.ink} maxFontSizeMultiplier={1.15} style={{ fontSize: 16, lineHeight: 21 }}>
-                  Pay {fee} and register
+                  Pay {fee}, Book My Seat
                 </ILText>
                 <MaterialIcons name="arrow-forward" size={18} color={G.ink} style={{ marginLeft: 8 }} />
               </Pressable>
               <Pressable
                 onPress={() => Linking.openURL(`tel:${who.tel}`).catch(() => {})}
                 accessibilityRole="button"
-                accessibilityLabel={`Questions first? Calls ${who.name}`}
+                accessibilityLabel={`Any queries? Calls ${who.name}`}
                 style={{ marginTop: 10, minHeight: 48, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 24, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', flexDirection: 'row', alignItems: 'center' }}
               >
                 <MaterialIcons name="call" size={18} color="#FFFFFF" />
                 <ILText role="label" color="#FFFFFF" maxFontSizeMultiplier={1.15} style={{ marginLeft: 8, fontSize: 16, lineHeight: 21 }}>
-                  Questions first? Call us
+                  Any Queries? Call Us
                 </ILText>
               </Pressable>
               </>
@@ -125,12 +125,12 @@ export default function ProgramTicket({ id, notch = G.page, style }) {
               <Pressable
                 onPress={() => Linking.openURL(`tel:${who.tel}`).catch(() => {})}
                 accessibilityRole="button"
-                accessibilityLabel={`Call to register for ${fee}. Calls ${who.name}`}
+                accessibilityLabel={`Call to book your seat for ${fee}. Calls ${who.name}`}
                 style={{ marginTop: 12, minHeight: 54, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 27, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center' }}
               >
                 <MaterialIcons name="call" size={18} color={G.ink} />
                 <ILText role="label" color={G.ink} maxFontSizeMultiplier={1.15} style={{ marginLeft: 8, fontSize: 16, lineHeight: 21 }}>
-                  Call to register
+                  Call to Book
                 </ILText>
               </Pressable>
             )}

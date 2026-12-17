@@ -47,7 +47,7 @@ export default function GuestWomenScreen({ navigation, route }) {
       <HeroTop color={G.dark}>
         <View style={{ paddingHorizontal: 20, paddingTop: 12, minHeight: 112 }}>
           <ILText role="display" color="#FFFFFF" accessibilityRole="header" style={{ fontFamily: IL_FONTS.displayBold, fontSize: screen < 380 ? 28 : 34, lineHeight: screen < 380 ? 36 : 43, letterSpacing: -0.8 }}>
-            {women.length === 1 ? 'One woman. One story.' : `${women.length} women. ${women.length} stories.`}
+            {topic === 'all' ? `${women.length} Women. ${women.length} Stories.` : 'They Were You Once.'}
           </ILText>
           <ILText role="body" color="#FFFFFF" style={{ marginTop: 6, fontSize: 16, lineHeight: 23 }}>
             {topicById(topic)?.thought || 'Each one began where you are now. Tap any of them.'}
@@ -78,7 +78,7 @@ export default function GuestWomenScreen({ navigation, route }) {
   const footer = (
     <View style={{ paddingHorizontal: 20, paddingTop: 36, paddingBottom: 12 }}>
       <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 37, letterSpacing: -0.6 }}>
-        The next story is yours.
+        The Next Story Is Yours.
       </ILText>
       {member ? null : (
       <Pressable

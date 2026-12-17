@@ -168,7 +168,7 @@ export function WhiteCard({ children, style, dashed, onPress }) {
   );
 }
 
-export function FindCta({ kicker, title, body, onPress, ctaLabel = 'Find my registration', flat }) {
+export function FindCta({ kicker, title, body, onPress, ctaLabel = 'Find My Seat', flat }) {
   return (
     <View
       style={flat ? null : {

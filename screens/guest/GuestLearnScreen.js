@@ -98,7 +98,7 @@ export default function GuestLearnScreen() {
         </View>
 
         <View style={{ marginTop: 24 }}>
-          <SectionHead title="Must try — guided drills" accent="No login" />
+          <SectionHead title="Must Try — Guided Drills" accent="No login" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, marginHorizontal: -5 }}>
             {drills.map((d) => (
               <View key={d.title} style={{ width: '50%', padding: 5 }}>
@@ -151,7 +151,7 @@ export default function GuestLearnScreen() {
         </View>
 
         <View style={{ marginTop: 24 }}>
-          <SectionHead title="Watch free" accent="Reels" />
+          <SectionHead title="Watch Free" accent="Reels" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, marginHorizontal: -5 }}>
             {REELS.map((r) => (
               <View key={r.title} style={{ width: '50%', padding: 5 }}>
@@ -183,7 +183,7 @@ export default function GuestLearnScreen() {
         </View>
 
         <View style={{ marginTop: 24 }}>
-          <SectionHead title="A first look at the 27 Principles" />
+          <SectionHead title="A First Look at the 27 Principles" />
           <View style={{ marginTop: 12 }}>
             {PRINCIPLES.map((p) => (
               <WhiteCard
@@ -265,8 +265,8 @@ export default function GuestLearnScreen() {
 
         <FindCta
           kicker="Ready for more?"
-          title="Unlock all 27 Principles & the full practice library"
-          body="Takes two minutes to find your registration and pick up where these previews leave off."
+          title="Unlock All 27 Principles & the Full Practice Library"
+          body="Takes two minutes to find your seat and pick up where these previews leave off."
           onPress={findRegistration}
         />
       </RevealScrollView>

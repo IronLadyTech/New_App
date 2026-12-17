@@ -12,14 +12,12 @@ import { dayState, doneCount, nextDay, useGuestChallenge } from '../../services/
 const GAP = 8;
 const RED = { bg: '#C8161D', ink: '#FFFFFF' };
 const PINK = { bg: G.pink, ink: G.ink };
-const TEAL = { bg: G.tealMid, ink: '#FFFFFF' };
-const WHITE = { bg: '#FFFFFF', ink: G.ink };
-/** Front and back of each day's card. None is the dark teal the whole card sits on. */
+/** Two colours only, like a board: red, pink, pink, red. A card turns over to the other one. */
 const SIDES = [
-  { front: RED, back: WHITE },
+  { front: RED, back: PINK },
   { front: PINK, back: RED },
-  { front: TEAL, back: PINK },
-  { front: WHITE, back: TEAL },
+  { front: PINK, back: RED },
+  { front: RED, back: PINK },
 ];
 
 /** The four days as four cards. Tapping one turns it over to what that day is about. */
@@ -76,9 +74,9 @@ function DayCard({ d, sides, size, done }) {
             role="display"
             color={sides.front.ink}
             maxFontSizeMultiplier={1}
-            style={{ fontFamily: IL_FONTS.displayBold, fontSize: size * 0.32, lineHeight: size * 0.42, letterSpacing: -1 }}
+            style={{ fontFamily: IL_FONTS.displayBold, fontSize: size * 0.22, lineHeight: size * 0.3, letterSpacing: -0.6 }}
           >
-            {d.n}
+            {`Day ${d.n}`}
           </ILText>
           <MaterialIcons name={done ? 'check-circle' : 'flip'} size={done ? 24 : 20} color={sides.front.ink} />
         </View>

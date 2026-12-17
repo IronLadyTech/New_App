@@ -54,7 +54,7 @@ export default function GuestProgramsScreen() {
             accessibilityRole="header"
             style={{ fontFamily: IL_FONTS.displayBold, fontSize: 34, lineHeight: 43, letterSpacing: -0.8 }}
           >
-            Four programs. One is your next move.
+            Find the Program That Moves You Up.
           </ILText>
           <ILText role="body" color={G.body} style={{ marginTop: 8, fontSize: 16, lineHeight: 23 }}>
             From a full year down to two evenings. Tap one to look inside.
@@ -69,7 +69,7 @@ export default function GuestProgramsScreen() {
             <ProgramPoster
               p={p}
               price={mc ? (hasSeat ? null : offer.price) : registrationFee(p.id)}
-              priceLabel={mc ? (hasSeat ? 'Your seat is booked' : 'Both evenings') : 'Registration'}
+              priceLabel={mc ? (hasSeat ? 'Your Seat Is Booked' : 'Both Evenings') : 'Book Your Seat'}
               onOpen={goProgram}
               onWomen={(id) => goWomen(`p:${id}`)}
             />
@@ -91,7 +91,7 @@ export default function GuestProgramsScreen() {
 
         {hasSeat ? null : (
           <Band>
-            <MasterclassTicket from="programs" title="Start with two evenings." />
+            <MasterclassTicket from="programs" title="Start with Two Evenings." />
           </Band>
         )}
 
@@ -103,7 +103,7 @@ export default function GuestProgramsScreen() {
             accessibilityRole="header"
             style={{ marginBottom: 4, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 31, letterSpacing: -0.4 }}
           >
-            In every program
+            In Every Program
           </ILText>
           {EVERY_PROGRAM.map(([icon, t, s], i) => (
             <View key={t} style={{ flexDirection: 'row', paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: G.dash }}>
@@ -123,8 +123,8 @@ export default function GuestProgramsScreen() {
 
         <Band last style={{ paddingTop: 0, paddingBottom: LIQUID_TAB_PAD + Math.max(insets.bottom, 8) + 8 }}>
         <FindCta
-          title="Already joined?"
-          body="Find your registration, and your own batch, lessons and tasks open up."
+          title="Already Joined?"
+          body="Find your seat, and your own batch, lessons and tasks open up."
           onPress={findRegistration}
         />
         </Band>

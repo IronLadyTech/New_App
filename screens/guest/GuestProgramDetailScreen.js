@@ -42,6 +42,8 @@ import { SUPPORT_CONTACTS } from '../../constants/supportContacts';
 import { useLepNav } from '../lep/useLepNav';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import MasterclassTicket from '../../components/guest/MasterclassTicket';
+import CourseFee from '../../components/guest/CourseFee';
+import FourThings from '../../components/guest/FourThings';
 import { ForYou, HowItRuns, HowYouGetIn, InTheirWords, Inside, TwoEvenings, YouLeaveWith } from '../../components/guest/ProgramFacts';
 import { EPISODES } from './guestData';
 import { GUEST_KINDS } from '../../constants/cms';
@@ -121,7 +123,7 @@ function McBody({ onFind, member, onWatch, guest }) {
     <View>
       <HeroTop color={G.tealMid}>
       <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>
-        <Headline light lines={['Two evenings.', 'A different career.']} accentLast />
+        <Headline light lines={['Two Evenings.', 'A Different Career.']} accentLast />
         <ILText role="body" color="#FFFFFF" style={{ marginTop: 10, fontSize: 16, lineHeight: 23 }}>
           Log in from home after work. You don’t just listen: you practice four big ideas, live.
         </ILText>
@@ -133,7 +135,7 @@ function McBody({ onFind, member, onWatch, guest }) {
         <Band>
         {member ? (
           <View>
-            <Section title="Pick your two evenings" sub="Same content, two slots every week" />
+            <Section title="Pick Your Two Evenings" sub="Same content, two slots every week" />
             <View style={{ marginTop: 12, backgroundColor: G.dark, borderRadius: 20, padding: 16, borderWidth: 2, borderColor: G.cta }}>
               <SlotRow dark a="Tue" as="7:00 PM · Evening 1" b="Wed" bs="6:30 PM · Evening 2" label="Weekday slot" />
             </View>
@@ -144,35 +146,13 @@ function McBody({ onFind, member, onWatch, guest }) {
         ) : null}
 
         <View style={{ marginTop: member ? 32 : 0 }}>
-          <Head title="You walk out with four things" />
-          <View style={{ marginTop: 16 }}>
-            {practise.map(([t, d, bg, ink], i) => (
-              <View
-                key={t}
-                style={{
-                  marginLeft: i * 14,
-                  marginRight: (3 - i) * 14,
-                  marginTop: i ? -10 : 0,
-                  backgroundColor: bg,
-                  borderRadius: 22,
-                  padding: 18,
-                  paddingBottom: i < 3 ? 28 : 20,
-                }}
-              >
-                <ILText role="title" color={ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 29 }}>
-                  {t}
-                </ILText>
-                <ILText role="body" color={ink} style={{ marginTop: 4, fontSize: 16, lineHeight: 22 }}>
-                  {d}
-                </ILText>
-              </View>
-            ))}
-          </View>
+          <Head title="You Walk Out with Four Things" />
+          <FourThings items={practise} style={{ marginTop: 16 }} />
         </View>
 
         </Band>
 
-        <Band look="dark">
+        <Band look="dark" gap={16}>
           <ForYou id="mc" light />
         </Band>
 
@@ -183,17 +163,17 @@ function McBody({ onFind, member, onWatch, guest }) {
         <Band>
         <Voices
           id="mc"
-          title="It began with two evenings"
+          title="It Began with Two Evenings"
           sub="Each of them started with this Masterclass. Pull the line to see what came next."
           onWatch={onWatch}
           guest={guest}
-          allLabel={(n) => `See all ${n} women who began here`}
+          allLabel="See all the women who began here"
         />
 
         </Band>
 
         <Band>
-          <Head title="Hear it from them" />
+          <Head title="Hear It from Them" />
           <VideoNotes items={NOTES.mc} onWatch={onWatch} style={{ marginTop: 16 }} />
         </Band>
 
@@ -211,9 +191,9 @@ function McBody({ onFind, member, onWatch, guest }) {
 
         <StatRow
           items={[
-            ['78,000+', 'women trained'],
-            ['191', 'earn ₹1Cr+'],
-            ['1M', 'is our goal'],
+            ['1,00,000+', 'Women trained'],
+            ['203+', 'Earn ₹1Cr+'],
+            ['1M', 'Is our goal'],
           ]}
         />
         <AdvisorNote />
@@ -251,7 +231,7 @@ function LepBody({ onFind, onWatch, guest }) {
     <View>
       <HeroTop color={G.tealMid}>
       <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 24 }}>
-        <Headline light lines={['One month.', 'A new trajectory.']} accentLast />
+        <Headline light lines={['One Month.', 'A New Trajectory.']} accentLast />
         <ILText role="body" color="#FFFFFF" style={{ marginTop: 10, fontSize: 16, lineHeight: 23 }}>
           For women who are ready to stop waiting to be noticed. A new batch starts every Saturday.
         </ILText>
@@ -260,29 +240,33 @@ function LepBody({ onFind, onWatch, guest }) {
       </HeroTop>
 
       <RevealBlocks>
-        <Band look="pink">
+        <Band look="pink" gap={16}>
           <ForYou id="lep" />
         </Band>
 
         <Band>
           <Voices
             id="lep"
-            title="What one month did"
+            title="What One Month Did"
             sub="They all took LEP. Pull the line to see then and now."
             tone={G.tealMid}
             onWatch={onWatch}
             guest={guest}
-            allLabel={(n) => `See all ${n} LEP women`}
+            allLabel="See all the LEP women"
           />
         </Band>
 
         <Band>
-          <Head title="Hear it from them" />
+          <Head title="Hear It from Them" />
           <VideoNotes items={NOTES.lep} onWatch={onWatch} style={{ marginTop: 16 }} />
         </Band>
 
-        <Band look="dark">
-          <HowItRuns id="lep" title="How the month runs" light />
+        <Band>
+          <CourseFee id="lep" />
+        </Band>
+
+        <Band look="dark" gap={16}>
+          <HowItRuns id="lep" title="How the Month Runs" light />
         </Band>
 
         <Band>
@@ -296,7 +280,7 @@ function LepBody({ onFind, onWatch, guest }) {
         <Band>
           <View style={{ backgroundColor: G.dark, borderRadius: 26, padding: 20, paddingBottom: 14 }}>
             <ILText role="title" color="#FFFFFF" accessibilityRole="header" style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 32 }}>
-              From first task to certificate
+              From First Task to Certificate
             </ILText>
             <DayPath days={LEP_PATH} base={90} />
           </View>
@@ -305,13 +289,13 @@ function LepBody({ onFind, onWatch, guest }) {
         <SuvarnaQuote />
 
         <Band>
-          <Head title="Every Thursday, your community" sub="8 to 9 PM, and it goes on after the month ends." />
+          <Head title="Every Thursday, Your Community" sub="8 to 9 PM, and it goes on after the month ends." />
           <View style={{ marginTop: 12, backgroundColor: '#FFFFFF', borderRadius: 22, paddingHorizontal: 16, paddingVertical: 6 }}>
             <CommunityTracks />
           </View>
           <View style={{ marginTop: 10, backgroundColor: G.pink, borderRadius: 22, padding: 18, flexDirection: 'row', alignItems: 'center' }}>
             <StatNum color="#C8161D" size={44}>
-              191
+              203+
             </StatNum>
             <ILText role="body" color={G.ink} style={{ flex: 1, marginLeft: 16, fontSize: 16, lineHeight: 23 }}>
               women in the Iron Lady community now earn ₹1 crore or more a year.
@@ -333,8 +317,8 @@ function LepBody({ onFind, onWatch, guest }) {
 
         <Band last style={{ paddingTop: 0 }}>
           <FindCta
-            title="Your first day could be two weeks away"
-            body="Find your registration, or pick a batch date if you haven’t signed up yet."
+            title="Your First Day Could Be Two Weeks Away"
+            body="Find your seat, or pick a batch date if you haven’t booked yet."
             onPress={onFind}
           />
           {guest ? null : <AdvisorCta />}
@@ -351,7 +335,7 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
     <View>
       <HeroTop color={G.dark}>
       <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 26 }}>
-        <Headline light accentLast lines={['There’s a seat at the board.', 'It has your name on it.']} />
+        <Headline light accentLast lines={['There’s a Seat at the Board.', 'It Has Your Name on It.']} />
         <ILText role="body" color="#FFFFFF" style={{ marginTop: 10, fontSize: 16, lineHeight: 23 }}>
           Six months, fully online. Your profile, your pitch and your network, made ready for a board.
         </ILText>
@@ -365,7 +349,7 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
       <RevealBlocks>
         <Band>
         <View>
-          <Head title="Six months, one staircase" sub="You climb it with a batch of senior women." />
+          <Head title="Six Months, One Staircase" sub="You climb it with a batch of senior women." />
           <ClimbSteps />
           <View style={{ marginTop: 16 }}>
             {[
@@ -404,35 +388,39 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
 
         </Band>
 
-        <Band look="pink">
+        <Band look="pink" gap={16}>
           <ForYou id="100bm" />
         </Band>
 
         <Band>
-          <Inside id="100bm" title="Inside the six months" />
+          <Inside id="100bm" title="Inside the Six Months" />
         </Band>
 
         <Band>
         <Voices
           id="100bm"
-          title="They took a chair"
+          title="They Took a Chair"
           sub="Women of 100 Board Members. Pull the line to see then and now."
           tone={G.dark}
           onWatch={onWatch}
           guest={guest}
-          allLabel={(n) => `See all ${n} women of 100BM`}
+          allLabel="See all the women of 100BM"
         />
 
         </Band>
 
-        <Band look="dark">
+        <Band look="dark" gap={16}>
           <InTheirWords id="100bm" />
+        </Band>
+
+        <Band>
+          <CourseFee id="100bm" />
         </Band>
 
         <Band>
         <WideVideo
           img={require('../../assets/il/stories/notes/graduation.webp')}
-          title="See them graduate"
+          title="See Them Graduate"
           sub="100 Board Members, graduation ceremony 2023"
           time="48 min"
           onPress={() =>
@@ -448,7 +436,7 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
         </Band>
 
         <Band>
-        <Head title="Practice drills" sub="Rehearse the rooms before you’re in them." />
+        <Head title="Practice Drills" sub="Rehearse the rooms before you’re in them." />
         <DrillStage style={{ marginTop: 16 }} />
 
         {guest ? (
@@ -471,9 +459,9 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
 
         <StatRow
           items={[
-            ['78,000+', 'women enrolled'],
-            ['4.9★', 'average rating'],
-            ['Weekly', 'live Q&A'],
+            ['1,00,000+', 'Women trained'],
+            ['4.9★', 'Average rating'],
+            ['Weekly', 'Live Q&A'],
           ]}
         />
 
@@ -484,7 +472,7 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
         </Band>
 
         <Band>
-          <Head title="Your champions" sub="Tap to meet them." />
+          <Head title="Your Champions" sub="Tap to meet them." />
           <ChampionCard
             name="Rekha Nagaraj"
             role="National 100 Board Members Champion, Iron Lady"
@@ -504,7 +492,7 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
         </Band>
 
         <Band>
-          <Head title="From the boardroom" />
+          <Head title="From the Boardroom" />
           <View style={{ height: 16 }} />
           <PodcastRow episode={lakshmi} onPlay={onWatch} />
         </Band>
@@ -519,14 +507,14 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
 
         <Band last style={{ paddingTop: 0 }}>
           <FindCta
-            title={member ? 'Register for 100 Board Members' : 'Onboarding opens as soon as you register'}
+            title={member ? 'Book Your Seat in 100 Board Members' : 'Onboarding Opens as Soon as You Book Your Seat'}
             body={
               member
-                ? 'After LEP, 100BM is the six-month board journey. Open enrollment to register or complete payment.'
-                : 'Find your registration, or pick a batch date if you haven’t signed up yet.'
+                ? 'After LEP, 100BM is the six-month board journey. Open enrollment to book your seat or complete payment.'
+                : 'Find your seat, or pick a batch date if you haven’t booked yet.'
             }
             onPress={onFind}
-            ctaLabel={member ? 'Enrollment & payment' : 'Find my registration'}
+            ctaLabel={member ? 'Enrollment & payment' : 'Find My Seat'}
           />
           {!member ? <AdvisorNote /> : null}
         </Band>
@@ -599,7 +587,7 @@ function Voices({ id, title, sub, tone, onWatch, guest, allLabel }) {
         tone={tone}
         onWatch={onWatch}
         onAll={guest && all.length > women.length ? () => guest.goWomen(`p:${id}`) : null}
-        allLabel={allLabel?.(all.length)}
+        allLabel={allLabel}
         style={{ marginTop: 16 }}
       />
     </View>
@@ -681,6 +669,7 @@ function ChampionCard({ name, role, about, photo, onWatch, time }) {
 }
 
 function MbwBody({ onFind, onWatch, guest }) {
+  const small = useWindowDimensions().width < 350;
   const { items: talks } = useHomeMedia(GUEST_KINDS.CSUITE); // the leaders staff chose for the table
   const simon = useEpisode(0);
   const [quarter, setQuarter] = useState(0);
@@ -689,7 +678,7 @@ function MbwBody({ onFind, onWatch, guest }) {
       <HeroTop color={G.dark}>
         <View style={{ paddingTop: 10, paddingBottom: 26, overflow: 'hidden' }}>
           <View style={{ paddingHorizontal: 20 }}>
-            <Headline light accentLast lines={['Every queen', 'was once a pawn.']} />
+            <Headline light accentLast lines={['Every Queen', 'Was Once a Pawn.']} />
             <ILText role="body" color="#FFFFFF" style={{ marginTop: 10, fontSize: 16, lineHeight: 23 }}>
               One year, four quarters, a closed circle of senior women. Enter the C-suite, and hold your place there.
             </ILText>
@@ -700,17 +689,17 @@ function MbwBody({ onFind, onWatch, guest }) {
 
       <RevealBlocks>
         <Band>
-          <Head title="Built for the top table" />
+          <Head title="Built for the Top Table" />
           <ILText role="body" color={G.body} style={{ marginTop: 8, fontSize: 16, lineHeight: 24 }}>
             Not a course. A war room. A year of strategy built around your market and your competitors, until the move to the C-suite is a plan with a date on it.
           </ILText>
           <View style={{ flexDirection: 'row', marginTop: 18 }}>
             {[
-              ['100+', 'Iron Ladies past ₹1 crore a year'],
-              ['78,000+', 'women in the Iron Lady network'],
+              ['203+', 'Iron Ladies past ₹1 crore a year'],
+              ['1,00,000+', 'Women in the Iron Lady network'],
             ].map(([n, label], i) => (
-              <View key={n} style={{ flex: 1, marginLeft: i ? 10 : 0, borderRadius: 20, padding: 16, backgroundColor: '#FFFDF7' }}>
-                <StatNum color="#C8161D" size={28}>
+              <View key={n} style={{ flex: 1, marginLeft: i ? 10 : 0, borderRadius: 20, padding: small ? 12 : 16, backgroundColor: i ? '#DCE8EA' : G.pink, shadowColor: G.ink, shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}>
+                <StatNum color="#C8161D" size={small ? 22 : 26}>
                   {n}
                 </StatNum>
                 <ILText role="bodySm" color={G.ink} style={{ marginTop: 2, fontSize: 16, lineHeight: 21 }}>
@@ -721,12 +710,12 @@ function MbwBody({ onFind, onWatch, guest }) {
           </View>
         </Band>
 
-        <Band look="dark">
+        <Band look="dark" gap={16}>
           <ForYou id="mbw" light />
         </Band>
 
         <Band>
-          <Head title="What you walk out with" sub="Six pieces, one game. Touch each one." />
+          <Head title="What You Walk Out With" sub="Six pieces, one game. They take turns, or touch the one you want." />
           <ChessSet items={MBW_BUILD} style={{ marginTop: 4 }} />
         </Band>
 
@@ -737,7 +726,7 @@ function MbwBody({ onFind, onWatch, guest }) {
         <Band>
           <Voices
             id="mbw"
-            title="They made the move"
+            title="They Made the Move"
             sub="Both took MBW. Pull the line to see then and now."
             tone={G.tealMid}
             onWatch={onWatch}
@@ -745,17 +734,21 @@ function MbwBody({ onFind, onWatch, guest }) {
           />
         </Band>
 
-        <Band look="pink">
-          <HowItRuns id="mbw" title="How the year runs" />
+        <Band>
+          <CourseFee id="mbw" />
+        </Band>
+
+        <Band look="pink" gap={16}>
+          <HowItRuns id="mbw" title="How the Year Runs" />
         </Band>
 
         <Band>
-          <Head title="How you get in" sub="Two knight’s moves, and you are at the board." />
+          <Head title="How You Get In" sub="Two knight’s moves, and you are at the board." />
           <KnightPath steps={MBW_STEPS} style={{ marginTop: 20 }} />
         </Band>
 
         <Band>
-          <Head title="Your champion" sub="Tap to meet her." />
+          <Head title="Your Champion" sub="Tap to meet her." />
           <ChampionCard
             name="Bavani Sivam"
             role="National C-Suite Champion, Iron Lady"
@@ -777,7 +770,7 @@ function MbwBody({ onFind, onWatch, guest }) {
 
         <Band last style={{ paddingTop: 0 }}>
           <FindCta
-            title="Is the C-suite your next move?"
+            title="Is the C-suite Your Next Move?"
             body="Tell us where you lead today. We’ll show you the fastest route to the top table."
             onPress={onFind}
             ctaLabel="Apply for MBW"
@@ -868,8 +861,8 @@ function StatRow({ items }) {
   return (
     <View style={{ flexDirection: 'row', marginTop: 18 }}>
       {items.map((s, i) => (
-        <View key={s[1]} style={{ flex: 1, marginLeft: i ? 8 : 0, borderRadius: 18, paddingVertical: 14, paddingLeft: 9, paddingRight: 4, backgroundColor: '#FFFDF7' }}>
-          <StatNum size={20}>{s[0]}</StatNum>
+        <View key={s[1]} style={{ flex: i ? 1 : 1.3, marginLeft: i ? 8 : 0, borderRadius: 18, paddingVertical: 14, paddingLeft: 9, paddingRight: 4, backgroundColor: '#FFFDF7' }}>
+          <StatNum size={19}>{s[0]}</StatNum>
           <ILText role="bodySm" color={G.body} style={{ marginTop: 2, fontSize: 14, lineHeight: 19 }}>
             {s[1]}
           </ILText>

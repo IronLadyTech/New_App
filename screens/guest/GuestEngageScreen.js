@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useTransition } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { Image, ScrollView, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -21,11 +21,12 @@ import { COMMUNITY_VIDEOS } from './guestData';
 import { GUEST_KINDS } from '../../constants/cms';
 import { useHomeMedia } from '../../hooks/useGuestCms';
 import { firstName, womanById } from './womenStories';
+import useAutoTurn from '../../hooks/useAutoTurn';
 
 const TABS = [
-  { id: 'Podcast', icon: 'headset', title: 'Pull one off the shelf', sub: 'Iron Lady Speaks, our podcast with Rajesh Bhat. Tap a name to open it.' },
-  { id: 'Events', icon: 'event', title: 'Come and meet us', sub: 'The red days have something on. Tap one.' },
-  { id: 'C-suite', icon: 'co-present', title: 'Ideas from the top', sub: 'Short talks by women who run things. Pick the idea you need today.' },
+  { id: 'Podcast', icon: 'headset', title: 'Pull One Off the Shelf', sub: 'Iron Lady Speaks, our podcast with Rajesh Bhat. Tap a name to open it.' },
+  { id: 'Events', icon: 'event', title: 'Come and Meet Us', sub: 'The red days have something on. Tap one.' },
+  { id: 'C-suite', icon: 'co-present', title: 'Ideas from the Top', sub: 'Short talks by women who run things. Pick the idea you need today.' },
 ];
 /** Wins to open the page with; each one opens that woman's own story. */
 const WINS = ['gunjan', '429', 'lakshmi', '427', '428', 'rajeshwari', '140', '448', '457', 'rajgeetha'];
@@ -74,7 +75,7 @@ export default function GuestEngageScreen({ navigation, route }) {
             onOpen={(e) => goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })}
             style={{ marginTop: 16 }}
           />
-          <SeeAll label={`See all ${episodes.total} episodes`} onPress={() => goMediaList('podcast')} />
+          <SeeAll label="See all episodes" onPress={() => goMediaList('podcast')} />
           <ILText role="bodySm" color={G.body} style={{ marginTop: 14, fontSize: 14, lineHeight: 20 }}>
             Also on Apple Podcasts, Amazon Music and iHeart.
           </ILText>
@@ -90,7 +91,7 @@ export default function GuestEngageScreen({ navigation, route }) {
             style={{ marginTop: 34 }}
           >
             <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 31, letterSpacing: -0.4 }}>
-              The day Indra Nooyi came
+              The Day Indra Nooyi Came
             </ILText>
             <View style={{ marginTop: 12, borderRadius: 24, overflow: 'hidden', aspectRatio: 16 / 9, backgroundColor: G.ink }}>
               <Image source={nooyi.img} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
@@ -108,7 +109,7 @@ export default function GuestEngageScreen({ navigation, route }) {
             onOpen={(c) => goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
             style={{ marginTop: 18 }}
           />
-          <SeeAll label={`See all ${talks.total} talks`} onPress={() => goMediaList('csuite')} />
+          <SeeAll label="See all C-suite talks" onPress={() => goMediaList('csuite')} />
         </>
       ),
     };
@@ -133,7 +134,7 @@ export default function GuestEngageScreen({ navigation, route }) {
             accessibilityRole="header"
             style={{ fontFamily: IL_FONTS.displayBold, fontSize: 34, lineHeight: 43, letterSpacing: -0.8 }}
           >
-            Listen. Show up.{'\n'}Be next.
+            Listen. Show Up.{'\n'}Be Next.
           </ILText>
           <ILText role="body" color={G.body} style={{ marginTop: 8, fontSize: 16, lineHeight: 23 }}>
             The podcast, the events and the talks are free, and open to every woman.
@@ -196,13 +197,13 @@ export default function GuestEngageScreen({ navigation, route }) {
         </Band>
 
         <Band look="dark">
-          <MasterclassTicket notch="#113744" from="engage" brief title="Ready to say yes to yourself?" />
+          <MasterclassTicket notch="#113744" from="engage" brief title="Ready to Say Yes to Yourself?" />
         </Band>
 
         <Band last style={{ paddingTop: 0, paddingBottom: LIQUID_TAB_PAD + Math.max(insets.bottom, 8) + 8 }}>
         <FindCta
-          title="Already one of us?"
-          body="Find your registration. Your batch circle and chapter events open up."
+          title="Already One of Us?"
+          body="Find your seat. Your batch circle and chapter events open up."
           onPress={findRegistration}
         />
         </Band>
@@ -211,16 +212,51 @@ export default function GuestEngageScreen({ navigation, route }) {
   );
 }
 
-/** What women won, as a row of badges she can push along; each opens the woman's story. */
+/** What women won, as a row of badges that slides along by itself; each opens the woman's story. */
 function WinsRow({ onOpen, onAll }) {
+  const row = useRef(null);
+  const starts = useRef([]); // where each badge begins
+  const size = useRef({ view: 0, all: 0 });
+  const here = useRef(0); // where the row is now, also after her own push
+  const [step, setStep] = useState(0);
+  const touch = useAutoTurn({
+    step,
+    wait: 2600,
+    hold: 7000,
+    turn: () => {
+      const end = size.current.all - size.current.view;
+      const next = starts.current.find((s) => s - 20 > here.current + 4);
+      const to = here.current >= end - 4 || next === undefined ? 0 : Math.min(end, next - 20);
+      row.current?.scrollTo({ x: to, animated: true });
+      setStep((n) => n + 1);
+    },
+  });
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, marginTop: 20 }} contentContainerStyle={{ paddingLeft: 20, paddingRight: 10 }}>
+    <ScrollView
+      ref={row}
+      onLayout={(e) => {
+        size.current.view = e.nativeEvent.layout.width;
+      }}
+      onContentSizeChange={(w) => {
+        size.current.all = w;
+      }}
+      onScroll={(e) => {
+        here.current = e.nativeEvent.contentOffset.x;
+      }}
+      scrollEventThrottle={32}
+      onTouchStart={touch}
+      onScrollBeginDrag={touch}
+      horizontal
+      showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, marginTop: 20 }} contentContainerStyle={{ paddingLeft: 20, paddingRight: 10 }}>
       {WINS.map((id, i) => {
         const w = womanById(id);
         const red = i % 3 === 0;
         return (
           <Pressable
             key={id}
+            onLayout={(e) => {
+              starts.current[i] = e.nativeEvent.layout.x;
+            }}
             onPress={() => onOpen(id)}
             accessibilityRole="button"
             accessibilityLabel={`${w.name}: ${w.after}. Open her story`}
@@ -263,7 +299,7 @@ function WinsRow({ onOpen, onAll }) {
         style={{ minHeight: 68, marginRight: 10, paddingHorizontal: 22, borderRadius: 34, borderWidth: 1.5, borderColor: G.ink, justifyContent: 'center' }}
       >
         <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 20 }}>
-          See all 93 women
+          See all the women
         </ILText>
       </Pressable>
     </ScrollView>

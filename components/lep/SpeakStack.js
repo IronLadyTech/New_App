@@ -117,7 +117,7 @@ export default function SpeakStack({ title, items, onOpen, onAll, style }) {
           style={{ marginTop: 14, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' }}
         >
           <ILText role="label" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 20 }}>
-            {`See all ${n} episodes`}
+            See all episodes
           </ILText>
         </Pressable>
       ) : null}

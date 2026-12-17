@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import Reanimated, {
   Extrapolation,
   interpolate,
@@ -114,7 +114,8 @@ function Evening({ d, n }) {
  * batch's date goes on her Lead); otherwise the button opens Iron Lady's booking page.
  * `notch` is the colour behind the ticket; `from` tells the booking page which screen she came from.
  */
-export default function MasterclassTicket({ from = 'home', title = 'Your turn. Two evenings, live.', notch = G.page, brief = false, style }) {
+export default function MasterclassTicket({ from = 'home', title = 'Your Turn. Two Evenings, Live.', notch = G.page, brief = false, style }) {
+  const small = useWindowDimensions().width < 350;
   const entered = useBlockEntered();
   const reduced = useReducedMotion();
   const { user, isGuest } = useAuth();
@@ -186,7 +187,7 @@ export default function MasterclassTicket({ from = 'home', title = 'Your turn. T
                 role="title"
                 color="#FFFFFF"
                 maxFontSizeMultiplier={1}
-                style={[af, { fontFamily: IL_FONTS.displayBold, fontSize: 40, lineHeight: 54, letterSpacing: -1.4 }]}
+                style={[af, { fontFamily: IL_FONTS.displayBold, fontSize: small ? 34 : 40, lineHeight: 54, letterSpacing: -1.4 }]}
               >
                 {next.price}
               </ILText>
@@ -208,7 +209,7 @@ export default function MasterclassTicket({ from = 'home', title = 'Your turn. T
               }
               style={{
                 minHeight: 54,
-                paddingHorizontal: 22,
+                paddingHorizontal: small ? 16 : 22,
                 borderRadius: 27,
                 backgroundColor: '#FFFFFF',
                 flexDirection: 'row',
@@ -216,7 +217,7 @@ export default function MasterclassTicket({ from = 'home', title = 'Your turn. T
               }}
             >
               <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 21 }}>
-                Book my seat
+                Book My Seat
               </ILText>
               <MaterialIcons name="arrow-forward" size={18} color={G.ink} style={{ marginLeft: 8 }} />
             </Pressable>

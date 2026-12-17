@@ -132,7 +132,7 @@ export default function GuestHomeScreen() {
               accessibilityRole="header"
               style={{ fontFamily: IL_FONTS.displayBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 }}
             >
-              Programs we offer
+              Programs We Offer
             </ILText>
             <View style={{ width: 56, height: 4, borderRadius: 2, backgroundColor: G.cta, marginTop: 6 }} />
           </View>
@@ -152,12 +152,12 @@ export default function GuestHomeScreen() {
         </Band>
 
         <Band>
-          <SectionHead title="Stories from women like you" sub="Real results, told by the women who got them." />
+          <SectionHead title="Stories from Women Like You" sub="Real results, told by the women who got them." />
           <StoryDeck items={IRON_STORIES} onOpen={openStory} style={{ marginTop: 10 }} />
         </Band>
 
         <Band>
-          <SectionHead title="Explore by topic" sub="Have you said this to yourself?" />
+          <SectionHead title="Explore by Topic" sub="Have you said this to yourself?" />
           <TopicThoughts onOpen={(t) => goStories(t)} onAll={() => goWomen('all')} style={{ marginTop: 14 }} />
         </Band>
 
@@ -166,7 +166,7 @@ export default function GuestHomeScreen() {
         </Band>
 
         <Band look="pink">
-          <SectionHead title="Must try" sub="Small habits behind their big results. Free, right here." />
+          <SectionHead title="Must Try" sub="Small habits behind their big results. Free, right here." />
           <MustTry drills={drills} onStart={goDrill} style={{ marginTop: 14 }} />
         </Band>
 
@@ -186,7 +186,7 @@ export default function GuestHomeScreen() {
             onOpen={(c) => goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
             onSeat={() => goProgram('mc')}
           />
-          <SeeAll label={`See all ${talks.total} talks`} onPress={() => goMediaList('csuite')} />
+          <SeeAll label="See all C-suite talks" onPress={() => goMediaList('csuite')} />
         </Band>
 
         <Band>
@@ -196,11 +196,11 @@ export default function GuestHomeScreen() {
             onOpen={(e) => goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })}
             style={{ marginTop: 16 }}
           />
-          <SeeAll label={`See all ${episodes.total} episodes`} onPress={() => goMediaList('podcast')} />
+          <SeeAll label="See all episodes" onPress={() => goMediaList('podcast')} />
         </Band>
 
         <Band>
-          <SectionHead title="Community videos" sub="Women who were in your place, on film." />
+          <SectionHead title="Community Videos" sub="Women who were in your place, on film." />
           <FilmStrip
             items={films}
             onOpen={(v) => goWatch({ assetKey: v.assetKey, title: v.title, sub: v.meta })}
@@ -222,8 +222,8 @@ export default function GuestHomeScreen() {
 
         <Band last style={{ paddingTop: 0, paddingBottom: LIQUID_TAB_PAD + Math.max(insets.bottom, 8) + 8 }}>
           <FindCta
-            title="Registered already? Let’s match your number"
-            body="You can watch and read everything here as a guest. Tell us the number or email you registered with, and your own batch, principles and community open up."
+            title="Booked Already? Let’s Match Your Number"
+            body="You can watch and read everything here as a guest. Tell us the number or email you booked with, and your own batch, principles and community open up."
             onPress={findRegistration}
           />
         </Band>

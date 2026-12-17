@@ -64,6 +64,13 @@ export const REGISTRATION_FEE = {
   mbw: 8999,
 };
 
+/** The whole course fee (INR), registration included: what a guest sees on each program page. */
+export const COURSE_FEE = {
+  lep: 35000,
+  '100bm': 67500,
+  mbw: 190000,
+};
+
 /**
  * 100 Board Members fee (INR): registration + programme balance. The balance is lower for a
  * learner coming fresh from LEP. Used until Zoho has a 100BM course fee for her.

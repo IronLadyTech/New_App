@@ -1028,16 +1028,19 @@ function EnrolledHome({ cmsBatch }) {
           }}
           style={{
             marginTop: upcoming.live ? 16 : 10,
-            backgroundColor: upcoming.live ? '#1B7A4A' : G.dark,
+            backgroundColor: upcoming.ready ? '#1B7A4A' : G.dark,
             borderRadius: 999,
             paddingVertical: 14,
             alignItems: 'center',
           }}
         >
-          <ILText role="label" color="#FFFFFF">
-            {upcoming.live && upcoming.ready ? 'Join live on Zoom' : upcoming.ready ? 'Join Zoom session' : 'Zoom Boardroom link'}
-          </ILText>
-          <ILText role="bodySm" color="rgba(255,255,255,0.6)" style={{ marginTop: 2, fontSize: 11 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <MaterialIcons name="videocam" size={21} color={upcoming.ready ? '#FFFFFF' : '#7FD3A2'} style={{ marginRight: 8 }} />
+            <ILText role="label" color="#FFFFFF">
+              {upcoming.live && upcoming.ready ? 'Join live on Zoom' : upcoming.ready ? 'Join Zoom session' : 'Zoom Boardroom link'}
+            </ILText>
+          </View>
+          <ILText role="bodySm" color={upcoming.ready ? '#FFFFFF' : 'rgba(255,255,255,0.6)'} style={{ marginTop: 2, fontSize: 11 }}>
             {upcoming.ready ? 'Opens your batch join link' : 'Unlocks when the host posts the link'}
           </ILText>
         </Pressable>

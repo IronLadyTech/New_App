@@ -5,8 +5,20 @@ import { CASES_ENR, PODCASTS } from '../screens/lep/lepData';
 import { videoLength } from '../constants/videoDurations';
 
 const CMS_FRESH_DAYS = 7;
-// An Army event takes the card only in its last 3 days; at 14 it sat on Home for two weeks.
-const ARMY_SOON_DAYS = 3;
+// An Army event takes the card only on the day before it. Events run almost every weekend, so
+// "in the next 3 days" showed the calendar card for half of every week.
+const ARMY_DAYS_BEFORE = 1;
+
+/** The card's turns, one a day. Six, not seven, so a kind is not tied to one weekday. */
+const TURNS = ['breathe', 'listen', 'brave', 'principle', 'stronger', 'csuite'];
+
+/** Days since 1970 for a local date; the same number all day. */
+function dayNumber(iso) {
+  const [y, m, d] = String(iso || '').split('-').map(Number);
+  return y && m && d ? Math.round(Date.UTC(y, m - 1, d) / 86400000) : 0;
+}
+/** How many times all the turns have gone round: moves each kind on to its next item. */
+const roundOf = (iso) => Math.floor(dayNumber(iso) / TURNS.length);
 
 const PRINCIPLE_MOMENT_BODY =
   'Leadership is practised step by step. Sit with this idea for a minute — pick one small action today if it speaks to you.';
@@ -60,7 +72,7 @@ function pickSoonArmyEvent({ nextOffline, featured, todayIso }) {
   for (const ev of candidates) {
     if (!ev.dateIso) continue;
     const inDays = calendarDaysBetween(todayIso, ev.dateIso);
-    if (inDays != null && inDays >= 0 && inDays <= ARMY_SOON_DAYS) return ev;
+    if (inDays === ARMY_DAYS_BEFORE) return ev;
   }
   return null;
 }
@@ -68,9 +80,7 @@ function pickSoonArmyEvent({ nextOffline, featured, todayIso }) {
 function pickEngageListen(todayIso, removed) {
   const list = PODCASTS.filter((p) => !removed?.has(p.assetKey));
   if (!list.length) return null;
-  const t = parseLocalIso(todayIso);
-  const dayIndex = t ? Math.floor(t.getTime() / 86400000) : 0;
-  const ep = list[dayIndex % list.length];
+  const ep = list[roundOf(todayIso) % list.length];
   return ep
     ? {
         title: ep.title,
@@ -87,13 +97,11 @@ function pickEngageListen(todayIso, removed) {
     : null;
 }
 
-/** A C-suite story, a different one each time it comes round (every third day). */
+/** A C-suite story, a different one each time it comes round (every sixth day). */
 function pickCsuiteStory(todayIso, removed) {
   const list = CASES_ENR.filter((c) => !removed?.has(c.assetKey));
   if (!list.length) return null;
-  const t = parseLocalIso(todayIso);
-  const dayIndex = t ? Math.floor(t.getTime() / 86400000) : 0;
-  const c = list[Math.floor(dayIndex / 3) % list.length];
+  const c = list[roundOf(todayIso) % list.length];
   return c || null;
 }
 
@@ -118,11 +126,10 @@ function pickPrincipleMoment(todayIso, day1Iso) {
 
 /**
  * One optional “moment” between Today’s practice and Due this week — not a checklist item.
- * Priority: fresh CMS post → Army event in the next 3 days → otherwise a new card each day,
- * alternating a podcast episode and a leadership principle.
+ * Priority: fresh CMS post → Army event tomorrow → otherwise a new kind of card each day (TURNS).
  */
 export function resolveLepHomeMoment({ todayIso, day1Iso, cmsPosts = [], nextOffline, featured, force = null, skipPrinciple = false, removed = null }) {
-  // force: the tester preview shows one kind on demand ('cms' | 'army' | 'listen' | 'principle'),
+  // force: the tester preview shows one kind on demand ('cms' | 'army' or any of TURNS),
   // using the newest post / next event even when it is outside the usual window.
   const cms =
     force === 'cms'
@@ -183,13 +190,12 @@ export function resolveLepHomeMoment({ todayIso, day1Iso, cmsPosts = [], nextOff
     };
   }
 
-  // Otherwise the card changes every day, in turn: a podcast, a leadership principle, a C-suite
-  // story (C-suite was never offered before).
-  const t = parseLocalIso(todayIso);
-  const day = t ? Math.floor(t.getTime() / 86400000) % 3 : 0;
+  // Otherwise a different kind every day.
+  const due = force || TURNS[dayNumber(todayIso) % TURNS.length];
   // Home already offers today's principle as her practice: a podcast takes its turn.
-  const turn = force === 'listen' ? 0 : force === 'principle' ? 1 : force === 'csuite' ? 2 : skipPrinciple && day === 1 ? 0 : day;
-  if (turn === 2) {
+  const turn = !force && skipPrinciple && due === 'principle' ? 'listen' : due;
+  if (turn === 'breathe' || turn === 'stronger' || turn === 'brave') return { kind: turn, round: roundOf(todayIso) };
+  if (turn === 'csuite') {
     const c = pickCsuiteStory(todayIso, removed);
     if (c) {
       return {
@@ -210,7 +216,7 @@ export function resolveLepHomeMoment({ todayIso, day1Iso, cmsPosts = [], nextOff
       };
     }
   }
-  const listen = turn === 0 ? pickEngageListen(todayIso, removed) : null;
+  const listen = turn === 'listen' ? pickEngageListen(todayIso, removed) : null;
   if (listen) {
     return {
       kind: 'listen',

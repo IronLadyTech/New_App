@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 import { IL_BRAND, IL_FONTS } from '../../constants/ironLadyBrand';
 
 // Playfair ships old-style figures (9 drops below the line, 2 sits short); force lining digits.
@@ -25,6 +25,27 @@ const ROLES = {
   wordmark: { fontFamily: IL_FONTS.display, fontSize: 20, lineHeight: 26, letterSpacing: 0 },
 };
 
+/*
+ * Playfair's rupee sign has hairline strokes that fade at small sizes and on a colour, so in that
+ * font the sign alone is set in the bold plain face, where both its bars are clear.
+ */
+const RUPEE = { fontFamily: IL_FONTS.bold, letterSpacing: 0 };
+const hasRupee = (c) => typeof c === 'string' && c.includes('₹');
+function clearRupee(children, style) {
+  if (!(Array.isArray(children) ? children.some(hasRupee) : hasRupee(children))) return children;
+  if (!String(StyleSheet.flatten(style)?.fontFamily || '').startsWith('Playfair')) return children;
+  return React.Children.map(children, (c) =>
+    hasRupee(c)
+      ? c.split('₹').map((part, i) => (
+          <React.Fragment key={i}>
+            {i ? <Text style={RUPEE}>₹</Text> : null}
+            {part}
+          </React.Fragment>
+        ))
+      : c
+  );
+}
+
 export default function ILText({
   role = 'body',
   color = IL_BRAND.ink,
@@ -41,7 +62,7 @@ export default function ILText({
       style={[base, ROLES[role] || ROLES.body, { color }, align ? { textAlign: align } : null, style]}
       {...rest}
     >
-      {children}
+      {clearRupee(children, [ROLES[role] || ROLES.body, style])}
     </Text>
   );
 }

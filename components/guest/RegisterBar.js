@@ -75,7 +75,7 @@ export default function RegisterBar({ id, up }) {
   const mc = id === 'mc';
   const price = mc ? offer.price : registrationFee(id);
   const call = !mc && !live;
-  const label = mc ? 'Book my seat' : call ? 'Call to register' : 'Register now';
+  const label = call ? 'Call to Book' : 'Book Your Seat';
   const go = () => {
     if (mc) return offer.inApp ? pay.start('mc') : bookMasterclass('masterclass', offer.url);
     if (call) return Linking.openURL(`tel:${SUPPORT_CONTACTS[0].tel}`).catch(() => {});
@@ -113,9 +113,9 @@ export default function RegisterBar({ id, up }) {
             slide,
           ]}
         >
-          <View style={{ flex: 1, marginRight: 12 }} accessible accessibilityLabel={`${mc ? offer.starts : 'Registration'}, ${price}`}>
+          <View style={{ flex: 1, marginRight: 12 }} accessible accessibilityLabel={`${mc ? offer.starts : 'Your seat for'}, ${price}`}>
             <ILText role="bodySm" color={G.body} numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontSize: 14, lineHeight: 18 }}>
-              {mc ? offer.starts : 'Registration'}
+              {mc ? offer.starts : 'Your seat for'}
             </ILText>
             <ILText role="title" color={G.ink} maxFontSizeMultiplier={1.1} style={[af, { fontFamily: IL_FONTS.displayBold, fontSize: 26, lineHeight: 34, letterSpacing: -0.6 }]}>
               {price}

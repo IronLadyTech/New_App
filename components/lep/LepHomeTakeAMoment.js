@@ -11,12 +11,23 @@ import { useCmsEngagePosts } from '../../hooks/useCmsLearnerItems';
 import { useArmyEventCalendar } from '../../hooks/useArmyEventCalendar';
 import { useRemovedMedia } from '../../hooks/useGuestCms';
 import { resolveLepHomeMoment } from '../../utils/lepHomeMoment';
+import { BraveMomentCard, BreatheMomentCard, StrongerMomentCard } from './MomentPlay';
 import { openLink } from '../../utils/openLink';
 import { armyEventCalendarUrl } from '../../utils/armyEventCalendar';
 import { Linking } from 'react-native';
 
 const RED = '#E52A2A';
 const TEAL = '#0E3A44';
+const PREVIEW_NAMES = {
+  breathe: 'one-minute breath',
+  stronger: 'say it stronger',
+  brave: 'brave card',
+  cms: 'team post',
+  army: 'Army event',
+  listen: 'podcast',
+  principle: 'principle',
+  csuite: 'C-suite story',
+};
 
 /** Small sound-wave mark: five red bars of different heights. */
 function WaveMark({ color = RED, heights = [8, 16, 24, 14, 20], width = 3, gap = 3 }) {
@@ -52,7 +63,7 @@ function MomentHeader() {
         </View>
       </View>
       <ILText role="bodySm" color={G.meta} style={{ marginTop: 4, marginLeft: 34, fontSize: 14 }}>
-        {'Listen  ·  Learn  ·  Be Inspired'}
+        {'Something new every day'}
       </ILText>
     </View>
   );
@@ -335,7 +346,7 @@ export default function LepHomeTakeAMoment({ todayIso, day1Iso, cmsBatch, skipPr
   const { nextOffline, featured } = useArmyEventCalendar();
   // Long-press "Take a moment" to preview each kind in turn (for checking the designs with real
   // content; only one kind shows on a normal day). Off again after the last kind.
-  const KINDS = [null, 'cms', 'army', 'listen', 'principle', 'csuite'];
+  const KINDS = [null, 'breathe', 'stronger', 'brave', 'cms', 'army', 'listen', 'principle', 'csuite'];
   const [forceIdx, setForceIdx] = useState(0);
   const force = KINDS[forceIdx];
   const removed = useRemovedMedia();
@@ -400,10 +411,16 @@ export default function LepHomeTakeAMoment({ todayIso, day1Iso, cmsBatch, skipPr
       </Pressable>
       {force ? (
         <ILText role="bodySm" color={G.meta} style={{ marginTop: 6, fontSize: 11 }}>
-          {`Preview: ${force === 'cms' ? 'team post' : force === 'army' ? 'Army event' : force === 'listen' ? 'podcast' : force === 'csuite' ? 'C-suite story' : 'principle'} · long-press the heading for the next`}
+          {`Preview: ${PREVIEW_NAMES[force]} · long-press the heading for the next`}
         </ILText>
       ) : null}
-      {moment.kind === 'csuite' ? (
+      {moment.kind === 'breathe' ? (
+        <BreatheMomentCard key={todayIso} />
+      ) : moment.kind === 'stronger' ? (
+        <StrongerMomentCard key={todayIso} round={moment.round} />
+      ) : moment.kind === 'brave' ? (
+        <BraveMomentCard key={todayIso} round={moment.round} todayIso={todayIso} />
+      ) : moment.kind === 'csuite' ? (
         <CsuiteMomentCard moment={moment} onPress={onPrimary} />
       ) : moment.kind === 'listen' ? (
         <PodcastMomentCard moment={moment} width={width || 360} onPress={onPrimary} />

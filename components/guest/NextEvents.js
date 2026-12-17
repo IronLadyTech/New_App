@@ -32,7 +32,7 @@ export default function NextEvents({ onAll, bare, style }) {
             accessibilityRole="header"
             style={{ fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 35, letterSpacing: -0.5 }}
           >
-            You don’t do this alone.
+            You Don’t Do This Alone.
           </ILText>
           <ILText role="bodySm" color="#FFFFFF" style={{ marginTop: 6, fontSize: 16, lineHeight: 22 }}>
             Iron Lady women meet online and in cities across India. Come and see.

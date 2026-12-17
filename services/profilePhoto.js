@@ -6,7 +6,7 @@ import { auth } from './firebase';
 import { updateUserProfile } from './firestore';
 import { uploadAvatar } from './storage';
 
-async function pickImageAsset() {
+export async function pickImageAsset() {
   const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
     const error = new Error('Allow photo access to set your profile picture.');

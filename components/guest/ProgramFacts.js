@@ -84,7 +84,7 @@ function Title({ children, light }) {
 }
 
 /** "Is this you?": who the program is for. */
-export function ForYou({ id, light, title = 'Is this you?' }) {
+export function ForYou({ id, light, title = 'Is This You?' }) {
   return (
     <View>
       <Title light={light}>{title}</Title>
@@ -128,7 +128,7 @@ export function HowItRuns({ id, title, light }) {
 export function YouLeaveWith({ id }) {
   return (
     <View>
-      <Title>You leave with</Title>
+      <Title>You Leave With</Title>
       <View style={{ marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', marginRight: -10 }}>
         {FACTS[id].leave.map((t, i) => (
           <View key={t} style={{ width: '50%', paddingRight: 10, paddingBottom: 10 }}>
@@ -175,7 +175,7 @@ export function InTheirWords({ id }) {
   const w = Math.min(width - 72, 400);
   return (
     <View>
-      <Title light>In their words</Title>
+      <Title light>In Their Words</Title>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={w + 12} decelerationRate="fast" style={{ marginHorizontal: -20, marginTop: 16 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
         {FACTS[id].said.map(([q, name, role]) => (
           <View key={name} style={{ width: w, marginRight: 12, borderRadius: 26, padding: 22, backgroundColor: '#FFFDF7', justifyContent: 'space-between' }}>
@@ -201,7 +201,7 @@ export function InTheirWords({ id }) {
 export function HowYouGetIn({ id }) {
   return (
     <View>
-      <Title>How you get in</Title>
+      <Title>How You Get In</Title>
       <ILText role="bodySm" color={G.body} style={{ marginTop: 6, fontSize: 16, lineHeight: 22 }}>
         Not every woman who applies is selected.
       </ILText>
@@ -240,9 +240,9 @@ const EVENINGS = [
 export function TwoEvenings() {
   return (
     <View>
-      <Title>What happens each evening</Title>
+      <Title>What Happens Each Evening</Title>
       <ILText role="bodySm" color={G.body} style={{ marginTop: 6, fontSize: 16, lineHeight: 22 }}>
-        Both are live, and you take part. You join a WhatsApp group when you register.
+        Both are live, and you take part. You join a WhatsApp group when you book your seat.
       </ILText>
       {EVENINGS.map(([n, t, lines], i) => (
         <View key={n} style={{ marginTop: i ? 10 : 16, borderRadius: 24, padding: 20, backgroundColor: i ? G.pink : '#FFFDF7' }}>

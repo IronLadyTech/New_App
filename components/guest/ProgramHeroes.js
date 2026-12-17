@@ -144,7 +144,7 @@ function DayDot({ i, reduced }) {
   }, [reduced, i, p]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: p.value }] }));
   return (
-    <Reanimated.View style={[{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#C8161D', alignItems: 'center', justifyContent: 'center' }, style]}>
+    <Reanimated.View style={[{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#1B7A4A', alignItems: 'center', justifyContent: 'center' }, style]}>
       <MaterialIcons name="videocam" size={15} color="#FFFFFF" />
     </Reanimated.View>
   );

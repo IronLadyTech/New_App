@@ -107,9 +107,9 @@ function wrapBlocks(children, depth = 0) {
 /**
  * One section of a page. The page is one clean surface, so sections are set apart by space; only a
  * full-width picture brings its own `color`. A few sections stand on a brand background instead:
- * `look` is dark, pink or red. Each child is a block.
+ * `look` is dark, pink or red; `gap` keeps it clear of the screen's sides. Each child is a block.
  */
-export function Band({ color, look, inset = 20, first = false, last = false, style, children }) {
+export function Band({ color, look, inset = 20, gap = 0, first = false, last = false, style, children }) {
   const parent = useContext(Offset);
   const at = useSharedValue(0);
   return (
@@ -125,11 +125,11 @@ export function Band({ color, look, inset = 20, first = false, last = false, sty
           paddingBottom: 18,
           marginVertical: color ? 18 : 0,
         },
-        look ? { paddingTop: 34, paddingBottom: 36, marginVertical: 16 } : null,
+        look ? { paddingTop: 34, paddingBottom: 36, marginVertical: 16, marginHorizontal: gap } : null,
         style,
       ]}
     >
-      {look ? <BrandBackdrop look={look} /> : null}
+      {look ? <BrandBackdrop look={look} radius={gap ? 28 : 36} /> : null}
       <Offset.Provider value={at}>
         {React.Children.toArray(children)
           .filter(Boolean)

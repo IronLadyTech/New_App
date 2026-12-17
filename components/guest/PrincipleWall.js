@@ -36,7 +36,7 @@ export default function PrincipleWall({ onTry, onLep, lepPage, light, style }) {
         accessibilityRole="header"
         style={{ fontFamily: IL_FONTS.displayBold, fontSize: 28, lineHeight: 35, letterSpacing: -0.5 }}
       >
-        {lepPage ? 'All 27 principles, by name' : '27 principles behind every result'}
+        {lepPage ? 'All 27 Principles, by Name' : '27 Principles Behind Every Result'}
       </ILText>
       <ILText role="bodySm" color={light ? '#FFFFFF' : G.body} style={{ marginTop: 6, fontSize: 16, lineHeight: 22 }}>
         The red ones open in the Masterclass. All 27 open in LEP. Tap any one.

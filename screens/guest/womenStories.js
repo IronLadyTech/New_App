@@ -176,10 +176,10 @@ const PHOTOS = {
 
 /** Cut-out portraits (the woman without her background); ratio = width / height. */
 export const CUTS = {
-  lakshmi: { img: require('../../assets/il/stories/lakshmi.webp'), ratio: 1.06 },
+  lakshmi: { img: require('../../assets/il/stories/lakshmi.webp'), ratio: 1.212 },
   gunjan: { img: require('../../assets/il/stories/gunjan.webp'), ratio: 0.831 },
   buvaneswari: { img: require('../../assets/il/stories/buvaneswari.webp'), ratio: 0.927 },
-  swapna: { img: require('../../assets/il/stories/swapna.webp'), ratio: 0.685 },
+  swapna: { img: require('../../assets/il/stories/swapna.webp'), ratio: 0.809 },
   nazra: { img: require('../../assets/il/stories/nazra.webp'), ratio: 1.353 },
   rajeshwari: { img: require('../../assets/il/stories/rajeshwari.webp'), ratio: 1.022 },
   renimol: { img: require('../../assets/il/stories/renimol.webp'), ratio: 1.253 },

@@ -220,7 +220,7 @@ function Stop({ ev, i, n, p, W, x, onMeet }) {
             {ev.title}
           </ILText>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
-            <MaterialIcons name={meet ? 'place' : 'videocam'} size={15} color="#C8161D" />
+            <MaterialIcons name={meet ? 'place' : 'videocam'} size={15} color={meet ? '#C8161D' : '#1B7A4A'} />
             <ILText role="bodySm" color={G.body} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ flex: 1, marginLeft: 5, fontSize: 13, lineHeight: 18 }}>
               {added && !meet ? 'In your calendar' : place(ev)}
             </ILText>

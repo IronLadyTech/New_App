@@ -7,7 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
-import ILLogoMark from './ILLogoMark';
+import LivingLogo from './LivingLogo';
 import ILText from './ILText';
 import { useNotificationBellBadge } from '../../hooks/useNotificationBellBadge';
 import { openInTab } from '../../utils/tabReturn';
@@ -168,25 +168,34 @@ function ProfileFace({ photo, onPress, size = 36, initial }) {
   );
 }
 
+/** The logo opens the page about Iron Lady, from any main page. */
+function openAbout(navigation) {
+  let nav = navigation;
+  while (nav) {
+    const names = nav.getState?.()?.routeNames || [];
+    if (names.includes('AboutIronLady')) {
+      nav.navigate('AboutIronLady');
+      return;
+    }
+    if (names.includes('MyProgram') && names.includes('Home')) {
+      openInTab(nav, 'Home', 'AboutIronLady');
+      return;
+    }
+    nav = nav.getParent?.();
+  }
+}
+
 function BrandMark() {
+  const navigation = useNavigation();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <ILLogoMark size={32} />
-      <Text
-        numberOfLines={1}
-        style={{
-          marginLeft: 10,
-          color: CREAM,
-          fontFamily: IL_FONTS.display,
-          fontSize: 16,
-          lineHeight: 20,
-          flexShrink: 0,
-          includeFontPadding: false,
-        }}
-      >
-        {'Iron\u00A0Lady'}
-      </Text>
-    </View>
+    <Pressable
+      onPress={() => openAbout(navigation)}
+      accessibilityRole="button"
+      accessibilityLabel="About Iron Lady"
+      style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingRight: 10 }}
+    >
+      <LivingLogo />
+    </Pressable>
   );
 }
 

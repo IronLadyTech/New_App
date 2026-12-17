@@ -32,7 +32,7 @@ export default function LepEngageMediaListScreen() {
       <View style={{ paddingTop: Math.max(insets.top, 8) }}>
         <GuestBackBar
           title={podcast ? 'Iron Lady Speaks' : 'C-suite talks'}
-          sub={podcast ? `Podcast, ${items.length} episodes` : `${items.length} short videos`}
+          sub={podcast ? 'All our podcast episodes' : 'Short videos from women who lead'}
           onBack={() => navigation.goBack()}
         />
       </View>
