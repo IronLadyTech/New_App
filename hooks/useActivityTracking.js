@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { recordAppOpen, setActivityContext } from '../services/activityTracking';
+import { setUsagePerson } from '../services/appUsage';
 import { flushCrashes } from '../utils/crashRecorder';
 
 /** Turns tracking on for a real signed-in learner and records an app open on each foreground. */
@@ -19,6 +20,12 @@ export function useActivityTracking() {
   );
   const batchIds = useMemo(() => JSON.parse(batchKey), [batchKey]);
 
+  // Her furthest program, for CMS > App usage.
+  const segment = ['mbw', '100bm', 'lep'].find((p) => access?.[p]?.batchId) || ['mbw', '100bm', 'lep'].find((p) => access?.[p]) || 'other';
+  // Not before her account has loaded: until then her program is not known.
+  const known = Boolean(uid && accountProfile);
+  useEffect(() => setUsagePerson(known ? { uid, segment } : null), [known, uid, segment]);
+
   useEffect(() => {
     setActivityContext({ uid, batchIds });
     if (uid) {
@@ -34,5 +41,11 @@ export function useActivityTracking() {
     return () => sub.remove();
   }, []);
 
-  useEffect(() => () => setActivityContext({ uid: null }), []);
+  useEffect(
+    () => () => {
+      setActivityContext({ uid: null });
+      setUsagePerson(null);
+    },
+    []
+  );
 }

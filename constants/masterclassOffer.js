@@ -1,3 +1,4 @@
+import { usageTap } from '../services/appUsage';
 import { Linking } from 'react-native';
 
 /**
@@ -118,6 +119,7 @@ export function masterclassOffer(rows, now = Date.now()) {
 
 /** Opens the booking page. `from` (home, stories, drill, masterclass) shows which screen sold the seat. */
 export function bookMasterclass(from = 'home', url = MC_OFFER.url) {
+  usageTap('book.mc');
   const tag = `utm_source=app&utm_medium=guest&utm_campaign=${encodeURIComponent(from)}`;
   return Linking.openURL(`${url}${url.includes('?') ? '&' : '?'}${tag}`).catch(() => {});
 }

@@ -15,6 +15,7 @@ import ILGuideAdmin from './ILGuideAdmin';
 import BatchHubAdmin from './BatchHubAdmin';
 import AnalyticsAdmin from './AnalyticsAdmin';
 import GuestsAdmin from './GuestsAdmin';
+import UsageAdmin from './UsageAdmin';
 import GuestContentAdmin from './GuestContentAdmin';
 import PaymentsAdmin from './PaymentsAdmin';
 import QuizzesAdmin from './QuizzesAdmin';
@@ -23,6 +24,7 @@ import { AdminWorkflowStrip } from './AdminSectionGuide';
 const SECTIONS = [
   { key: 'hub', label: 'Batches', hint: 'Content · messages · Engage · live preview', Screen: BatchHubAdmin },
   { key: 'analytics', label: 'App analytics', hint: 'Who opens the app · activity · practice', Screen: AnalyticsAdmin },
+  { key: 'usage', label: 'App usage', hint: 'Time spent · pages · taps · path to payment', Screen: UsageAdmin },
   { key: 'guests', label: 'App guests', hint: 'Guests · Masterclass · follow-up', Screen: GuestsAdmin },
   { key: 'guestContent', label: 'Guest app', hint: 'Recordings · home slides · puzzles · events', Screen: GuestContentAdmin },
   { key: 'payments', label: 'App payments', hint: 'Paid in the app · Zoho status · Razorpay check', Screen: PaymentsAdmin },

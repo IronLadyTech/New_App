@@ -89,6 +89,16 @@ export async function registerGuestName(name) {
   httpsCallable(functions, 'registerAppGuest')({ phone, name: String(name || '').trim() }).catch(() => {});
 }
 
+/** Her profile answers for the CMS guest list. True once the server has kept them. */
+export async function sendGuestProfile(phone, profile) {
+  try {
+    const { data } = await httpsCallable(functions, 'saveAppGuestProfile')({ phone, profile });
+    return data?.saved === true;
+  } catch {
+    return false;
+  }
+}
+
 /** event: 'open' | 'challenge-start' | 'challenge-day' | 'challenge-done' | 'recording' */
 export async function trackGuest(event, extra = {}) {
   if (event === 'open') {

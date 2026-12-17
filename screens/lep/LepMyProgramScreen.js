@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { PieceHero, useHeroBar } from '../../components/il/ChessHero';
 import ILText from '../../components/il/ILText';
+import { usageTap } from '../../services/appUsage';
 import CommunityTracks from '../../components/program/CommunityTracks';
 import { G, af } from '../../constants/guestTheme';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
@@ -538,6 +539,7 @@ function CohortBody({ preview = false, alumniGraduate = false, cohort, onEnroll 
   const openWa = () => {
     if (preview) return;
     if (waUrl) {
+      usageTap('whatsapp');
       openLink(waUrl).catch(() => {});
       return;
     }

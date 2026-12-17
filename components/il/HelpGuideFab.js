@@ -4,6 +4,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Pressable from './Press';
 import ILText from './ILText';
+import { usageTap } from '../../services/appUsage';
 import StretchBarFab, { STRETCH_FAB } from './StretchBarFab';
 import { LIQUID_TAB_PILL_STACK } from './LiquidTabBar';
 import { G, af } from '../../constants/guestTheme';
@@ -28,6 +29,7 @@ function GuideFigure() {
 }
 
 function callNumber(tel) {
+  usageTap('call');
   Linking.openURL(`tel:${tel}`).catch(() => {});
 }
 

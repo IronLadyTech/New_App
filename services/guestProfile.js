@@ -1,13 +1,15 @@
 /**
  * A guest's own profile: name, photo, city, work, experience, what she wants next and her big goal.
- * It stays on her phone and belongs to one number: another guest signing in here starts fresh.
+ * It belongs to one number: another guest signing in here starts fresh.
+ * Each answer she saves is also sent to the CMS guest list, as the page tells her. Her photo is not,
+ * and neither are answers saved before the page said so. `unsent` holds what still has to go.
  * Her name is the one the pass on Home greets her with (il_guest_name).
  */
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GUEST_PREVIEW } from '../utils/guestPreview';
-import { getGuestIdentity } from './appGuest';
+import { getGuestIdentity, sendGuestProfile } from './appGuest';
 
 const KEY = 'il_guest_profile_v1';
 const NAME_KEY = 'il_guest_name';
@@ -53,7 +55,33 @@ async function write(next) {
 }
 
 export async function saveGuestProfile(partial) {
-  await write({ ...(await read()), ...partial });
+  const now = await read();
+  const unsent = [...new Set([...(now.unsent || []), ...FIELDS.filter((k) => k in partial)])];
+  await write({ ...now, ...partial, unsent });
+  shareGuestProfile();
+}
+
+let sharing = false;
+
+/** Send the answers that have not reached the team yet. Tried again on the next save or app open. */
+export async function shareGuestProfile() {
+  if (sharing || GUEST_PREVIEW) return;
+  sharing = true;
+  try {
+    for (;;) {
+      const p = await read();
+      const keys = p.unsent || [];
+      if (!p.phone || !keys.length) return;
+      const sent = Object.fromEntries(keys.map((k) => [k, p[k] || '']));
+      if (!(await sendGuestProfile(p.phone, sent))) return;
+      // She may have changed an answer while it was on its way: that one goes again.
+      const after = await read();
+      if (after.phone !== p.phone) return;
+      await write({ ...after, unsent: (after.unsent || []).filter((k) => !(k in sent) || (after[k] || '') !== sent[k]) });
+    }
+  } finally {
+    sharing = false;
+  }
 }
 
 /** Choose a photo from the phone and keep a copy with the app. False when she closed the gallery. */
@@ -70,15 +98,6 @@ export async function pickGuestPhoto() {
   }
   await saveGuestProfile({ photo });
   return true;
-}
-
-/** Remove everything she wrote here, and her photo. Bookings are not touched. */
-export async function clearGuestProfile() {
-  const { phone, photo } = await read();
-  if (photo && Platform.OS !== 'web') {
-    require('expo-file-system/legacy').deleteAsync(photoUri(photo), { idempotent: true }).catch(() => {});
-  }
-  await write({ phone, name: '' });
 }
 
 /** { name, first, photoUri, city, …, done, total }, live: it follows every save. */

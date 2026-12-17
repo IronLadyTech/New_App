@@ -4,6 +4,7 @@ import { Image, View, useWindowDimensions } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
+import { usageTap } from '../../services/appUsage';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
 import { LinkRow, WhiteCard } from '../../screens/lep/LepBits';
@@ -367,6 +368,7 @@ export default function LepHomeTakeAMoment({ todayIso, day1Iso, cmsBatch, skipPr
 
   const onPrimary = () => {
     if (!moment) return;
+    usageTap('moment');
     switch (moment.kind) {
       case 'cms': {
         const target = moment.videoUrl || moment.link;

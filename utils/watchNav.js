@@ -1,3 +1,4 @@
+import { usageTap } from '../services/appUsage';
 import { getVideoPoster } from '../constants/preworkThumbs';
 import { openInTab } from './tabReturn';
 
@@ -28,6 +29,7 @@ export function buildWatchParams(params = {}) {
 
 /** Open Watch on the nearest stack, or route through the tab bar when needed. */
 export function navigateWatch(navigation, params) {
+  usageTap('watch');
   const watchParams = buildWatchParams(params);
   const direct = findNavigator(navigation, (names) => names.includes('Watch'));
   if (direct) {

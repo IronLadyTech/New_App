@@ -33,6 +33,14 @@ const TOPICS = [
       'Push and in-app alerts for live sessions, due tasks, cohort updates, and IL Guide nudges. You can turn off push in your phone settings; some program messages may still appear in the in-app inbox.',
   },
   {
+    icon: 'timeline',
+    tint: '#E4EFEF',
+    color: G.dark,
+    title: 'How you use the app',
+    body:
+      'We count the pages you open, the time you spend and the main buttons you tap, to improve the app and help you keep up. We never record what you type this way.',
+  },
+  {
     icon: 'delete-outline',
     tint: G.pink,
     color: G.cta,

@@ -13,6 +13,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
+import { usageTap } from '../../services/appUsage';
 import CommunityTracks from '../../components/program/CommunityTracks';
 import { G, af } from '../../constants/guestTheme';
 import {
@@ -899,7 +900,7 @@ function AdvisorCta() {
   const who = SUPPORT_CONTACTS[0];
   return (
     <Pressable
-      onPress={() => Linking.openURL(`tel:${who.tel}`).catch(() => {})}
+      onPress={() => (usageTap('call'), Linking.openURL(`tel:${who.tel}`).catch(() => {}))}
       accessibilityRole="button"
       accessibilityLabel={`Talk to an advisor. Calls ${who.name}`}
       style={{

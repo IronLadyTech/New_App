@@ -102,6 +102,9 @@ export default function ProfileSheet({ ask, value, onSave, onClose }) {
                 </Pressable>
               </>
             )}
+            <ILText role="bodySm" color={G.body} style={{ marginTop: 12, fontSize: 14, lineHeight: 20 }}>
+              The Iron Lady team can see this answer, so they can guide you.
+            </ILText>
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

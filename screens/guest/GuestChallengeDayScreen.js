@@ -6,6 +6,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
+import { usageTap } from '../../services/appUsage';
 import { G, af } from '../../constants/guestTheme';
 import { GuestBackBar, Page, WhiteCard } from './GuestBits';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
@@ -214,7 +215,7 @@ function BrandTask({ a, set }) {
               {statement}
             </ILText>
             <Pressable
-              onPress={() => Share.share({ message: statement }).catch(() => {})}
+              onPress={() => (usageTap('share'), Share.share({ message: statement }).catch(() => {}))}
               style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center' }}
             >
               <MaterialIcons name="share" size={16} color={G.cta} />

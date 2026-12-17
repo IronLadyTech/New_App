@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Image, Linking, Platform, Share, Switch, View } from 'react-native';
+import { Image, Linking, Platform, Share, Switch, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,9 +18,10 @@ import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
 import { useRegistrationPayment } from '../../hooks/useRegistrationPayment';
 import { otaLabel } from '../../hooks/useOtaUpdates';
+import { usageTap } from '../../services/appUsage';
 import { cachedGuestPassNo } from '../../services/appGuest';
 import { dayState, doneCount, nextDay, opensLabel, useGuestChallenge } from '../../services/guestChallenge';
-import { clearGuestProfile, pickGuestPhoto, saveGuestProfile, useGuestProfile } from '../../services/guestProfile';
+import { pickGuestPhoto, saveGuestProfile, useGuestProfile } from '../../services/guestProfile';
 import { guestReminderOn, setGuestReminder } from '../../services/guestReminder';
 import { useRegistration } from '../../services/registrations';
 import { showAlert } from '../../utils/showAlert';
@@ -139,17 +140,6 @@ export default function GuestMeScreen({ navigation }) {
     }
   };
   const legal = (page) => Linking.openURL(`${LMS_HOST}/${page}`).catch(() => {});
-  const clear = () => {
-    const text = 'This removes your photo, name, goal and other details from this phone. Your bookings stay.';
-    if (Platform.OS === 'web') {
-      if (window.confirm(text)) clearGuestProfile();
-      return;
-    }
-    Alert.alert('Clear my details?', text, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Clear', style: 'destructive', onPress: clearGuestProfile },
-    ]);
-  };
   const row = { tint: G.mutedFill, iconColor: G.ink };
 
   return (
@@ -178,7 +168,7 @@ export default function GuestMeScreen({ navigation }) {
           </ILText>
         </Pressable>
 
-        <SettingsGroup label="About Me" note="Your photo, work and goals stay on this phone." order={1}>
+        <SettingsGroup label="About Me" note="The Iron Lady team can see your answers, so they can guide you. Your photo stays on this phone." order={1}>
           {ABOUT.map(([key, icon, label]) => (
             <SettingsRow key={key} {...row} icon={icon} label={label} value={p[key] || ''} fillable onPress={() => setAsk(ASK[key])} />
           ))}
@@ -271,19 +261,18 @@ export default function GuestMeScreen({ navigation }) {
             icon="share"
             label="Share with a friend"
             last
-            onPress={() => Share.share({ message: 'I am exploring Iron Lady, India’s leadership platform for women. Have a look: https://iamironlady.com' }).catch(() => {})}
+            onPress={() => (usageTap('share'), Share.share({ message: 'I am exploring Iron Lady, India’s leadership platform for women. Have a look: https://iamironlady.com' }).catch(() => {}))}
           />
         </SettingsGroup>
 
-        <SettingsGroup label="Help" order={4}>
-          <SettingsRow {...row} icon="call" label="Any Queries? Call Us" onPress={() => Linking.openURL(`tel:${SUPPORT_CONTACTS[0].tel}`).catch(() => {})} />
+        <SettingsGroup label="Help" note="To improve the app, we count the pages you open, the time you spend and the main buttons you tap." order={4}>
+          <SettingsRow {...row} icon="call" label="Any Queries? Call Us" onPress={() => (usageTap('call'), Linking.openURL(`tel:${SUPPORT_CONTACTS[0].tel}`).catch(() => {}))} />
           <SettingsRow {...row} icon="policy" label="Privacy policy" onPress={() => legal('privacy')} />
           <SettingsRow {...row} icon="gavel" label="Terms of use" last onPress={() => legal('terms')} />
         </SettingsGroup>
 
         <SettingsGroup label="Account" order={5}>
-          <SettingsRow {...row} icon="how-to-reg" label="Already registered? Sign in" onPress={findRegistration} />
-          <SettingsRow {...row} icon="delete-outline" label="Clear my details" last onPress={clear} />
+          <SettingsRow {...row} icon="how-to-reg" label="Already registered? Sign in" last onPress={findRegistration} />
         </SettingsGroup>
 
         {otaLabel() ? (

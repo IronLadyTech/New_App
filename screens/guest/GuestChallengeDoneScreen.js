@@ -6,6 +6,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
+import { usageTap } from '../../services/appUsage';
 import { G, af } from '../../constants/guestTheme';
 import { GuestBackBar, Page } from './GuestBits';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
@@ -49,6 +50,7 @@ export default function GuestChallengeDoneScreen({ navigation }) {
       .filter((l) => l.v)
       .map((l) => `${l.k}: ${l.v}`)
       .join('\n');
+    usageTap('share');
     Share.share({
       message: `My Iron Lady Leadership Card${name ? ` · ${name}` : ''}\n\n${body}`,
     }).catch(() => {});

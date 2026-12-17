@@ -4,6 +4,7 @@ import Reanimated, { Extrapolation, interpolate, useAnimatedStyle, useReducedMot
 import { MaterialIcons } from '@expo/vector-icons';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
+import { usageTap } from '../../services/appUsage';
 import { useBlockEntered } from '../il/RevealScroll';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G, af } from '../../constants/guestTheme';
@@ -110,7 +111,7 @@ export default function ProgramTicket({ id, notch = G.page, style }) {
                 <MaterialIcons name="arrow-forward" size={18} color={G.ink} style={{ marginLeft: 8 }} />
               </Pressable>
               <Pressable
-                onPress={() => Linking.openURL(`tel:${who.tel}`).catch(() => {})}
+                onPress={() => (usageTap('call'), Linking.openURL(`tel:${who.tel}`).catch(() => {}))}
                 accessibilityRole="button"
                 accessibilityLabel={`Any queries? Calls ${who.name}`}
                 style={{ marginTop: 10, minHeight: 48, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 24, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', flexDirection: 'row', alignItems: 'center' }}
@@ -123,7 +124,7 @@ export default function ProgramTicket({ id, notch = G.page, style }) {
               </>
             ) : (
               <Pressable
-                onPress={() => Linking.openURL(`tel:${who.tel}`).catch(() => {})}
+                onPress={() => (usageTap('call'), Linking.openURL(`tel:${who.tel}`).catch(() => {}))}
                 accessibilityRole="button"
                 accessibilityLabel={`Call to book your seat for ${fee}. Calls ${who.name}`}
                 style={{ marginTop: 12, minHeight: 54, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 27, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center' }}

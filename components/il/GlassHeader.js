@@ -9,6 +9,7 @@ import { useNavigation } from '@react-navigation/native';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import LivingLogo from './LivingLogo';
 import ILText from './ILText';
+import { usageTap } from '../../services/appUsage';
 import { useNotificationBellBadge } from '../../hooks/useNotificationBellBadge';
 import { openInTab } from '../../utils/tabReturn';
 
@@ -170,6 +171,7 @@ function ProfileFace({ photo, onPress, size = 36, initial }) {
 
 /** The logo opens the page about Iron Lady, from any main page. */
 function openAbout(navigation) {
+  usageTap('about');
   let nav = navigation;
   while (nav) {
     const names = nav.getState?.()?.routeNames || [];

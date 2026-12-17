@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
+import { usageTap } from '../../services/appUsage';
 import { IL_BRAND, IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
 import { masterclassEvenings } from '../../constants/masterclassOffer';
@@ -55,15 +56,19 @@ function receiptLines(reg) {
 }
 
 function shareReceipt(reg) {
+  usageTap('share');
   const lines = receiptLines(reg).map(([k, v]) => `${k}: ${v}`);
   if (reg.testMode) lines.push('Test payment: no money was charged.');
   Share.share({ message: `Iron Lady payment receipt\n\n${lines.join('\n')}` }).catch(() => {});
 }
 
-function LinkButton({ icon, label, hint, url, solid }) {
+function LinkButton({ icon, label, hint, url, solid, tap }) {
   return (
     <Pressable
-      onPress={() => Linking.openURL(url).catch(() => {})}
+      onPress={() => {
+        usageTap(tap);
+        Linking.openURL(url).catch(() => {});
+      }}
       accessibilityRole="button"
       accessibilityLabel={hint ? `${label}. ${hint}` : label}
       style={[styles.link, solid ? styles.linkSolid : styles.linkOutline]}
@@ -124,6 +129,7 @@ export function MasterclassJoining({ mc }) {
       {mc.whatsapp ? (
         <LinkButton
           solid
+          tap="whatsapp"
           url={mc.whatsapp}
           icon={<MaterialCommunityIcons name="whatsapp" size={26} color="#FFFFFF" />}
           label="Join the WhatsApp group"
@@ -131,10 +137,10 @@ export function MasterclassJoining({ mc }) {
         />
       ) : null}
       {mc.day1Link ? (
-        <LinkButton url={mc.day1Link} icon={<MaterialIcons name="videocam" size={24} color={G.ink} />} label="Evening 1 on Zoom" hint={`${ev.first.day} ${ev.first.date} ${ev.first.month}, ${ev.first.time}`} />
+        <LinkButton tap="zoom" url={mc.day1Link} icon={<MaterialIcons name="videocam" size={24} color={G.ink} />} label="Evening 1 on Zoom" hint={`${ev.first.day} ${ev.first.date} ${ev.first.month}, ${ev.first.time}`} />
       ) : null}
       {mc.day2Link ? (
-        <LinkButton url={mc.day2Link} icon={<MaterialIcons name="videocam" size={24} color={G.ink} />} label="Evening 2 on Zoom" hint={`${ev.second.day} ${ev.second.date} ${ev.second.month}, ${ev.second.time}`} />
+        <LinkButton tap="zoom" url={mc.day2Link} icon={<MaterialIcons name="videocam" size={24} color={G.ink} />} label="Evening 2 on Zoom" hint={`${ev.second.day} ${ev.second.date} ${ev.second.month}, ${ev.second.time}`} />
       ) : null}
       {!mc.whatsapp && !mc.day1Link ? (
         <ILText role="bodySm" color={G.meta} style={{ marginTop: 12, fontSize: 14, lineHeight: 19 }}>

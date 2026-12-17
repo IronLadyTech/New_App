@@ -1,3 +1,4 @@
+import { usageTap } from '../services/appUsage';
 import { findNavigator } from './watchNav';
 import { findTabNavigator, focusedTabInState, openInTab } from './tabReturn';
 
@@ -18,6 +19,7 @@ function stackHasCourseFlow(names, state) {
  */
 export function navigateTaskDocument(navigation, params) {
   if (!navigation) return;
+  usageTap('document');
 
   let nav = navigation;
   while (nav) {

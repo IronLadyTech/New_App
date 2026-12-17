@@ -12,6 +12,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
+import { usageTap } from '../../services/appUsage';
 import { useBlockEntered } from '../il/RevealScroll';
 import { useHasMasterclass } from './MasterclassTicket';
 import { registrationFee } from './ProgramPosters';
@@ -78,6 +79,7 @@ export default function RegisterBar({ id, up }) {
   const label = call ? 'Call to Book' : 'Book Your Seat';
   const go = () => {
     if (mc) return offer.inApp ? pay.start('mc') : bookMasterclass('masterclass', offer.url);
+    if (call) usageTap('call');
     if (call) return Linking.openURL(`tel:${SUPPORT_CONTACTS[0].tel}`).catch(() => {});
     return pay.start(id);
   };

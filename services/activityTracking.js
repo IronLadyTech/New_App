@@ -11,6 +11,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { arrayUnion, doc, getDoc, increment, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from './firebase';
+import { usageTap } from './appUsage';
 import { todayIsoIST } from '../utils/lepDailyPractice';
 
 const COLLECTION = 'app_activity';
@@ -84,6 +85,7 @@ export async function recordAppOpen() {
 
 /** A practice item, ritual or task ticked done in the app (CourseDemoContext.markDone). */
 export function recordPracticeDone(programId, key) {
+  usageTap('practice');
   const { uid } = ctx;
   if (!uid || !key) return;
   const day = todayIsoIST();
@@ -120,6 +122,7 @@ export function recordVideoProgress(videoKey, { milestones = [], completed = fal
 
 /** Learner tapped Join on a live session (Zoom). Attendance proxy until Zoom reports are wired. */
 export function recordSessionJoin(sessionCode) {
+  usageTap('zoom');
   const { uid } = ctx;
   if (!uid) return;
   const day = todayIsoIST();

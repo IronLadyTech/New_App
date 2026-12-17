@@ -6,6 +6,7 @@ import RegistrationDoneView, { OPEN_PROGRAM } from '../components/payment/Regist
 import { IL_BRAND, IL_FONTS } from '../constants/ironLadyBrand';
 import { getGuestIdentity } from '../services/appGuest';
 import { saveRegistration } from '../services/registrations';
+import { flushUsage, usageTap } from '../services/appUsage';
 import { refreshMyAccess } from '../services/functions';
 import {
   createRegistrationOrder,
@@ -57,6 +58,7 @@ export function useRegistrationPayment() {
       ...(res?.mc ? { mc: res.mc } : {}),
     };
     await saveRegistration(reg);
+    flushUsage();
     setPaying(false);
     // Let the checkout window finish closing first: a second window opened while the first
     // is still sliding away does not show on some phones.
@@ -65,6 +67,7 @@ export function useRegistrationPayment() {
 
   const start = async (programId) => {
     if (paying) return;
+    usageTap(`book.${programId}`);
     setPaying(true);
     try {
       const phone = isGuest || !user ? (await getGuestIdentity()).phone : null;
