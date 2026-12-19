@@ -37,6 +37,12 @@ export function sendWhatsAppOtp(phone) {
   return post('/otp/send', { phone });
 }
 
+/** Wake the OTP server before she taps Continue. A cold host is most of the wait. */
+export function warmWhatsAppOtp() {
+  if (!WHATSAPP_OTP_ENABLED) return;
+  fetch(`${IL_GUIDE_API_URL.replace(/\/$/, '')}/health`).catch(() => {});
+}
+
 /** Returns the Firebase custom token; throws with a user-facing message on a bad code. */
 export async function verifyWhatsAppOtp(phone, code) {
   const data = await post('/otp/verify', { phone, code });

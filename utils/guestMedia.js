@@ -100,7 +100,7 @@ function drillItem(row) {
   return { id, title, meta: `${mins} min · Practice`, tag: 'Practice', icon: 'bolt', task: String(row.body || '').trim() || title };
 }
 
-export const drillGuide = (id) => guides[id] || DRILL_GUIDES[id] || DRILL_GUIDES.pitch;
+export const drillGuide = (id) => guides[id] || DRILL_GUIDES[id] || DRILL_GUIDES.silence;
 
 /** CMS rows first, then what is built into the app, without what staff took out of it. */
 export function withBuiltIn(kind, rows, base = BUILT_IN[kind], layout = { hidden: [] }) {

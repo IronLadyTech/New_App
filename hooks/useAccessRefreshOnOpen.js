@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { refreshMyAccess } from '../services/functions';
 
 /** At most once per this long from the phone (the server also throttles to once a minute). */
-const MIN_GAP_MS = 5 * 60 * 1000;
+const MIN_GAP_MS = 20 * 1000;
 
 /**
  * Pull her Zoho details whenever she opens or comes back to the app, so a change CX made

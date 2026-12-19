@@ -40,7 +40,7 @@ export default function LepTaskInsightFlipCard({ front, back, backgroundColor = 
   const [frontH, setFrontH] = useState(MIN_SLOT_H);
   const [backH, setBackH] = useState(MIN_SLOT_H);
 
-  const slotH = Math.max(MIN_SLOT_H, frontH, backH) + 8;
+  const slotH = Math.max(MIN_SLOT_H, face === 'front' ? frontH : backH) + 8;
 
   const measureFront = useCallback((event) => {
     setFrontH(Math.ceil(event.nativeEvent.layout.height) + 6);
@@ -61,6 +61,9 @@ export default function LepTaskInsightFlipCard({ front, back, backgroundColor = 
 
   const toggle = () => {
     const toBack = spin.value < 0.5;
+    if ((toBack && backH > frontH) || (!toBack && frontH > backH)) {
+      setFace(toBack ? 'back' : 'front');
+    }
     spin.value = withTiming(toBack ? 1 : 0, { duration: FLIP_MS }, (done) => {
       if (done) runOnJS(setFace)(toBack ? 'back' : 'front');
     });

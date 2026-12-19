@@ -98,7 +98,7 @@ export default function GuestLearnScreen() {
         </View>
 
         <View style={{ marginTop: 24 }}>
-          <SectionHead title="Must Try — Guided Drills" accent="No login" />
+          <SectionHead title="First Steps to the Top" accent="No login" />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 12, marginHorizontal: -5 }}>
             {drills.map((d) => (
               <View key={d.title} style={{ width: '50%', padding: 5 }}>

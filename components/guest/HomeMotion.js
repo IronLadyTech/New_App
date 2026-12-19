@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import Reanimated, {
   Easing,
   Extrapolation,
@@ -192,12 +192,31 @@ function Face({ source, i, size }) {
 }
 
 /** Faces that roll in one by one. */
-export function RollingFaces({ faces, size = 50 }) {
+export function RollingFaces({ faces, size = 50, more }) {
   return (
-    <View style={{ flexDirection: 'row' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       {faces.map((f, i) => (
         <Face key={i} source={f} i={i} size={size} />
       ))}
+      {more ? (
+        <View
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            marginLeft: -size * 0.28,
+            borderWidth: 3,
+            borderColor: G.page,
+            backgroundColor: G.cta,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ color: '#FFFFFF', fontSize: size * 0.27, fontWeight: '700' }} maxFontSizeMultiplier={1}>
+            {more}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

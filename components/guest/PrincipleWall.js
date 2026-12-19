@@ -39,7 +39,7 @@ export default function PrincipleWall({ onTry, onLep, lepPage, light, style }) {
         {lepPage ? 'All 27 Principles, by Name' : '27 Principles Behind Every Result'}
       </ILText>
       <ILText role="bodySm" color={light ? '#FFFFFF' : G.body} style={{ marginTop: 6, fontSize: 16, lineHeight: 22 }}>
-        The red ones open in the Masterclass. All 27 open in LEP. Tap any one.
+        The red ones open in the Masterclass. All 27 open in the Leadership Essentials Program. Tap any one.
       </ILText>
       <View style={{ width: W, alignSelf: 'center', marginTop: 16, backgroundColor: light ? 'transparent' : G.ink, borderRadius: 24, padding: light ? 0 : 12 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginRight: -4 }}>
@@ -52,7 +52,7 @@ export default function PrincipleWall({ onTry, onLep, lepPage, light, style }) {
             {LEP_PRINCIPLE_TITLES[at]}
           </ILText>
           <ILText role="body" color="rgba(255,255,255,0.86)" style={{ marginTop: 6, fontSize: 16, lineHeight: 22 }}>
-            {IN_MC[at] || `Principle ${at} of 27. You learn it live in LEP, then practice it for four weeks.`}
+            {IN_MC[at] || `Principle ${at} of 27. You learn it live in the Leadership Essentials Program, then practice it for four weeks.`}
           </ILText>
           {free || !lepPage ? (
             <Pressable
@@ -71,8 +71,8 @@ export default function PrincipleWall({ onTry, onLep, lepPage, light, style }) {
                 alignItems: 'center',
               }}
             >
-              <ILText role="label" color="#FFFFFF" style={{ fontSize: 16, lineHeight: 20 }}>
-                {free ? 'Try it free, 60 seconds' : 'See LEP'}
+              <ILText role="label" color="#FFFFFF" style={{ flexShrink: 1, fontSize: 16, lineHeight: 20 }}>
+                {free ? 'Try it free, 60 seconds' : 'See the Leadership Essentials Program'}
               </ILText>
               <MaterialIcons name="arrow-forward" size={17} color="#FFFFFF" style={{ marginLeft: 7 }} />
             </Pressable>

@@ -70,6 +70,11 @@ export default function HomeStack() {
         name="AboutIronLady"
         getComponent={() => require('../screens/guest/AboutIronLadyScreen').default}
       />
+      <Stack.Screen
+        name="IronLadyFilm"
+        options={{ animation: 'fade' }}
+        getComponent={() => require('../screens/guest/IronLadyFilmScreen').default}
+      />
       <Stack.Screen name="ProgramDetail" component={GuestProgramDetailScreen} />
       <Stack.Screen
         name="Practice"

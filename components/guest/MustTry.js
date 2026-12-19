@@ -23,7 +23,7 @@ export function DrillProof({ id, style }) {
   );
 }
 
-/** "Must try": all five drills in one stack. One is open at a time, with the woman it worked for. */
+/** "First steps": the drills in one stack. One is open at a time, with the woman it worked for. */
 export default function MustTry({ drills, onStart, style }) {
   const [open, setOpen] = useState('silence');
   const reduced = useReducedMotion();

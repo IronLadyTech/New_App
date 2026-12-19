@@ -23,6 +23,7 @@ const env = {
   ...process.env,
   EXPO_PUBLIC_PHONE_OTP: 'whatsapp',
   EXPO_PUBLIC_WHATSAPP_OTP: 'true',
+  EXPO_PUBLIC_IL_GUIDE_API_URL: 'https://new-app-7nn0.onrender.com',
   // Preview testers: every Join opens the QA Zoom registration page (remove for production OTA).
   ...(channel === 'preview' ? { EXPO_PUBLIC_ZOOM_TEST_ALL: '1' } : {}),
 };

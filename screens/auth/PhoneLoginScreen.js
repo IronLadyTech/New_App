@@ -14,7 +14,7 @@ import {
   USE_FIREBASE_PHONE_OTP,
   USE_WHATSAPP_OTP,
 } from '../../constants/phoneOtp';
-import { sendWhatsAppOtp } from '../../services/whatsappOtp';
+import { sendWhatsAppOtp, warmWhatsAppOtp } from '../../services/whatsappOtp';
 import { startSmsCodeListener } from '../../modules/sms-user-consent';
 import { sendFirebasePhoneOtp } from '../../services/firebasePhoneOtp';
 import { firebaseConfig } from '../../services/firebase';
@@ -103,6 +103,7 @@ export default function PhoneLoginScreen({ navigation }) {
 
   useEffect(() => {
     warmPhoneAccess();
+    warmWhatsAppOtp();
   }, []);
 
   // Came from the guest app because her number now has a programme: number filled in, one line why.
@@ -136,6 +137,14 @@ export default function PhoneLoginScreen({ navigation }) {
     if (USE_FIREBASE_PHONE_OTP && !useWebRecaptcha) startSmsCodeListener();
     const smsEarly = USE_FIREBASE_PHONE_OTP && !useWebRecaptcha ? sendFirebasePhoneOtp(phone) : null;
     smsEarly?.catch(() => {});
+    // Send the WhatsApp code while Zoho is still being checked. Waiting for the
+    // lookup first is why the code took about a minute.
+    const otpEarly = USE_WHATSAPP_OTP
+      ? sendWhatsAppOtp(phone).then(
+          () => null,
+          (error) => error
+        )
+      : null;
     try {
       const access = await resolvePhoneAccess(phone);
       if (!access?.ok) {
@@ -153,7 +162,8 @@ export default function PhoneLoginScreen({ navigation }) {
       } else if (USE_WHATSAPP_OTP) {
         setSending(true);
         try {
-          await sendWhatsAppOtp(phone);
+          const otpError = await otpEarly;
+          if (otpError) throw otpError;
         } catch (e) {
           setError(e.message);
           return;

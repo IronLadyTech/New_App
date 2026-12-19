@@ -1592,14 +1592,14 @@ export default function CourseTaskScreen({ route, navigation }) {
         ) : null}
 
         {/* Feedback forms explain themselves: no "What you'll have" / "How to complete" card. */}
-        {lepInside?.steps?.length && !task.formUrl && taskId === 'lep-prep-nsdc' && !alumniPractice ? (
+        {lepInside?.steps?.length && !task.formUrl && taskId === 'lep-prep-nsdc' ? (
           <NsdcRegistrationFlipCard
             why={lepInside.purpose?.why}
             gain={lepInside.purpose?.gain}
             steps={lepInside.steps}
           />
         ) : null}
-        {lepInside?.steps?.length && !task.formUrl && (taskId !== 'lep-prep-nsdc' || alumniPractice) ? (
+        {lepInside?.steps?.length && !task.formUrl && taskId !== 'lep-prep-nsdc' ? (
           <LepTaskInsightFlipCard
             backgroundColor={G.pink}
             front={{

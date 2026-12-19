@@ -9,7 +9,7 @@ import { httpsCallable } from 'firebase/functions';
 import { functions } from '../../services/firebase';
 import { subscribeToBatches } from '../../services/cms';
 import { formatBatchPickerLabel } from '../../utils/cmsBatchLabel';
-import { A, Btn, Card, H, Notice, Row, Select, T } from './adminUi';
+import { A, Btn, Card, Chip, H, Notice, Row, Select, T } from './adminUi';
 
 const PROGRAMS = [
   { value: 'lep', label: 'LEP · Leadership Essentials', cms: 'LEP' },
@@ -61,6 +61,51 @@ function Trend({ trend }) {
   );
 }
 
+function streakLabel(p) {
+  if (!p.streak) return 'No streak';
+  return `${p.streak}${p.streakCapped ? '+' : ''} day${p.streak === 1 ? '' : 's'} in a row`;
+}
+
+/**
+ * LEP 5 Rituals, one row per learner (single batch only). Worked out on the server from the
+ * same ticks the app records, with the app's own streak rule, so it matches her phone.
+ */
+function RitualsCard({ rituals }) {
+  const { list, learners } = rituals;
+  return (
+    <Card style={{ padding: 14, marginBottom: 12 }}>
+      <T size={14} weight="semibold">5 Rituals — each learner</T>
+      <T size={11} color={A.muted} style={{ marginTop: 2, marginBottom: 8 }}>
+        Streak is days in a row with any LEP practice, as her phone shows it. Green = ticked today; n/7 = days ticked
+        in the last 7. A tick she undoes on her phone still counts here.
+      </T>
+      {learners.length ? null : <T color={A.muted}>No learners in this batch yet.</T>}
+      {learners.map((p, i) => (
+        <Row
+          key={`${p.name}-${i}`}
+          gap={10}
+          style={{ borderTopWidth: 1, borderTopColor: A.line, paddingVertical: 8, flexWrap: 'wrap', alignItems: 'center' }}
+        >
+          <T size={13} weight="semibold" style={{ width: 110 }}>{p.name}</T>
+          {p.openedApp ? (
+            <>
+              <T size={12} color={p.streak ? A.ink : A.muted} style={{ width: 120 }}>{streakLabel(p)}</T>
+              <T size={12} color={A.muted} style={{ width: 80 }}>{p.ritualsToday} of {list.length} today</T>
+              <Row gap={0} style={{ flexWrap: 'wrap', flex: 1, minWidth: 260 }}>
+                {p.rituals.map((r) => (
+                  <Chip key={r.id} tone={r.today ? 'green' : 'neutral'} label={`${r.title} ${r.days7}/7`} />
+                ))}
+              </Row>
+            </>
+          ) : (
+            <T size={12} color={A.danger} style={{ flex: 1 }}>Has not opened the app</T>
+          )}
+        </Row>
+      ))}
+    </Card>
+  );
+}
+
 /** The analytics body for one program, optionally one batch. Used here and in the batch Dashboard tab. */
 export function AppAnalyticsView({ program, batchId }) {
   const [data, setData] = useState(null);
@@ -108,8 +153,16 @@ export function AppAnalyticsView({ program, batchId }) {
         <Stat value={t.joins7d} label="Joined live sessions" hint="Join taps this week" />
         <Stat value={t.away5plus} label="Away 5+ days" hint="opened before, not lately" />
       </Row>
+      {data.rituals ? (
+        <Row gap={10} style={{ flexWrap: 'wrap', marginBottom: 12 }}>
+          <Stat value={t.ritualsAllToday ?? 0} label="Did all 5 rituals today" hint={pct(t.ritualsAllToday ?? 0, t.learners)} />
+          <Stat value={t.ritualsAnyToday ?? 0} label="Ticked a ritual today" hint={pct(t.ritualsAnyToday ?? 0, t.learners)} />
+        </Row>
+      ) : null}
 
       <Trend trend={data.trend} />
+
+      {batchId && data.rituals?.learners ? <RitualsCard rituals={data.rituals} /> : null}
 
       {!batchId && data.perBatch.length > 1 ? (
         <Card style={{ padding: 14, marginBottom: 12 }}>

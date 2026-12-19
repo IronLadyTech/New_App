@@ -21,7 +21,7 @@ export const REGISTRATION_TITLES = {
 };
 
 /** Programs with their own screens in the app once she is registered. */
-export const OPEN_PROGRAM = { lep: 'Open my LEP program', mbw: 'Open my MBW program', '100bm': 'Open my 100 Board Members program' };
+export const OPEN_PROGRAM = { lep: 'Open my Leadership Essentials Program', mbw: 'Open my C-Suite League program', '100bm': 'Open my 100 Board Members program' };
 
 const NEXT_OPEN = 'Your program is ready in the app. Open it with a one-time code sent to your mobile number.';
 

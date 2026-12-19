@@ -27,7 +27,7 @@ const spoken = (s) => (s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min${s %
 export default function GuestDrillScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const id = route?.params?.id || 'pitch';
+  const id = route?.params?.id || 'silence';
   const guide = drillGuide(id);
   const drills = guestMediaList(GUEST_KINDS.DRILL);
   const drill = drills.find((d) => d.id === id) || drills[0];

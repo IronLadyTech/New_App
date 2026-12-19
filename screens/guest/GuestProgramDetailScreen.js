@@ -44,17 +44,20 @@ import { useLepNav } from '../lep/useLepNav';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import MasterclassTicket from '../../components/guest/MasterclassTicket';
 import CourseFee from '../../components/guest/CourseFee';
+import BmDirectStart from '../../components/guest/BmDirectStart';
+import { FastTrackHead } from '../../components/guest/FastTrackCard';
+import FastTrackVideo from '../../components/guest/FastTrackVideo';
 import FourThings from '../../components/guest/FourThings';
-import { ForYou, HowItRuns, HowYouGetIn, InTheirWords, Inside, TwoEvenings, YouLeaveWith } from '../../components/guest/ProgramFacts';
+import { ForYou, HowItRuns, HowYouGetIn, InTheirWords, Inside, YouLeaveWith } from '../../components/guest/ProgramFacts';
 import { EPISODES } from './guestData';
 import { GUEST_KINDS } from '../../constants/cms';
 import { useGuestMedia, useHomeMedia } from '../../hooks/useGuestCms';
 
 const META = {
-  mc: { title: 'Masterclass (MC)', sub: 'Start here · two live evenings' },
-  lep: { title: 'Leadership Essentials Program (LEP)', sub: 'Most chosen · 4 weeks' },
-  '100bm': { title: '100 Board Members (100BM)', sub: 'Board-ready · 6 months' },
-  mbw: { title: 'Master of Business Warfare (MBW)', sub: 'By application · 1 year' },
+  mc: { title: 'Masterclass', sub: 'Start here · two live evenings' },
+  lep: { title: 'Leadership Essentials Program', sub: 'Most chosen · 4 weeks' },
+  '100bm': { title: '100 Board Members', sub: 'Board-ready · 6 months' },
+  mbw: { title: 'C-Suite League', sub: 'Master of Business Warfare · by application · 1 year' },
 };
 
 export default function GuestProgramDetailScreen({ navigation, route }) {
@@ -115,10 +118,10 @@ export default function GuestProgramDetailScreen({ navigation, route }) {
 function McBody({ onFind, member, onWatch, guest }) {
   const offer = useMasterclassOffer();
   const practise = [
-    ['Your big goal', 'Name the goal that scares you. It is the first step of every Iron Lady journey.', G.pink, G.ink],
-    ['Your brand', 'The picture of you in other people’s minds, built on your strengths.', '#EDA9A5', G.ink],
-    ['Your shameless pitch', 'Ask for what you deserve, confidently and without apology.', '#C8161D', '#FFFFFF'],
-    ['Your negotiation', 'You get what you negotiate for, not just what you deserve.', G.dark, '#FFFFFF'],
+    ['Your big goal', 'Name the goal that scares you.', G.pink, G.ink],
+    ['Your brand', 'How people see you, built on your strengths.', '#EDA9A5', G.ink],
+    ['Your shameless pitch', 'Ask for what you deserve, without apology.', '#C8161D', '#FFFFFF'],
+    ['Your negotiation', 'You get what you negotiate, not what you deserve.', G.dark, '#FFFFFF'],
   ];
   return (
     <View>
@@ -126,16 +129,43 @@ function McBody({ onFind, member, onWatch, guest }) {
       <View style={{ paddingHorizontal: 20, paddingTop: 10 }}>
         <Headline light lines={['Two Evenings.', 'A Different Career.']} accentLast />
         <ILText role="body" color="#FFFFFF" style={{ marginTop: 10, fontSize: 16, lineHeight: 23 }}>
-          Log in from home after work. You don’t just listen: you practice four big ideas, live.
+          Live and online, after work. You practise, not just listen.
         </ILText>
       </View>
       <EveningSky offer={offer} />
       </HeroTop>
 
       <RevealBlocks>
+        {/* Proof first: the women who began here. Then the price. Then the details. */}
+        <Band>
+        <Voices
+          id="mc"
+          title="It Began with Two Evenings"
+          sub="Each of them started with this Masterclass."
+          onWatch={onWatch}
+          guest={guest}
+          allLabel="See all the women who began here"
+        />
+        </Band>
+
+        <Band>
+          <Head title="Hear It from Them" />
+          <VideoNotes items={NOTES.mc} onWatch={onWatch} style={{ marginTop: 16 }} />
+        </Band>
+
         <Band>
         {member ? (
-          <View>
+          <RedCta label="See Masterclass dates" onPress={onFind} />
+        ) : (
+          <TicketSpot up={guest?.ticketUp}>
+            <MasterclassTicket from="masterclass" />
+          </TicketSpot>
+        )}
+        </Band>
+
+        <Band>
+        {member ? (
+          <View style={{ marginBottom: 32 }}>
             <Section title="Pick Your Two Evenings" sub="Same content, two slots every week" />
             <View style={{ marginTop: 12, backgroundColor: G.dark, borderRadius: 20, padding: 16, borderWidth: 2, borderColor: G.cta }}>
               <SlotRow dark a="Tue" as="7:00 PM · Evening 1" b="Wed" bs="6:30 PM · Evening 2" label="Weekday slot" />
@@ -145,58 +175,17 @@ function McBody({ onFind, member, onWatch, guest }) {
             </WhiteCard>
           </View>
         ) : null}
-
-        <View style={{ marginTop: member ? 32 : 0 }}>
           <Head title="You Walk Out with Four Things" />
           <FourThings items={practise} style={{ marginTop: 16 }} />
-        </View>
-
         </Band>
 
         <Band look="dark" gap={16}>
           <ForYou id="mc" light />
         </Band>
 
-        <Band>
-          <TwoEvenings />
-        </Band>
-
-        <Band>
-        <Voices
-          id="mc"
-          title="It Began with Two Evenings"
-          sub="Each of them started with this Masterclass. Pull the line to see what came next."
-          onWatch={onWatch}
-          guest={guest}
-          allLabel="See all the women who began here"
-        />
-
-        </Band>
-
-        <Band>
-          <Head title="Hear It from Them" />
-          <VideoNotes items={NOTES.mc} onWatch={onWatch} style={{ marginTop: 16 }} />
-        </Band>
-
         <SuvarnaQuote />
 
         <Band last>
-
-        {member ? (
-          <RedCta label="See Masterclass dates" onPress={onFind} />
-        ) : (
-          <TicketSpot up={guest?.ticketUp}>
-            <MasterclassTicket from="masterclass" />
-          </TicketSpot>
-        )}
-
-        <StatRow
-          items={[
-            ['1,00,000+', 'Women trained'],
-            ['203+', 'Earn ₹1Cr+'],
-            ['1M', 'Is our goal'],
-          ]}
-        />
         <AdvisorNote />
         </Band>
       </RevealBlocks>
@@ -217,7 +206,7 @@ const LEP_PATH = [
   { n: 2, t: 'Day 1: you', d: 'See what you are already great at, and what holds you back' },
   { n: 3, t: 'Day 2: your strategy', d: 'Key relationships, politics and purpose' },
   { n: 4, t: 'Four weeks of practice', d: 'LinkedIn, resume and your pitch, with feedback' },
-  { n: 5, t: 'Certified', d: 'Your LEP certificate, and the Iron Lady alumni' },
+  { n: 5, t: 'Certified', d: 'Your certificate, and the Iron Lady alumni' },
 ];
 
 /** The page's own episode, or the newest one when staff took it out of the app. */
@@ -249,11 +238,11 @@ function LepBody({ onFind, onWatch, guest }) {
           <Voices
             id="lep"
             title="What One Month Did"
-            sub="They all took LEP. Pull the line to see then and now."
+            sub="They all took the Leadership Essentials Program. Pull the line to see then and now."
             tone={G.tealMid}
             onWatch={onWatch}
             guest={guest}
-            allLabel="See all the LEP women"
+            allLabel="See all the women of the Leadership Essentials Program"
           />
         </Band>
 
@@ -275,7 +264,7 @@ function LepBody({ onFind, onWatch, guest }) {
         </Band>
 
         <Band>
-          <PrincipleWall lepPage onTry={guest ? () => guest.goDrill('pitch') : null} />
+          <PrincipleWall lepPage />
         </Band>
 
         <Band>
@@ -348,6 +337,12 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
       </HeroTop>
 
       <RevealBlocks>
+        <Band look="dark" gap={16}>
+          <FastTrackHead />
+          <FastTrackVideo style={{ marginTop: 18 }} />
+          <BmDirectStart style={{ marginTop: 18 }} />
+        </Band>
+
         <Band>
         <View>
           <Head title="Six Months, One Staircase" sub="You climb it with a batch of senior women." />
@@ -405,7 +400,7 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
           tone={G.dark}
           onWatch={onWatch}
           guest={guest}
-          allLabel="See all the women of 100BM"
+          allLabel="See all the women of 100 Board Members"
         />
 
         </Band>
@@ -440,23 +435,6 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
         <Head title="Practice Drills" sub="Rehearse the rooms before you’re in them." />
         <DrillStage style={{ marginTop: 16 }} />
 
-        {guest ? (
-          <Pressable
-            onPress={() => guest.goDrill('pitch')}
-            accessibilityRole="button"
-            style={{ marginTop: 12, minHeight: 64, borderRadius: 20, backgroundColor: G.pink, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center' }}
-          >
-            <View style={{ flex: 1 }}>
-              <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 22 }}>
-                Try one now: the 60-second pitch
-              </ILText>
-              <ILText role="bodySm" color={G.ink} style={{ fontSize: 14, lineHeight: 20 }}>
-                Free, right here in the app
-              </ILText>
-            </View>
-            <MaterialIcons name="arrow-forward" size={20} color={G.ink} />
-          </Pressable>
-        ) : null}
 
         <StatRow
           items={[
@@ -511,7 +489,7 @@ function BmBody({ onFind, member, onWatch, guest, onWoman }) {
             title={member ? 'Book Your Seat in 100 Board Members' : 'Onboarding Opens as Soon as You Book Your Seat'}
             body={
               member
-                ? 'After LEP, 100BM is the six-month board journey. Open enrollment to book your seat or complete payment.'
+                ? 'After the Leadership Essentials Program, 100 Board Members is the six-month board journey. Open enrollment to book your seat or complete payment.'
                 : 'Find your seat, or pick a batch date if you haven’t booked yet.'
             }
             onPress={onFind}
@@ -728,7 +706,7 @@ function MbwBody({ onFind, onWatch, guest }) {
           <Voices
             id="mbw"
             title="They Made the Move"
-            sub="Both took MBW. Pull the line to see then and now."
+            sub="Both took the C-Suite League. Pull the line to see then and now."
             tone={G.tealMid}
             onWatch={onWatch}
             guest={guest}
@@ -753,7 +731,7 @@ function MbwBody({ onFind, onWatch, guest }) {
           <ChampionCard
             name="Bavani Sivam"
             role="National C-Suite Champion, Iron Lady"
-            about="She walks with every MBW cohort for the whole year, from your admission conversation to your C-suite game plan in Q4. Bring her your toughest move. That is what she is there for."
+            about="She walks with every C-Suite League cohort for the whole year, from your admission conversation to your C-suite game plan in Q4. Bring her your toughest move. That is what she is there for."
           />
         </Band>
 
@@ -774,7 +752,7 @@ function MbwBody({ onFind, onWatch, guest }) {
             title="Is the C-suite Your Next Move?"
             body="Tell us where you lead today. We’ll show you the fastest route to the top table."
             onPress={onFind}
-            ctaLabel="Apply for MBW"
+            ctaLabel="Apply for the C-Suite League"
           />
           {guest ? null : <AdvisorCta />}
           <AdvisorNote />

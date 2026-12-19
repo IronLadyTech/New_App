@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Image, Linking, Platform, Pressable as TapZone, ScrollView, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Image, Platform, Pressable as TapZone, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -228,9 +228,6 @@ export default function GuestStoriesScreen({ navigation, route }) {
               onPress={() => setAbout((v) => !v)}
             />
           )}
-          {who.linkedin && (roomy || about) ? (
-            <Round icon="link" label={`See ${who.name} on LinkedIn`} ink={tone.ink} onPress={() => Linking.openURL(who.linkedin).catch(() => {})} />
-          ) : null}
           <Pressable
             onPress={() => (member ? next() : hasSeat ? goProgram('lep') : bookMasterclass('stories', offer.url))}
             accessibilityRole="button"
@@ -245,7 +242,7 @@ export default function GuestStoriesScreen({ navigation, route }) {
             }}
           >
             <ILText role="label" color={G.ink} numberOfLines={1} style={{ fontSize: 16, lineHeight: 20 }}>
-              {member ? 'Next story' : hasSeat ? 'See your next step' : W < 400 && who.videoUrl && (!roomy || who.linkedin) ? `Join · ${offer.price}` : `Join the class · ${offer.price}`}
+              {member ? 'Next story' : hasSeat ? 'See your next step' : W < 400 && who.videoUrl && !roomy ? `Join · ${offer.price}` : `Join the class · ${offer.price}`}
             </ILText>
           </Pressable>
         </View>

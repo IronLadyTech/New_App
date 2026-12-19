@@ -10,7 +10,7 @@ import GuestHeader from '../../components/il/GuestHeader';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
 import EpisodeShelf from '../../components/guest/EpisodeShelf';
-import EventMonth from '../../components/guest/EventMonth';
+import EventList from '../../components/guest/EventMonth';
 import MasterclassTicket from '../../components/guest/MasterclassTicket';
 import SpeakerPosters from '../../components/guest/SpeakerPosters';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
@@ -24,14 +24,14 @@ import { firstName, womanById } from './womenStories';
 import useAutoTurn from '../../hooks/useAutoTurn';
 
 const TABS = [
-  { id: 'Podcast', icon: 'headset', title: 'Pull One Off the Shelf', sub: 'Iron Lady Speaks, our podcast with Rajesh Bhat. Tap a name to open it.' },
-  { id: 'Events', icon: 'event', title: 'Come and Meet Us', sub: 'The red days have something on. Tap one.' },
+  { id: 'Podcast', icon: 'headset', title: 'Iron Lady Speaks', sub: 'Our podcast. Tap an episode to play it.' },
+  { id: 'Events', icon: 'event', title: 'Events', sub: 'Free and open to every woman, online and in cities across India.' },
   { id: 'C-suite', icon: 'co-present', title: 'Ideas from the Top', sub: 'Short talks by women who run things. Pick the idea you need today.' },
 ];
 /** Wins to open the page with; each one opens that woman's own story. */
 const WINS = ['gunjan', '429', 'lakshmi', '427', '428', 'rajeshwari', '140', '448', '457', 'rajgeetha'];
 
-/** Three rooms, each with its own look: a record shelf, a calendar on the wall, a wall of posters. */
+/** Three rooms: the podcast, the events (upcoming first, then past), and the C-suite talks. */
 export default function GuestEngageScreen({ navigation, route }) {
   const insets = useSafeAreaInsets();
   const headerPad = useGlassHeaderPad();
@@ -83,23 +83,27 @@ export default function GuestEngageScreen({ navigation, route }) {
       ),
       Events: (
         <>
-          <EventMonth style={{ marginTop: 16 }} />
-          <Pressable
-            onPress={() => goWatch({ assetKey: nooyi.assetKey, title: nooyi.title, sub: nooyi.meta })}
-            accessibilityRole="button"
-            accessibilityLabel={`Watch ${nooyi.title}`}
-            style={{ marginTop: 34 }}
-          >
-            <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 31, letterSpacing: -0.4 }}>
-              The Day Indra Nooyi Came
-            </ILText>
-            <View style={{ marginTop: 12, borderRadius: 24, overflow: 'hidden', aspectRatio: 16 / 9, backgroundColor: G.ink }}>
-              <Image source={nooyi.img} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
-              <View style={{ position: 'absolute', right: 14, bottom: 14, width: 52, height: 52, borderRadius: 26, backgroundColor: '#D3151C', alignItems: 'center', justifyContent: 'center' }}>
-                <MaterialIcons name="play-arrow" size={30} color="#FFFFFF" />
-              </View>
-            </View>
-          </Pressable>
+          <EventList
+            style={{ marginTop: 18 }}
+            past={
+              <Pressable
+                onPress={() => goWatch({ assetKey: nooyi.assetKey, title: nooyi.title, sub: nooyi.meta })}
+                accessibilityRole="button"
+                accessibilityLabel={`Watch ${nooyi.title}`}
+                style={{ marginTop: 12 }}
+              >
+                <View style={{ borderRadius: 24, overflow: 'hidden', aspectRatio: 16 / 9, backgroundColor: G.ink }}>
+                  <Image source={nooyi.img} style={{ position: 'absolute', width: '100%', height: '100%' }} resizeMode="cover" />
+                  <View style={{ position: 'absolute', right: 14, bottom: 14, width: 52, height: 52, borderRadius: 26, backgroundColor: '#D3151C', alignItems: 'center', justifyContent: 'center' }}>
+                    <MaterialIcons name="play-arrow" size={30} color="#FFFFFF" />
+                  </View>
+                </View>
+                <ILText role="label" color={G.ink} style={{ marginTop: 10, fontSize: 16, lineHeight: 21 }}>
+                  The day Indra Nooyi came · Watch the video
+                </ILText>
+              </Pressable>
+            }
+          />
         </>
       ),
       'C-suite': (

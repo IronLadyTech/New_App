@@ -67,7 +67,7 @@ export function buildPdfViewerHtmlFromUrl(pdfUrl, pages, label = 'Document', pdf
   body { margin: 0; padding: 12px 12px 28px; background: #F7F6E4; }
   #status { padding: 40px 16px; text-align: center; color: #4A463D; font: 15px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; }
   #err { display: none; padding: 24px 16px; color: #113744; text-align: center; font: 15px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; }
-  canvas { display: block; width: 100%; height: auto; margin: 0 auto 14px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(17,55,68,0.08); }
+  canvas { display: block; max-width: 100%; height: auto; margin: 0 auto 14px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(17,55,68,0.08); }
 </style>
 ${pdfHead(pdfAssets)}
 </head>
@@ -104,13 +104,15 @@ ${pdfHead(pdfAssets)}
       var pad = 24;
       var w = Math.max((document.body.clientWidth || window.innerWidth) - pad, 280);
       var base = page.getViewport({ scale: 1 });
-      var dpr = Math.min(window.devicePixelRatio || 1, pdf.numPages <= 3 ? 3 : 1.5);
+      var dpr = Math.max(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(dpr, pdf.numPages > 8 ? 2.5 : 3);
       var vp = page.getViewport({ scale: (w / base.width) * dpr });
       canvas.width = Math.floor(vp.width);
       canvas.height = Math.floor(vp.height);
       canvas.style.width = Math.floor(vp.width / dpr) + 'px';
       canvas.style.height = Math.floor(vp.height / dpr) + 'px';
-      return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise.then(function() {
+      var ctx = canvas.getContext('2d', { alpha: false });
+      return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function() {
         if (!notified) {
           notified = true;
           document.getElementById('status').style.display = 'none';
@@ -166,7 +168,7 @@ export function buildPdfViewerHtml(base64, pages, label = 'Document', pdfAssets)
   body { margin: 0; padding: 12px 12px 28px; background: #F7F6E4; }
   #status { padding: 40px 16px; text-align: center; color: #4A463D; font: 15px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; }
   #err { display: none; padding: 24px 16px; color: #113744; text-align: center; font: 15px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; }
-  canvas { display: block; width: 100%; height: auto; margin: 0 auto 14px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(17,55,68,0.08); }
+  canvas { display: block; max-width: 100%; height: auto; margin: 0 auto 14px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(17,55,68,0.08); }
 </style>
 ${pdfHead(pdfAssets)}
 </head>
@@ -208,13 +210,15 @@ ${pdfHead(pdfAssets)}
             var pad = 24;
             var w = Math.max((document.body.clientWidth || window.innerWidth) - pad, 280);
             var base = page.getViewport({ scale: 1 });
-            var dpr = Math.min(window.devicePixelRatio || 1, pdf.numPages <= 3 ? 3 : 1.5);
+            var dpr = Math.max(window.devicePixelRatio || 1, 2);
+            dpr = Math.min(dpr, pdf.numPages > 8 ? 2.5 : 3);
             var vp = page.getViewport({ scale: (w / base.width) * dpr });
             canvas.width = Math.floor(vp.width);
             canvas.height = Math.floor(vp.height);
             canvas.style.width = Math.floor(vp.width / dpr) + 'px';
             canvas.style.height = Math.floor(vp.height / dpr) + 'px';
-            return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise.then(function() {
+            var ctx = canvas.getContext('2d', { alpha: false });
+            return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function() {
               if (i === 0) {
                 try {
                   window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-ready' }));
@@ -267,7 +271,7 @@ export function buildPdfViewerHtmlShell(pages, label = 'Document', pdfAssets) {
   body { margin: 0; padding: 12px 12px 28px; background: #F7F6E4; }
   #status { padding: 40px 16px; text-align: center; color: #4A463D; font: 15px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; }
   #err { display: none; padding: 24px 16px; color: #113744; text-align: center; font: 15px/1.4 -apple-system, BlinkMacSystemFont, sans-serif; }
-  canvas { display: block; width: 100%; height: auto; margin: 0 auto 14px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(17,55,68,0.08); }
+  canvas { display: block; max-width: 100%; height: auto; margin: 0 auto 14px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(17,55,68,0.08); }
 </style>
 ${pdfHead(pdfAssets)}
 </head>
@@ -343,13 +347,15 @@ ${pdfHead(pdfAssets)}
               var pad = 24;
               var w = Math.max((document.body.clientWidth || window.innerWidth) - pad, 280);
               var base = page.getViewport({ scale: 1 });
-              var dpr = Math.min(window.devicePixelRatio || 1, pdf.numPages <= 3 ? 3 : 1.5);
+              var dpr = Math.max(window.devicePixelRatio || 1, 2);
+              dpr = Math.min(dpr, pdf.numPages > 8 ? 2.5 : 3);
               var vp = page.getViewport({ scale: (w / base.width) * dpr });
               canvas.width = Math.floor(vp.width);
               canvas.height = Math.floor(vp.height);
               canvas.style.width = Math.floor(vp.width / dpr) + 'px';
               canvas.style.height = Math.floor(vp.height / dpr) + 'px';
-              return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise.then(function() {
+              var ctx = canvas.getContext('2d', { alpha: false });
+              return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function() {
                 if (num === nums[0]) {
                   try {
                     window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'pdf-ready' }));

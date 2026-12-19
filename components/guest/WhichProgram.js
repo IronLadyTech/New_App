@@ -8,7 +8,7 @@ import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
 import { PROGRAM_LIST } from './ProgramPosters';
 
-/** Each question's answers go from the first program to the last: Masterclass, LEP, 100BM, MBW. */
+/** Each question's answers go from the first step to the last: Masterclass, Leadership Essentials Program, 100 Board Members, C-Suite League. */
 const ASK = [
   {
     q: 'Where are you today?',
@@ -25,9 +25,9 @@ const ASK = [
 ];
 const WHY = [
   'Two evenings will show you what changes when you stop waiting. Start there.',
-  'You have done the work. LEP is where you learn to be seen and paid for it.',
+  'You have done the work. The Leadership Essentials Program is where you learn to be seen and paid for it.',
   'You already lead. 100 Board Members gets your profile and your pitch ready for a board.',
-  'You are close. MBW gives you the plan, and a closed circle of senior women beside you.',
+  'You are close. The C-Suite League gives you the plan, and a closed circle of senior women beside you.',
 ];
 
 /** What she wants counts double; but never a program she said she has no time for. */
@@ -61,7 +61,7 @@ export default function WhichProgram({ onOpen, hasSeat, bare, style }) {
           </Pressable>
         ) : null}
         <ILText role="label" color={G.ink} style={{ flex: 1, fontSize: 16, lineHeight: 20 }}>
-          {done ? 'Your program' : 'Not sure which one is yours?'}
+          {done ? (best ? 'Your program' : 'Your first step') : 'Not sure which one is yours?'}
         </ILText>
         <View accessible accessibilityLabel={done ? 'Finished' : `Question ${step + 1} of 3`} style={{ flexDirection: 'row' }}>
           {ASK.map((a, i) => (

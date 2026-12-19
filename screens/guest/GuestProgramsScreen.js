@@ -8,12 +8,11 @@ import ILText from '../../components/il/ILText';
 import GuestHeader from '../../components/il/GuestHeader';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
-import MasterclassTicket, { useHasMasterclass } from '../../components/guest/MasterclassTicket';
+import { useHasMasterclass } from '../../components/guest/MasterclassTicket';
+import MasterclassLink from '../../components/guest/MasterclassLink';
 import PrincipleWall from '../../components/guest/PrincipleWall';
-import ChallengeCard from '../../components/guest/ChallengeCard';
 import ProgramPoster, { PROGRAM_LIST, registrationFee } from '../../components/guest/ProgramPosters';
 import WhichProgram from '../../components/guest/WhichProgram';
-import { useMasterclassOffer } from '../../hooks/useMasterclassOffer';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
 import { FindCta, Page } from './GuestBits';
@@ -25,15 +24,17 @@ const EVERY_PROGRAM = [
   ['favorite-border', 'Help with the fee', 'Scholarships are available. Just ask.'],
 ];
 
-/** The longest program first, down to the first step. */
-const POSTERS = [...PROGRAM_LIST].reverse();
+/**
+ * The three programs, from the first one to the longest. The Masterclass is not one of them:
+ * it is the way into all three, so it is one link at the end of the page.
+ */
+const POSTERS = PROGRAM_LIST.filter((p) => p.id !== 'mc');
 
-/** The four programs as full posters, then help to choose one and a free way to begin. */
+/** The three programs as full posters, then help to choose one and the Masterclass to begin. */
 export default function GuestProgramsScreen() {
   const insets = useSafeAreaInsets();
   const headerPad = useGlassHeaderPad();
-  const { findRegistration, goProgram, goWomen, goDrill, goChallenge } = useGuestActions();
-  const offer = useMasterclassOffer();
+  const { findRegistration, goProgram, goWomen } = useGuestActions();
   const hasSeat = useHasMasterclass();
 
   return (
@@ -57,41 +58,34 @@ export default function GuestProgramsScreen() {
             Find the Program That Moves You Up.
           </ILText>
           <ILText role="body" color={G.body} style={{ marginTop: 8, fontSize: 16, lineHeight: 23 }}>
-            From a full year down to two evenings. Tap one to look inside.
+            Three programs, from one month to one year. Tap one to look inside.
           </ILText>
         </View>
         </Band>
 
-        {POSTERS.map((p) => {
-          const mc = p.id === 'mc';
-          return (
-            <Band key={p.id} style={{ paddingTop: 0 }}>
+        {POSTERS.map((p) => (
+          <Band key={p.id} style={{ paddingTop: 0 }}>
             <ProgramPoster
               p={p}
-              price={mc ? (hasSeat ? null : offer.price) : registrationFee(p.id)}
-              priceLabel={mc ? (hasSeat ? 'Your Seat Is Booked' : 'Both Evenings') : 'Book Your Seat'}
+              price={registrationFee(p.id)}
+              priceLabel="Book Your Seat"
               onOpen={goProgram}
               onWomen={(id) => goWomen(`p:${id}`)}
             />
-            </Band>
-          );
-        })}
+          </Band>
+        ))}
 
         <Band look="pink">
           <WhichProgram bare onOpen={goProgram} hasSeat={hasSeat} />
         </Band>
 
-        <Band>
-          <ChallengeCard onOpen={goChallenge} />
-        </Band>
-
         <Band look="dark">
-          <PrincipleWall light onTry={() => goDrill('pitch')} onLep={() => goProgram('lep')} />
+          <PrincipleWall light onLep={() => goProgram('lep')} />
         </Band>
 
         {hasSeat ? null : (
           <Band>
-            <MasterclassTicket from="programs" title="Start with Two Evenings." />
+            <MasterclassLink title="Begin Your Journey Today" onPress={() => goProgram('mc')} />
           </Band>
         )}
 

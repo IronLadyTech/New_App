@@ -30,22 +30,23 @@ const ROOFS = [
 /** Masterclass: the sun goes down over the city and the windows come on, with the two real dates. */
 export function EveningSky({ offer }) {
   const { width: W } = useWindowDimensions();
-  const H = 320;
-  const BASE = 100; // the ground floor, behind the two date cards
+  const H = 206;
+  const BASE = 92; // the ground floor, behind the two date cards
+  const RISE = 1.9; // how tall the buildings stand
   const reduced = useReducedMotion();
   const t = useSharedValue(reduced ? 1 : 0);
   useEffect(() => {
     if (!reduced) t.value = withDelay(350, withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.cubic) }));
   }, [reduced, t]);
-  const sun = useAnimatedStyle(() => ({ transform: [{ translateY: interpolate(t.value, [0, 0.9], [0, 84], Extrapolation.CLAMP) }] }));
+  const sun = useAnimatedStyle(() => ({ transform: [{ translateY: interpolate(t.value, [0, 0.9], [0, 52], Extrapolation.CLAMP) }] }));
   const lights = useAnimatedStyle(() => ({ opacity: interpolate(t.value, [0.6, 1], [0, 1], Extrapolation.CLAMP) }));
   const s = W / 100;
   return (
     <View style={{ height: H, overflow: 'hidden', backgroundColor: G.tealMid }}>
-      <Reanimated.View style={[{ position: 'absolute', top: 16, left: W * 0.5 - 52, width: 104, height: 104, borderRadius: 52, backgroundColor: '#F2A65A' }, sun]} />
+      <Reanimated.View style={[{ position: 'absolute', top: 6, left: W * 0.5 - 36, width: 72, height: 72, borderRadius: 36, backgroundColor: '#F2A65A' }, sun]} />
       <Svg width={W} height={H} style={{ position: 'absolute', bottom: 0, left: 0 }}>
         {ROOFS.map(([x, w, h]) => (
-          <Rect key={x} x={x * s} y={H - BASE - h * 2.6} width={w * s + 1} height={BASE + h * 2.6} fill="#0B2C36" />
+          <Rect key={x} x={x * s} y={H - BASE - h * RISE} width={w * s + 1} height={BASE + h * RISE} fill="#0B2C36" />
         ))}
       </Svg>
       <Reanimated.View style={[{ position: 'absolute', top: 0, left: 0 }, lights]}>
@@ -54,14 +55,14 @@ export function EveningSky({ offer }) {
             Array.from({ length: Math.floor(h / 7) }, (_, r) =>
               [0.22, 0.6].map((c, k) =>
                 (b * 3 + r * 5 + k * 2) % 4 === 0 ? null : (
-                  <Rect key={`${b}-${r}-${k}`} x={(x + w * c) * s} y={H - BASE - h * 2.6 + 10 + r * 17} width={w * 0.18 * s} height={8} rx={1.5} fill="#FFD9A0" />
+                  <Rect key={`${b}-${r}-${k}`} x={(x + w * c) * s} y={H - BASE - h * RISE + 10 + r * 17} width={w * 0.18 * s} height={8} rx={1.5} fill="#FFD9A0" />
                 )
               )
             )
           )}
         </Svg>
       </Reanimated.View>
-      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 26, flexDirection: 'row' }}>
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 16, flexDirection: 'row' }}>
         {[offer.first, offer.second].map((d, i) => (
           <View key={i} style={{ flex: 1, marginLeft: i ? 10 : 0, borderRadius: 16, backgroundColor: '#FFFDF7', paddingHorizontal: 14, paddingVertical: 10 }}>
             <ILText role="bodySm" color={G.body} style={{ fontSize: 14, lineHeight: 18 }}>

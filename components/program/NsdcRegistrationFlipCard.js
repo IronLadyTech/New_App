@@ -67,7 +67,7 @@ export default function NsdcRegistrationFlipCard({ why, gain, steps }) {
   const [frontH, setFrontH] = useState(220);
   const [backH, setBackH] = useState(280);
 
-  const slotH = Math.max(frontH, backH) + 8;
+  const slotH = (face === 'front' ? frontH : backH) + 8;
 
   const measureFront = useCallback((e) => {
     setFrontH(Math.ceil(e.nativeEvent.layout.height));
@@ -78,6 +78,10 @@ export default function NsdcRegistrationFlipCard({ why, gain, steps }) {
 
   const toggle = () => {
     const toBack = spin.value < 0.5;
+    // Grow before a taller face rotates in. Shrink only after the shorter face is showing.
+    if ((toBack && backH > frontH) || (!toBack && frontH > backH)) {
+      setFace(toBack ? 'back' : 'front');
+    }
     spin.value = withTiming(toBack ? 1 : 0, { duration: FLIP_MS }, (done) => {
       if (done) runOnJS(setFace)(toBack ? 'back' : 'front');
     });

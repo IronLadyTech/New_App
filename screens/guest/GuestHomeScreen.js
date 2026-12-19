@@ -1,47 +1,38 @@
 import React from 'react';
 import { Band, RevealScrollView } from '../../components/il/RevealScroll';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MaterialIcons } from '@expo/vector-icons';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import ILText from '../../components/il/ILText';
+import Pressable from '../../components/il/Press';
 import GuestHeader from '../../components/il/GuestHeader';
 import { TourTarget, useTour } from '../../components/il/Tour';
 import { guestTour } from '../../constants/tours';
 import { G } from '../../constants/guestTheme';
-import {
-  FindCta,
-  Page,
-  SectionHead,
-  SeeAll,
-} from './GuestBits';
+import { FindCta, Page, PlayDisc, SectionHead } from './GuestBits';
 import { LIQUID_TAB_PAD } from '../../components/il/LiquidTabBar';
-import { DailyQuestionCard, KnowYourWorthCard } from './GuestPracticeCards';
 import { useGuestActions } from './useGuestActions';
-import TopicThoughts from '../../components/guest/TopicThoughts';
-import ChallengeCard from '../../components/guest/ChallengeCard';
 import MustTry from '../../components/guest/MustTry';
-import MasterclassTicket from '../../components/guest/MasterclassTicket';
+import MasterclassLink from '../../components/guest/MasterclassLink';
+import FastTrackCard from '../../components/guest/FastTrackCard';
 import StoryDeck from '../../components/guest/StoryDeck';
 import ProgrammeDeck from '../../components/guest/ProgrammeDeck';
-import TopTable from '../../components/guest/TopTable';
-import TuneIn from '../../components/guest/TuneIn';
 import FilmStrip from '../../components/guest/FilmStrip';
 import NextEvents from '../../components/guest/NextEvents';
-import {
-  FlipCard,
-  RisingLine,
-  RollingFaces,
-} from '../../components/guest/HomeMotion';
+import { RisingLine, RollingFaces } from '../../components/guest/HomeMotion';
 import { IRON_STORIES, STORY_FACES } from './guestStories';
-import {
-  HOME_SLIDES,
-  QOTD,
-} from './guestData';
+import { HOME_SLIDES } from './guestData';
 import { useGlassHeaderPad } from '../../components/il/GlassHeader';
 import * as Linking from 'expo-linking';
 import { GUEST_KINDS } from '../../constants/cms';
-import { useGuestCms, useGuestMedia, useHomeMedia } from '../../hooks/useGuestCms';
+import { useGuestCms, useGuestMedia } from '../../hooks/useGuestCms';
+import ArmyPass from './ArmyPass';
+import McRecordingsCard from '../../components/guest/McRecordingsCard';
+
+/** The three programs, in this order. The Masterclass is the way in, not one of them. */
+const PROGRAM_ORDER = ['lep', '100bm', 'mbw'];
 
 /** A CMS home slide (CMS → Guest app → Home slides) in the shape the pager draws. */
 function slideFromCms(row) {
@@ -61,24 +52,76 @@ function slideFromCms(row) {
     photo: row.imageUrl ? { uri: row.imageUrl } : null,
   };
 }
-import ArmyPass from './ArmyPass';
-import McRecordingsCard from '../../components/guest/McRecordingsCard';
 
+/** Program slides only, Leadership Essentials first; links staff added stay at the end. */
+function programSlides(slides) {
+  const rank = (s) => (s.id === 'link' ? 99 : PROGRAM_ORDER.indexOf(s.id));
+  return slides.filter((s) => s.id !== 'mc' && rank(s) >= 0).sort((a, b) => rank(a) - rank(b));
+}
+
+/** The film at the top of home: what Iron Lady is, before anything else. */
+function IntroFilm({ onPlay }) {
+  return (
+    <Pressable
+      onPress={onPlay}
+      accessibilityRole="button"
+      accessibilityLabel="Play the film: Meet Iron Lady, about a minute and a quarter"
+      style={{ marginTop: 14, borderRadius: 22, overflow: 'hidden', backgroundColor: G.dark }}
+    >
+      <View style={{ width: '100%', aspectRatio: 16 / 9 }}>
+        <Image source={require('../../assets/il/about/film-4.webp')} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(7,29,38,0.35)' }} />
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <PlayDisc size={64} />
+        </View>
+      </View>
+      <View style={{ paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center' }}>
+        <ILText role="label" color="#FFFFFF" style={{ flex: 1, fontSize: 17, lineHeight: 22 }}>
+          Meet Iron Lady
+        </ILText>
+        <ILText role="bodySm" color={G.pink} style={{ fontSize: 14, lineHeight: 19 }}>
+          Film · 1 min
+        </ILText>
+      </View>
+    </Pressable>
+  );
+}
+
+function TextLink({ label, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start' }}
+    >
+      <ILText role="label" color={G.cta} style={{ fontSize: 16, lineHeight: 21 }}>
+        {label}
+      </ILText>
+      <MaterialIcons name="arrow-forward" size={18} color={G.cta} style={{ marginLeft: 6 }} />
+    </Pressable>
+  );
+}
+
+/**
+ * Guest home, short on purpose: who we are (film and vision), women's stories, the Masterclass
+ * as the way in, the three programs, a few first steps, and what is happening now.
+ */
 export default function GuestHomeScreen() {
   const insets = useSafeAreaInsets();
   const headerPad = useGlassHeaderPad();
   // First time on this phone, a short guide shows what is where.
   useTour({ id: 'guest', steps: guestTour() });
-  const { findRegistration, goProgram, goDrill, goChallenge, goWatch, goStories, goWomen, goEngageEvents, goMediaList } = useGuestActions();
+  const { findRegistration, goProgram, goDrill, goWatch, goEngageEvents, goAbout, goFilm, goWomen } = useGuestActions();
   const cmsSlides = useGuestCms(GUEST_KINDS.HOME_SLIDE, null);
-  const episodes = useHomeMedia(GUEST_KINDS.PODCAST);
-  const talks = useHomeMedia(GUEST_KINDS.CSUITE);
   const films = useGuestMedia(GUEST_KINDS.COMMUNITY);
   const drills = useGuestMedia(GUEST_KINDS.DRILL);
-  const slides = cmsSlides ? cmsSlides.map(slideFromCms) : HOME_SLIDES;
+  const slides = programSlides(cmsSlides ? cmsSlides.map(slideFromCms) : HOME_SLIDES);
+  // The community films are the Latest Happenings; the Iron Lady film sits at the top.
+  const latest = films;
 
   const openStory = (st) =>
     goWatch({ videoUrl: st.videoUrl, title: st.result, sub: `${st.name} · ${st.role}`, autoPlay: true });
+  const playFilm = (v) => goWatch({ assetKey: v.assetKey, title: v.title, sub: v.meta });
 
   return (
     <Page>
@@ -91,139 +134,92 @@ export default function GuestHomeScreen() {
         }}
       >
         <Band first>
-        <ArmyPass />
-        <McRecordingsCard onWatch={goWatch} />
-        <View style={{ marginTop: 14 }}>
-          <RisingLine text="Tonight, you take your first step." />
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18 }}>
-          <RollingFaces faces={STORY_FACES} />
-          <View style={{ marginLeft: 12, flex: 1 }}>
-            <ILText role="bodySm" color={G.ink} style={{ fontSize: 14, lineHeight: 20 }}>
-              Women across India are already in.{' '}
-              <ILText role="label" color={G.cta} style={{ fontSize: 14, lineHeight: 20 }}>
-                You’re next.
-              </ILText>
+          <ArmyPass />
+          <McRecordingsCard onWatch={goWatch} />
+          <IntroFilm onPlay={goFilm} />
+          <View style={{ marginTop: 22 }}>
+            <ILText role="label" color={G.cta} style={{ fontSize: 15, lineHeight: 20, letterSpacing: 0.4 }}>
+              OUR VISION
             </ILText>
+            <RisingLine text="A Million Women at the Top" />
           </View>
-        </View>
-
-        <View style={{ marginTop: 30, flexDirection: 'row', alignItems: 'center' }}>
-          <View
-            style={{
-              width: 46,
-              height: 46,
-              borderRadius: 23,
-              backgroundColor: G.cta,
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginRight: 12,
-            }}
+          {/* Their faces: a tap opens every woman's story. */}
+          <Pressable
+            onPress={() => goWomen('all')}
+            accessibilityRole="button"
+            accessibilityLabel="Thousands have already started their journey. See their stories"
+            style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18 }}
           >
-            <ILText role="title" color="#FFFFFF" style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 26 }}>
-              {slides.filter((s) => s.id !== 'link' && s.id !== 'mc').length}
-            </ILText>
-          </View>
-          <View style={{ flex: 1 }}>
-            <ILText
-              role="title"
-              color={G.ink}
-              accessibilityRole="header"
-              style={{ fontFamily: IL_FONTS.displayBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 }}
-            >
-              Programs We Offer
-            </ILText>
-            <View style={{ width: 56, height: 4, borderRadius: 2, backgroundColor: G.cta, marginTop: 6 }} />
-          </View>
-        </View>
-        <ILText role="bodySm" color={G.body} style={{ marginTop: 10, fontSize: 16, lineHeight: 22 }}>
-          Start with the Masterclass, then choose your program. Tap a card to open it.
-        </ILText>
-
-        <TourTarget name="home.deck">
-          <ProgrammeDeck
-            slides={slides}
-            onOpen={(s) => (s.id === 'link' ? s.url && Linking.openURL(s.url).catch(() => {}) : goProgram(s.id))}
-            style={{ marginTop: 16 }}
-          />
-        </TourTarget>
-
+            <RollingFaces faces={STORY_FACES.slice(0, 3)} />
+            <View style={{ marginLeft: 12, flex: 1 }}>
+              <ILText role="bodySm" color={G.ink} style={{ fontSize: 15, lineHeight: 21 }}>
+                Thousands have already started their journey.{' '}
+                <ILText role="label" color={G.cta} style={{ fontSize: 15, lineHeight: 21 }}>
+                  You’re next
+                </ILText>
+              </ILText>
+            </View>
+          </Pressable>
+          <TextLink label="Know more about Iron Lady" onPress={goAbout} />
         </Band>
 
         <Band>
-          <SectionHead title="Stories from Women Like You" sub="Real results, told by the women who got them." />
+          <SectionHead title="Breakthrough Stories" sub="Real women. Real results. Told by them." />
           <StoryDeck items={IRON_STORIES} onOpen={openStory} style={{ marginTop: 10 }} />
         </Band>
 
         <Band>
-          <SectionHead title="Explore by Topic" sub="Have you said this to yourself?" />
-          <TopicThoughts onOpen={(t) => goStories(t)} onAll={() => goWomen('all')} style={{ marginTop: 14 }} />
+          <MasterclassLink title="Experience the Iron Lady Platform" onPress={() => goProgram('mc')} />
+        </Band>
+
+        {/* Free: the 100 Board Members Fast Track session, two days every week. */}
+        <Band>
+          <FastTrackCard onMore={() => goProgram('100bm')} />
         </Band>
 
         <Band>
-          <MasterclassTicket from="home" />
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+              <ILText
+                role="title"
+                color={G.ink}
+                accessibilityRole="header"
+                style={{ fontFamily: IL_FONTS.displayBold, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 }}
+              >
+                Programs We Offer
+              </ILText>
+              <View style={{ width: 56, height: 4, borderRadius: 2, backgroundColor: G.cta, marginTop: 6 }} />
+            </View>
+          </View>
+          <ILText role="bodySm" color={G.body} style={{ marginTop: 10, fontSize: 16, lineHeight: 22 }}>
+            Tap a program to see what it gives you.
+          </ILText>
+          <TourTarget name="home.deck">
+            <ProgrammeDeck
+              slides={slides}
+              onOpen={(s) => (s.id === 'link' ? s.url && Linking.openURL(s.url).catch(() => {}) : goProgram(s.id))}
+              style={{ marginTop: 16 }}
+            />
+          </TourTarget>
         </Band>
 
         <Band look="pink">
-          <SectionHead title="Must Try" sub="Small habits behind their big results. Free, right here." />
+          <SectionHead title="First Steps to the Top" sub="Small actions. A minute or two each." />
           <MustTry drills={drills} onStart={goDrill} style={{ marginTop: 14 }} />
         </Band>
 
         <Band>
-          <ChallengeCard onOpen={goChallenge} />
-        </Band>
-
-        <Band look="dark">
-          <SectionHead light title="Practice" sub="One question a day. It takes 30 seconds." />
-          <DailyQuestionCard />
-          <KnowYourWorthCard />
-        </Band>
-
-        <Band>
-          <TopTable
-            items={talks.items}
-            onOpen={(c) => goWatch({ assetKey: c.assetKey, title: c.title, sub: c.who })}
-            onSeat={() => goProgram('mc')}
-          />
-          <SeeAll label="See all C-suite talks" onPress={() => goMediaList('csuite')} />
-        </Band>
-
-        <Band>
-          <SectionHead title="Iron Lady Speaks" sub="Our podcast. Turn the dial and stop at the one you need." />
-          <TuneIn
-            items={episodes.items}
-            onOpen={(e) => goWatch({ assetKey: e.assetKey, title: e.title, sub: e.person })}
-            style={{ marginTop: 16 }}
-          />
-          <SeeAll label="See all episodes" onPress={() => goMediaList('podcast')} />
-        </Band>
-
-        <Band>
-          <SectionHead title="Community Videos" sub="Women who were in your place, on film." />
-          <FilmStrip
-            items={films}
-            onOpen={(v) => goWatch({ assetKey: v.assetKey, title: v.title, sub: v.meta })}
-            style={{ marginTop: 6 }}
-          />
-        </Band>
-
-        <Band>
+          <SectionHead title="Latest Happenings" sub="Our events and celebrations, on film." />
+          {latest.length ? (
+            <FilmStrip items={latest} onOpen={playFilm} style={{ marginTop: 6 }} />
+          ) : null}
           <NextEvents onAll={goEngageEvents} />
-        </Band>
-
-        <Band>
-          <FlipCard
-            kicker="Principle of the day"
-            front="Knowledge is not implementation."
-            back="Leadership is imbibed and practiced, step by step. The more you practice, the more you get. Pick one action today."
-          />
         </Band>
 
         <Band last style={{ paddingTop: 0, paddingBottom: LIQUID_TAB_PAD + Math.max(insets.bottom, 8) + 8 }}>
           <FindCta
             title="Booked Already? Let’s Match Your Number"
-            body="You can watch and read everything here as a guest. Tell us the number or email you booked with, and your own batch, principles and community open up."
+            body="Tell us the number or email you booked with, and your own batch, lessons and community open up."
             onPress={findRegistration}
           />
         </Band>

@@ -1,10 +1,10 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View } from 'react-native';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
-import { useArmyEventCalendar } from '../../hooks/useArmyEventCalendar';
+import { guestEventName, useGuestEvents } from '../../hooks/useGuestEvents';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -13,15 +13,8 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
  * from the Army event sheet (the same one Engage shows), so nothing here goes out of date.
  */
 export default function NextEvents({ onAll, bare, style }) {
-  const { upcoming } = useArmyEventCalendar();
-  const next = useMemo(
-    () =>
-      upcoming
-        // Some rows of the sheet have only a time where the title should be.
-        .filter((ev) => /[a-z]{3}/i.test(ev.title || ''))
-        .sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).slice(0, 3),
-    [upcoming]
-  );
+  // Only events a guest can come to (members-only ones are left out), soonest first.
+  const next = useGuestEvents().upcoming.slice(0, 3);
   return (
     <View style={style}>
       <View style={{ borderRadius: bare ? 0 : 26, overflow: 'hidden', backgroundColor: G.ink }}>
@@ -65,11 +58,12 @@ function Leaf({ ev, tilt, onPress }) {
   const day = Number(ev.dateIso.slice(8, 10));
   const mon = MON[Number(ev.dateIso.slice(5, 7)) - 1];
   const place = ev.mode === 'offline' ? ev.city || 'In person' : 'Online';
+  const name = guestEventName(ev);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${ev.title}, ${day} ${mon}, ${place}`}
+      accessibilityLabel={`${name}, ${day} ${mon}, ${place}`}
       style={{ flex: 1, marginHorizontal: 5, transform: [{ rotate: `${tilt}deg` }] }}
     >
       <View style={{ borderRadius: 12, overflow: 'hidden', backgroundColor: '#FFFDF7', minHeight: 168 }}>
@@ -89,7 +83,7 @@ function Leaf({ ev, tilt, onPress }) {
             {day}
           </ILText>
           <ILText role="label" color={G.ink} align="center" numberOfLines={3} maxFontSizeMultiplier={1.05} style={{ fontSize: 14, lineHeight: 17 }}>
-            {ev.title}
+            {name}
           </ILText>
           <ILText role="bodySm" color={G.body} align="center" numberOfLines={1} style={{ marginTop: 4, fontSize: 14, lineHeight: 18 }}>
             {place}

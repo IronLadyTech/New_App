@@ -177,7 +177,7 @@ function detectTime(text) {
     if (ap === 'AM' && h === 12) h = 0;
     return { timeLabel: `${Number(single[1])}:${m} ${ap}`, startHour24: h };
   }
-  return { timeLabel: '8:00 PM', startHour24: 20 };
+  return { timeLabel: '8:00 PM', startHour24: 20, timeGuessed: true };
 }
 
 /**
@@ -259,6 +259,24 @@ function polishHighlightTitle(blob, speaker) {
 }
 
 /**
+ * Who may come. The sheet has no column for it, so the team writes it in the event's cell:
+ * "members only", "for members", or an event that is plainly for members (a community session,
+ * a graduation, a batch or alumni meet). Anything else is open to everyone, as before.
+ */
+const MEMBERS_ONLY = /\b(members?\s*only|only\s+for\s+members|for\s+members|community|graduation|alumni|batch|private)\b/i;
+export function detectAudience(blob) {
+  const t = String(blob || '');
+  if (/\b(open\s+to\s+all|for\s+everyone|everyone)\b/i.test(t)) return 'everyone';
+  return MEMBERS_ONLY.test(t) ? 'members' : 'everyone';
+}
+
+/** A sign-up link written in the cell (Zoom, form, ticket page). */
+function detectLink(blob) {
+  const hit = /https?:\/\/[^\s,)]+/i.exec(String(blob || ''));
+  return hit ? hit[0].replace(/[.;]+$/, '') : '';
+}
+
+/**
  * Parse Army calendar CSV rows → normalized event objects.
  * @param {string} csvText
  * @param {Date} [now]
@@ -281,7 +299,12 @@ export function parseArmyEventsCsv(csvText, now = new Date(), options = {}) {
     if (!forceYear && monthIndex < todayMonth) year = todayYear + 1;
 
     row.slice(1).forEach((cell) => {
-      splitCellEvents(cell).forEach((blob) => {
+      splitCellEvents(cell).forEach((cellBlob) => {
+        const registerUrl = detectLink(cellBlob);
+        const audience = detectAudience(cellBlob);
+        const blob = cellBlob
+          .replace(/https?:\/\/[^\s,)]+/gi, ' ')
+          .replace(/\b(members?\s*only|only\s+for\s+members|for\s+members|open\s+to\s+all|for\s+everyone)\b/gi, ' ');
         const dayMatch = /\b(\d{1,2})(?:st|nd|rd|th)\b/i.exec(blob);
         if (!dayMatch) return;
         const day = Number(dayMatch[1]);
@@ -289,7 +312,7 @@ export function parseArmyEventsCsv(csvText, now = new Date(), options = {}) {
         const dateIso = isoFromParts(year, monthIndex, day);
         const mode = detectMode(blob);
         const city = detectCity(blob);
-        const { timeLabel, startHour24 } = detectTime(blob);
+        const { timeLabel, startHour24, timeGuessed } = detectTime(blob);
         const speaker = extractSpeaker(blob);
         const { highlight, highlightKind } = detectHighlight(blob);
         let title = cleanTitle(
@@ -301,7 +324,7 @@ export function parseArmyEventsCsv(csvText, now = new Date(), options = {}) {
             )
             .replace(/\b(saturday|sunday|monday|tuesday|wednesday|thursday|friday|sat|sun)\b/gi, ' ')
             .replace(/\b(online|offline|re\s*run)\b/gi, ' ')
-            .replace(/\b(time\s*[-–:]?\s*)?\d{1,2}\s*([-–]\s*\d{1,2})?\s*(am|pm)\b/gi, ' ')
+            .replace(/\b(time\s*[-–:]?\s*)?\d{1,2}(?::\d{2})?\s*([-–]\s*\d{1,2}(?::\d{2})?)?\s*(am|pm)\b/gi, ' ')
             .replace(/\([^)]*\)?/g, ' ') // strip (Parul) / broken "(parul "
             .replace(/\bby\s+[A-Za-z][A-Za-z .'-]{1,40}/gi, ' ')
             .replace(/Guest\s*:\s*[^\n]+/gi, ' ')
@@ -310,7 +333,9 @@ export function parseArmyEventsCsv(csvText, now = new Date(), options = {}) {
             .replace(/\s+/g, ' ')
             .trim()
         );
-        if (!title || title.length < 3) {
+        // A cell with only a date (a slot kept free) or only "re run" gets a stand-in name.
+        const placeholder = !title || title.length < 3;
+        if (placeholder) {
           title = mode === 'offline' ? 'Chapter meetup' : 'C-Suite Journey';
         }
         title = titleCaseWords(title);
@@ -362,11 +387,17 @@ export function parseArmyEventsCsv(csvText, now = new Date(), options = {}) {
           city,
           timeLabel,
           startHour24,
+          timeGuessed: Boolean(timeGuessed),
           sourceText: cleanTitle(blob),
           whenLabel,
           highlight,
           highlightKind,
           year,
+          /** 'members' = hidden from guests. */
+          audience,
+          registerUrl,
+          placeholder,
+          rerun: /\bre\s*-?\s*run\b/i.test(blob),
           eyebrow:
             dateIso === todayIso
               ? 'TODAY'

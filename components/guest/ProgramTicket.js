@@ -19,7 +19,7 @@ import { OPEN_PROGRAM } from '../payment/RegistrationDoneView';
 const TICKETS = {
   lep: { name: 'Leadership Essentials Program', title: 'Take Your Place in the Next Batch.', facts: [['One month', 'live and online'], ['Every Saturday', 'a new batch starts']] },
   '100bm': { name: '100 Board Members', title: 'Pull Up Your Chair.', facts: [['Six months', 'fully online'], ['Saturdays', '9:00 AM to 12:30 PM']] },
-  mbw: { name: 'Master of Business Warfare', title: 'Make Your Opening Move.', facts: [['One year', 'four quarters'], ['A small circle', 'of senior women']] },
+  mbw: { name: 'C-Suite League', title: 'Make Your Opening Move.', facts: [['One year', 'four quarters'], ['A small circle', 'of senior women']] },
 };
 
 /**

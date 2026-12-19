@@ -40,6 +40,12 @@ export function useGuestActions() {
     goDrill: counted('drill', (id) => navigateInStack(navigation, 'GuestDrill', { id })),
     goStories: counted('stories', (topic, startId) => navigateInStack(navigation, 'GuestStories', { topic, startId })),
     goWomen: (topic) => navigateInStack(navigation, 'GuestWomen', { topic }),
+    goAbout: () => {
+      usageTap('about');
+      navigateInStack(navigation, 'AboutIronLady', {});
+    },
+    goFilm: () => navigateInStack(navigation, 'IronLadyFilm', {}),
+    goFastTrackFilm: () => navigateInStack(navigation, 'IronLadyFilm', { film: 'fasttrack' }),
     goWatch: (params) => navigateWatch(navigation, { ...params, guest: true }),
     /** Every podcast episode, or every C-suite talk, in one list. */
     goMediaList: (kind) => navigateInStack(navigation, 'EngageMediaList', { kind, guest: true }),

@@ -33,4 +33,9 @@ export const STORY_FACES = [
   require('../../assets/il/stories/face-rajeshwari.jpg'),
   require('../../assets/il/stories/face-nazra.jpg'),
   require('../../assets/il/stories/face-renimol.jpg'),
+  require('../../assets/il/stories/women/457.webp'),
+  require('../../assets/il/stories/women/449.webp'),
+  require('../../assets/il/stories/women/458.webp'),
+  require('../../assets/il/stories/women/429.webp'),
+  require('../../assets/il/stories/women/155.webp'),
 ];

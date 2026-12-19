@@ -275,29 +275,19 @@ export function womenFor(topic) {
 
 /** "Must try": what to do, and a woman who credits that very habit in her own story. */
 export const DRILL_PROOF = {
-  pitch: {
-    task: 'Say who you are in 60 seconds. No apology.',
-    who: '429',
-    line: 'Rasika prepared a pitch for her salary talk. She returned from a 3-year break with a 100% hike.',
-  },
   silence: {
-    task: 'Say your number. Then stop talking.',
+    task: 'Declare your dream. Then hold the silence.',
     who: '457',
-    line: 'Vibhooti was offered a 90% hike. She kept her number high, and got 150%.',
-  },
-  mirror: {
-    task: 'Three honest questions about your day.',
-    who: '450',
-    line: 'Arifa had never asked for a raise. With daily mirror work, she learned to speak up.',
+    line: 'Vibhooti declared what she wanted and held her ground. She was offered 90%, and got a 150% hike.',
   },
   journal: {
-    task: 'One win. One thing to drop. One move for tomorrow.',
+    task: 'Name one blocker. Let it go today.',
     who: '425',
-    line: 'Manasi wrote down what went right every day. She now works at a Big 4 firm.',
+    line: 'Manasi stopped carrying what held her back. She now works at a Big 4 firm.',
   },
   pose: {
-    task: 'Take your space before you enter the room.',
+    task: 'Write three strengths. Build on them.',
     who: '149',
-    line: 'Sharmila changed her body language, then told her boss her three-year plan. He backs her.',
+    line: 'Sharmila built on what she was good at, then told her boss her three-year plan. He backs her.',
   },
 };

@@ -69,6 +69,11 @@ export default function EpisodeShelf({ items, onOpen, style }) {
                 <ILText role="label" color={ink} style={{ marginTop: 12, marginHorizontal: 10, fontSize: 16, lineHeight: 24 }}>
                   {e.title}
                 </ILText>
+                {e.host ? (
+                  <ILText role="bodySm" color={ink} style={{ marginTop: 4, marginHorizontal: 10, fontSize: 14, lineHeight: 19, opacity: 0.85 }}>
+                    With {e.host}
+                  </ILText>
+                ) : null}
                 <Pressable
                   onPress={() => onOpen(e)}
                   accessibilityRole="button"

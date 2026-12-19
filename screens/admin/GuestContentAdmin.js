@@ -283,9 +283,20 @@ export default function GuestContentAdmin({ canEdit }) {
             <Card style={{ padding: 16 }}>
               <T size={15} weight="bold">Events come from the Army event sheet</T>
               <T size={13} color={A.muted} style={{ marginTop: 6, lineHeight: 19 }}>
-                Guests see the next online events and the in-person ones in the city they pick, on Engage → Events. It is
-                the same sheet enrolled learners' events come from, so add or change an event there and both apps update
-                within 15 minutes.
+                Guests see the upcoming events as one list on Engage → Events, then the past ones. It is the same sheet
+                enrolled learners' events come from, so add or change an event there and both apps update within 15
+                minutes.
+              </T>
+              <T size={15} weight="bold" style={{ marginTop: 14 }}>Who can see an event</T>
+              <T size={13} color={A.muted} style={{ marginTop: 6, lineHeight: 19 }}>
+                Everyone, unless the event's cell says otherwise. Write "members only" in the cell to hide it from guests.
+                Cells with "community", "graduation", "batch", "alumni" or "private" are hidden from guests too. Write
+                "open to all" to show such an event to guests anyway. Members still see every event.
+              </T>
+              <T size={15} weight="bold" style={{ marginTop: 14 }}>Register button</T>
+              <T size={13} color={A.muted} style={{ marginTop: 6, lineHeight: 19 }}>
+                Paste a link (Zoom, form or ticket page) in the event's cell and guests get a Register button for it.
+                Every upcoming event already has Add to my calendar.
               </T>
               {Platform.OS === 'web' ? (
                 <Btn

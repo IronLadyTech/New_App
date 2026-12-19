@@ -1,107 +1,96 @@
-import React, { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import React, { useState } from 'react';
+import { Linking, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import Pressable from '../il/Press';
 import ILText from '../il/ILText';
 import { IL_FONTS } from '../../constants/ironLadyBrand';
 import { G } from '../../constants/guestTheme';
-import { useArmyEventCalendar } from '../../hooks/useArmyEventCalendar';
+import { guestEventName, useGuestEvents } from '../../hooks/useGuestEvents';
 import { addToCalendar, openAddedEvent, useCalendarAdded } from '../../utils/calendarAdd';
-import { armyEventCalendarUrl, armyEventCityMatches } from '../../utils/armyEventCalendar';
+import { armyEventCalendarUrl } from '../../utils/armyEventCalendar';
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const PLACES = ['All India', 'Online', 'Bengaluru', 'Mumbai', 'Pune', 'Hyderabad'];
+const MON = MONTHS.map((m) => m.slice(0, 3));
+const FIRST = 6; // upcoming events shown before "Show more"
+const PAST = 6;
 
 const pad = (n) => String(n).padStart(2, '0');
 /** 0 is Monday. */
 const weekday = (y, m, d) => (new Date(Date.UTC(y, m, d)).getUTCDay() + 6) % 7;
 
-function inPlace(ev, place) {
-  if (place === 'All India') return true;
-  if (place === 'Online') return ev.mode !== 'offline';
-  return ev.mode === 'offline' && armyEventCityMatches(ev.city, place);
+function placeLabel(ev) {
+  if (ev.mode !== 'offline') return 'Online';
+  return ev.city ? `In person · ${ev.city}` : 'In person · venue to be announced';
+}
+
+function dayLine(ev) {
+  const y = Number(ev.dateIso.slice(0, 4));
+  const m = Number(ev.dateIso.slice(5, 7)) - 1;
+  const d = Number(ev.dateIso.slice(8, 10));
+  return `${DAYS[weekday(y, m, d)]}, ${d} ${MONTHS[m]}`;
 }
 
 /**
- * The Army's events on a month she can touch. Red days have something on; a tap shows what. It
- * reads the event sheet the team already edits, so it is never out of date.
+ * Engage → Events for guests: the upcoming events themselves first (what, when, where, add to
+ * calendar, register), then the ones that have happened. Read from the event sheet the team
+ * edits; members-only events are left out (see useGuestEvents).
  */
-export default function EventMonth({ style }) {
-  const { upcoming, loading } = useArmyEventCalendar();
-  const [place, setPlace] = useState('All India');
-  const events = useMemo(
-    () =>
-      upcoming
-        // Some rows of the sheet have only a time where the title should be.
-        .filter((ev) => ev.dateIso && /[a-z]{3}/i.test(ev.title || '') && inPlace(ev, place))
-        .sort((a, b) => a.dateIso.localeCompare(b.dateIso) || (a.startHour24 ?? 0) - (b.startHour24 ?? 0)),
-    [upcoming, place]
-  );
-  const [month, setMonth] = useState(null); // 'YYYY-MM' once she turns the page
-  const [day, setDay] = useState(null);
-
-  const months = useMemo(() => [...new Set(events.map((ev) => ev.dateIso.slice(0, 7)))], [events]);
-  const shown = month && months.includes(month) ? month : months[0];
-  const turn = (by) => {
-    setMonth(months[months.indexOf(shown) + by]);
-    setDay(null);
-  };
-  const ofMonth = events.filter((ev) => ev.dateIso.startsWith(shown || 'x'));
-  const picked = day && ofMonth.some((ev) => ev.dateIso === day) ? day : ofMonth[0]?.dateIso;
-  const list = ofMonth.filter((ev) => ev.dateIso === picked);
-
+export default function EventList({ style, past: pastTop }) {
+  const { upcoming, past, loading } = useGuestEvents();
+  const [all, setAll] = useState(false);
+  const shown = all ? upcoming : upcoming.slice(0, FIRST);
   return (
     <View style={style}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingLeft: 20, paddingRight: 12 }}>
-        {PLACES.map((p) => {
-          const on = p === place;
-          return (
-            <Pressable
-              key={p}
-              onPress={() => {
-                setPlace(p);
-                setMonth(null);
-                setDay(null);
-              }}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, marginRight: 8, borderRadius: 22, borderWidth: 1.5, borderColor: G.ink, backgroundColor: on ? G.ink : 'transparent' }}
-            >
-              <ILText role="label" color={on ? '#FFFFFF' : G.ink} style={{ fontSize: 14, lineHeight: 19 }}>
-                {p}
-              </ILText>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {shown ? (
-        <View style={{ marginTop: 16, borderRadius: 26, overflow: 'hidden', backgroundColor: '#FFFDF7' }}>
-          <Month
-            iso={shown}
-            events={ofMonth}
-            picked={picked}
-            onDay={setDay}
-            onBack={months.indexOf(shown) > 0 ? () => turn(-1) : null}
-            onNext={months.indexOf(shown) < months.length - 1 ? () => turn(1) : null}
-          />
-        </View>
+      <Head>Upcoming events</Head>
+      {shown.length ? (
+        shown.map((ev) => <EventCard key={ev.id || `${ev.dateIso}${ev.title}`} ev={ev} />)
       ) : (
-        <View style={{ marginTop: 16, borderRadius: 26, backgroundColor: '#FFFDF7', padding: 22 }}>
-          <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 29 }}>
-            {loading ? 'Getting the dates' : place === 'All India' || place === 'Online' ? 'New dates are on their way' : `Nothing in ${place} yet`}
+        <View style={{ marginTop: 12, borderRadius: 24, backgroundColor: '#FFFDF7', padding: 20 }}>
+          <ILText role="title" color={G.ink} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 20, lineHeight: 27 }}>
+            {loading ? 'Getting the dates' : 'New dates coming soon'}
           </ILText>
           <ILText role="body" color={G.body} style={{ marginTop: 6, fontSize: 16, lineHeight: 22 }}>
-            {loading ? 'One moment.' : 'Online events are open to you wherever you live.'}
+            {loading ? 'One moment.' : 'Check back in a few days.'}
           </ILText>
         </View>
       )}
+      {upcoming.length > FIRST ? (
+        <Pressable
+          onPress={() => setAll((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: all }}
+          style={{ marginTop: 14, minHeight: 52, borderRadius: 26, borderWidth: 1.5, borderColor: G.ink, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 20 }}>
+            {all ? 'Show fewer events' : `Show all ${upcoming.length} events`}
+          </ILText>
+        </Pressable>
+      ) : null}
 
-      {list.map((ev) => (
-        <EventCard key={ev.id || `${ev.dateIso}${ev.title}`} ev={ev} />
-      ))}
+      {pastTop || past.length ? (
+        <>
+          <Head style={{ marginTop: 34 }}>Past events</Head>
+          {pastTop}
+          {past.slice(0, PAST).map((ev) => (
+            <PastRow key={ev.id || `${ev.dateIso}${ev.title}`} ev={ev} />
+          ))}
+        </>
+      ) : null}
     </View>
+  );
+}
+
+function Head({ children, style }) {
+  return (
+    <ILText
+      role="title"
+      color={G.ink}
+      accessibilityRole="header"
+      style={[{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 29, letterSpacing: -0.3 }, style]}
+    >
+      {children}
+    </ILText>
   );
 }
 
@@ -192,40 +181,99 @@ function Turn({ name, label, onPress }) {
 }
 
 function EventCard({ ev }) {
-  const d = Number(ev.dateIso.slice(8, 10));
-  const m = Number(ev.dateIso.slice(5, 7)) - 1;
-  const day = DAYS[weekday(Number(ev.dateIso.slice(0, 4)), m, d)];
+  const name = guestEventName(ev);
   const offline = ev.mode === 'offline';
-  const url = armyEventCalendarUrl(ev);
+  const url = armyEventCalendarUrl({ ...ev, title: name });
   const added = useCalendarAdded(url);
   return (
     <View style={{ marginTop: 12, borderRadius: 24, backgroundColor: offline ? '#8E0D13' : G.teal, padding: 20 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <ILText role="title" color="#FFFFFF" style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 29 }}>
+        {name}
+      </ILText>
+      <ILText role="body" color="#FFFFFF" style={{ marginTop: 6, fontSize: 16, lineHeight: 22 }}>
+        {dayLine(ev)}
+        {ev.timeLabel && !ev.timeGuessed ? ` · ${ev.timeLabel}` : ''}
+      </ILText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 8 }}>
         <MaterialIcons name={offline ? 'place' : 'videocam'} size={18} color={G.pink} />
         <ILText role="label" color={G.pink} style={{ marginLeft: 6, fontSize: 14, lineHeight: 19 }}>
-          {offline ? `In person, ${ev.city || 'ask for the venue'}` : 'Online'}
+          {placeLabel(ev)}
+          {ev.rerun ? ' · Replay' : ''}
         </ILText>
       </View>
-      <ILText role="title" color="#FFFFFF" style={{ marginTop: 8, fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 31 }}>
-        {ev.title}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 }}>
+        {url ? (
+          <Pill
+            icon={added ? 'check-circle' : 'event'}
+            iconColor={added ? '#1B7A4A' : G.ink}
+            label={added ? 'In your calendar' : 'Add to my calendar'}
+            a11y={added ? `${name} is in your calendar. Open it` : `Add ${name} to my calendar`}
+            onPress={() => (added ? openAddedEvent(url) : addToCalendar(url))}
+          />
+        ) : null}
+        {ev.registerUrl ? (
+          <Pill
+            icon="how-to-reg"
+            label="Register"
+            a11y={`Register for ${name}`}
+            onPress={() => Linking.openURL(ev.registerUrl).catch(() => {})}
+            solid
+          />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function Pill({ icon, iconColor, label, a11y, onPress, solid }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      style={{
+        marginTop: 8,
+        marginRight: 8,
+        minHeight: 48,
+        paddingHorizontal: 18,
+        borderRadius: 24,
+        backgroundColor: solid ? '#D3151C' : '#FFFFFF',
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
+      <MaterialIcons name={icon} size={18} color={solid ? '#FFFFFF' : iconColor || G.ink} />
+      <ILText role="label" color={solid ? '#FFFFFF' : G.ink} style={{ marginLeft: 8, fontSize: 16, lineHeight: 20 }}>
+        {label}
       </ILText>
-      <ILText role="body" color="#FFFFFF" style={{ marginTop: 4, fontSize: 16, lineHeight: 22 }}>
-        {day}, {d} {MONTHS[m]}
-        {ev.timeLabel ? `, ${ev.timeLabel}` : ''}
-      </ILText>
-      {url ? (
-        <Pressable
-          onPress={() => (added ? openAddedEvent(url) : addToCalendar(url))}
-          accessibilityRole="button"
-          accessibilityLabel={added ? `${ev.title} is in your calendar. Open it` : `Add ${ev.title} to my calendar`}
-          style={{ marginTop: 16, alignSelf: 'flex-start', minHeight: 48, paddingHorizontal: 18, borderRadius: 24, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center' }}
-        >
-          <MaterialIcons name={added ? 'check-circle' : 'event'} size={18} color={added ? '#1B7A4A' : G.ink} />
-          <ILText role="label" color={G.ink} style={{ marginLeft: 8, fontSize: 16, lineHeight: 20 }}>
-            {added ? 'In your calendar' : 'Add to my calendar'}
+    </Pressable>
+  );
+}
+
+/** A past event: a date leaf and what it was. */
+function PastRow({ ev }) {
+  const d = Number(ev.dateIso.slice(8, 10));
+  const m = Number(ev.dateIso.slice(5, 7)) - 1;
+  return (
+    <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', borderRadius: 20, backgroundColor: '#FFFDF7', padding: 12 }}>
+      <View style={{ width: 54, borderRadius: 12, overflow: 'hidden', backgroundColor: G.pink, alignItems: 'center' }}>
+        <View style={{ alignSelf: 'stretch', backgroundColor: '#8E0D13', paddingVertical: 2 }}>
+          <ILText role="label" color="#FFFFFF" align="center" maxFontSizeMultiplier={1} style={{ fontSize: 12, lineHeight: 16 }}>
+            {MON[m]}
           </ILText>
-        </Pressable>
-      ) : null}
+        </View>
+        <ILText role="title" color={G.ink} align="center" maxFontSizeMultiplier={1} style={{ fontFamily: IL_FONTS.displayBold, fontSize: 22, lineHeight: 30 }}>
+          {d}
+        </ILText>
+      </View>
+      <View style={{ flex: 1, marginLeft: 14 }}>
+        <ILText role="label" color={G.ink} style={{ fontSize: 16, lineHeight: 21 }}>
+          {guestEventName(ev)}
+        </ILText>
+        <ILText role="bodySm" color={G.body} style={{ marginTop: 2, fontSize: 14, lineHeight: 19 }}>
+          {placeLabel(ev).replace(' · venue to be announced', '')}
+        </ILText>
+      </View>
     </View>
   );
 }

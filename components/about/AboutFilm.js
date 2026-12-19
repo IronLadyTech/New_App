@@ -79,7 +79,7 @@ export default function AboutFilm({ height: H, bottom = 0 }) {
       <View
         accessible
         accessibilityRole="header"
-        accessibilityLabel="Iron Lady. They said balance. They said adjust. She said win. A million women at the top."
+        accessibilityLabel="Iron Lady. They said balance. They said adjust. She said win. India’s leadership platform for women."
         style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
       >
         {SCENES.map((s, i) => (
@@ -242,16 +242,16 @@ function Vision({ t, small, bottom }) {
           <Image source={require('../../assets/il/launch-lady.png')} style={{ width: 61, height: 30 }} />
         </Reanimated.View>
       </View>
-      {['A Million Women', 'at the Top.'].map((line, i) => (
+      {['India’s Leadership', 'Platform for Women.'].map((line, i) => (
         <Line key={line} t={t} at={from + 0.55 + i * 0.28}>
-          <ILText role="display" color="#FFFFFF" maxFontSizeMultiplier={1} numberOfLines={1} style={display(small ? 33 : 38)}>
+          <ILText role="display" color="#FFFFFF" maxFontSizeMultiplier={1} numberOfLines={1} style={display(small ? 27 : 32)}>
             {line}
           </ILText>
         </Line>
       ))}
       <Line t={t} at={from + 1.3}>
         <ILText role="body" color="#FFFFFF" maxFontSizeMultiplier={1.15} style={{ marginTop: 8, fontSize: 16, lineHeight: 23 }}>
-          India’s leadership platform for women. 1,00,000+ trained, 203+ earning ₹1 crore and more.
+          1,00,000+ women trained. 203+ now earn ₹1 crore and more.
         </ILText>
       </Line>
     </View>
